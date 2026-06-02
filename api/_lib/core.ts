@@ -1,0 +1,512 @@
+// Shared Gemini handler logic — single source of truth for both the local
+// Express dev server (server.ts) and the Vercel serverless functions (api/*).
+// `res` is typed loosely so Express.Response and Vercel's VercelResponse both fit.
+import { GoogleGenAI } from '@google/genai';
+import {
+  buildLineMentorFallback,
+  extractStudentReply,
+  isLineMentorRequest,
+  parseLineIndexFromConcept,
+} from '../../src/lib/lineMentorFallback';
+import { appendLlmLog } from '../../llmLog';
+
+type AnyRes = any;
+
+// Initialize Gemini Client safely with lazy check
+let aiClient: GoogleGenAI | null = null;
+export function getGeminiClient(): GoogleGenAI | null {
+  if (!aiClient) {
+    const key = process.env.GEMINI_API_KEY;
+    if (key && key !== 'MY_GEMINI_API_KEY') {
+      aiClient = new GoogleGenAI({
+        apiKey: key,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+    }
+  }
+  return aiClient;
+}
+
+// Didactic prompt helper based on levels (1 = minimal hints, 5 = full dialogue)
+export function getInstructionForLevel(level: number): string {
+  switch (level) {
+    case 1:
+      return "Only provide small, single-sentence cryptic clues. Do NOT give raw code snippet answers under any path. Ask questions to make them reason.";
+    case 2:
+      return "Provide a helpful analogy and outline the general approach. Explain what lines mean, but DO NOT provide full copy-paste code solutions.";
+    case 3:
+    default:
+      return "Act as an extremely supportive, patient 1-to-1 computer science professor for absolute beginners. Explain line-by-line in simple French, use visual analogies like a video game tutorial, show small clean code examples when helpful, and encourage the student.";
+  }
+}
+
+export function buildOfflineExplainText(
+  code: string,
+  error: string,
+  targetLevel: number,
+  concept: string
+): string {
+  const levelLabel =
+    targetLevel === 1 ? 'indices courts' : targetLevel === 2 ? 'analogies guidées' : 'explications détaillées';
+
+  if (error) {
+    return `Le terminal signale : \`${error}\`.
+
+Vérifiez le chemin du fichier ou son existence dans le projet. En Python, entourez l'ouverture de fichier d'un \`try … except FileNotFoundError\` pour éviter l'arrêt brutal du script.
+
+---
+QUÊTES:
+- Relire l'erreur | Lisez la dernière ligne du terminal et repérez le nom de fichier ou la ligne incriminée.
+- Sécuriser l'accès | Ajoutez un bloc try/except autour de l'ouverture de fichier.`;
+  }
+
+  const hasFn = /def\s+\w+/.test(code || '');
+  const hasCall = /\w+\([^)]*\)/.test(code || '');
+
+  let body: string;
+  if (!code?.trim()) {
+    body = `Commencez par décrire ce que le script doit faire — une fonction, une boucle, ou un simple \`print\`.`;
+  } else if (hasFn && hasCall) {
+    body = `Votre fichier combine définition et appel : parcourez le flux (double-clic sur l'appel) pour voir l'ordre d'exécution. Niveau d'aide : ${levelLabel}.`;
+  } else if (hasFn) {
+    body = `Une fonction est déclarée mais pas encore appelée — le script ne fera rien tant qu'elle n'est pas invoquée en bas du fichier.`;
+  } else {
+    body = `Le script s'exécute ligne par ligne. Utilisez **Run Script** pour observer la sortie terminal.`;
+  }
+
+  return `${body}
+
+*(Mode hors-ligne — ajoutez \`GEMINI_API_KEY\` dans \`.env\` pour des réponses dynamiques.)*
+
+---
+QUÊTES:
+- Exécuter le script | Cliquez sur Run Script et observez le terminal.
+- Explorer une ligne | Double-cliquez sur un appel de fonction pour voir le flux.`;
+}
+
+async function pipeGenerateContentStream(
+  res: AnyRes,
+  ai: GoogleGenAI,
+  params: { model: string; contents: string; config?: object },
+  onComplete?: (fullText: string) => void
+) {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Transfer-Encoding', 'chunked');
+
+  const stream = await ai.models.generateContentStream(params);
+  let full = '';
+  for await (const chunk of stream) {
+    if (chunk.text) {
+      full += chunk.text;
+      res.write(chunk.text);
+    }
+  }
+  res.end();
+  onComplete?.(full);
+}
+
+export function parseGeminiJson<T>(text: string): T | null {
+  try {
+    const clean = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    return JSON.parse(clean) as T;
+  } catch {
+    return null;
+  }
+}
+
+function offlineScanFallback(code: string) {
+  const lines = code.split('\n');
+  const lineSummaries: Record<string, string> = {};
+  lines.forEach((line, i) => {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) return;
+    if (t.startsWith('def ')) lineSummaries[String(i)] = 'Déclare une fonction réutilisable.';
+    else if (t.startsWith('"""') || t.startsWith("'''")) lineSummaries[String(i)] = 'Documentation du module ou de la fonction.';
+    else if (t.includes('f"') || t.includes("f'")) lineSummaries[String(i)] = 'Construit un texte en injectant des variables (f-string).';
+    else if (t.startsWith('print(')) lineSummaries[String(i)] = 'Affiche un message dans le terminal.';
+    else if (t.startsWith('return ')) lineSummaries[String(i)] = 'Renvoie une valeur à l\'appelant de la fonction.';
+    else if (t.includes('(') && !t.startsWith('def')) lineSummaries[String(i)] = 'Appelle une fonction avec des arguments.';
+    else if (t.includes('=')) lineSummaries[String(i)] = 'Stocke une valeur dans une variable.';
+    else lineSummaries[String(i)] = 'Instruction Python exécutée dans l\'ordre.';
+  });
+  return { segments: [], lineSummaries };
+}
+
+function offlineFlowFallback(code: string, lineIndex: number) {
+  const lines = code.split('\n');
+  const line = lines[lineIndex]?.trim() ?? '';
+  const defLine = lines.findIndex((l) => l.trim().startsWith('def dire_bonjour'));
+  const msgLine = lines.findIndex((l) => l.includes('message = f'));
+  const printLine = lines.findIndex((l) => l.trim().startsWith('print('));
+  const returnLine = lines.findIndex((l) => l.trim().startsWith('return '));
+
+  if (!line.includes('dire_bonjour') && defLine < 0) {
+    return {
+      steps: [{ line: lineIndex, title: 'Exécution', explanation: 'Cette ligne s\'exécute dans l\'ordre du script, de haut en bas.' }],
+      global_flow: 'Le programme lit chaque ligne successivement.',
+    };
+  }
+
+  return {
+    global_flow: 'Appel → entrée dans la fonction → construction du message → affichage → retour de la valeur.',
+    steps: [
+      { line: lineIndex, token: 'dire_bonjour', title: '1 · Appel', explanation: 'Python appelle dire_bonjour avec l\'argument passé entre parenthèses.' },
+      ...(defLine >= 0 ? [{ line: defLine, token: 'nom', title: '2 · Paramètre', explanation: 'La valeur reçue est stockée dans le paramètre nom.' }] : []),
+      ...(msgLine >= 0 ? [{ line: msgLine, token: 'message', title: '3 · f-string', explanation: 'La f-string assemble la phrase en remplaçant {nom} par sa valeur.' }] : []),
+      ...(printLine >= 0 ? [{ line: printLine, token: 'print', title: '4 · Affichage', explanation: 'print envoie message vers le terminal.' }] : []),
+      ...(returnLine >= 0 ? [{ line: returnLine, token: 'return', title: '5 · Retour', explanation: 'return renvoie message : utile pour réutiliser le résultat ailleurs dans le code.' }] : []),
+    ],
+  };
+}
+
+// ── Endpoint handlers (framework-agnostic: body in, res out) ────────────────
+
+export async function handleExplain(body: any, res: AnyRes) {
+  const { code, error, level, userQuestion, concept, stream, conversationTurn } = body || {};
+  const targetLevel = Number(level) || 3;
+  const wantStream = stream === true;
+  const turn = Number(conversationTurn) || 0;
+
+  try {
+    const ai = getGeminiClient();
+
+    if (!ai) {
+      const localResponse = buildOfflineExplainText(code, error, targetLevel, concept);
+      appendLlmLog({
+        endpoint: 'explain',
+        source: 'offline',
+        userQuestion: userQuestion,
+        concept,
+        level: targetLevel,
+        output: localResponse,
+      });
+      if (wantStream) {
+        res.setHeader('Content-Type', 'application/json');
+        res.json({ text: localResponse });
+        return;
+      }
+      res.json({ text: localResponse });
+      return;
+    }
+
+    const levelDoc = getInstructionForLevel(targetLevel);
+    const greetingRule =
+      turn <= 1
+        ? 'Premier échange : tu peux commencer par « Bonjour. » (une seule phrase courte), puis enchaîne directement sur le fond.'
+        : 'Échange suivant : INTERDIT de saluer (pas de Bonjour, Salut, félicitations génériques). Va droit au contenu.';
+
+    const systemPrompt = `Tu es « AIssistant », mentor Python pédagogique pour adultes débutants.
+Niveau d'aide : "${levelDoc}"
+
+RÈGLES DE STYLE (obligatoires) :
+- ${greetingRule}
+- Interdit : « Quel plaisir », « magnifique aventure », « Je suis ravi », « Félicitations votre script est impeccable » sans demande explicite de l'élève.
+- Pas de paragraphe de courtoisie : réponses concises, utiles, actionnables.
+- N'écris pas de code complet à copier-coller sauf fragment d'une ligne si niveau 3.
+- Réponds en français, markdown lisible.
+
+CHOIX INTERACTIFS (si tu proposes 2–3 pistes) :
+Utilise EXACTEMENT ce format (une option par ligne) :
+1. **Titre court (L'option "Nom")** : description en une phrase.
+2. **Autre titre** : autre description.
+Ne mets pas les options en prose seule — format liste obligatoire.
+
+QUÊTES (optionnel, 0 à 3 actions) :
+Si tu proposes des micro-actions concrètes dans l'éditeur, termine UNIQUEMENT par ce bloc :
+---
+QUÊTES:
+- libellé court | instruction affichée dans « Étape en cours »`;
+
+    const userPrompt = `
+Context details:
+- Current active Python code:
+\`\`\`python
+${code || '# No code'}
+\`\`\`
+
+- Active errors (if any): ${error || 'None'}
+- Concept category focus: ${concept || 'General Syntax'}
+- User asked: ${userQuestion || 'Explain this script didactically to me.'}
+
+Provide your feedback:`;
+
+    const params = {
+      model: 'gemini-2.0-flash',
+      contents: userPrompt,
+      config: {
+        systemInstruction: systemPrompt,
+        temperature: 0.7,
+      },
+    };
+
+    if (wantStream) {
+      await pipeGenerateContentStream(res, ai, params, (full) => {
+        appendLlmLog({
+          endpoint: 'explain',
+          source: 'gemini',
+          userQuestion,
+          concept,
+          level: targetLevel,
+          output: full,
+        });
+      });
+      return;
+    }
+
+    const response = await ai.models.generateContent(params);
+    appendLlmLog({
+      endpoint: 'explain',
+      source: 'gemini',
+      userQuestion,
+      concept,
+      level: targetLevel,
+      output: response.text || '',
+    });
+    res.json({ text: response.text });
+  } catch (err: any) {
+    console.error('[gemini/explain]', err?.message || err);
+    const lineIdx = parseLineIndexFromConcept(String(concept || ''));
+    const localResponse =
+      lineIdx != null && isLineMentorRequest(String(userQuestion || ''), String(concept || ''))
+        ? buildLineMentorFallback(String(code || ''), lineIdx, extractStudentReply(String(userQuestion || '')))
+        : buildOfflineExplainText(code, error, targetLevel, concept);
+
+    if (wantStream && !res.headersSent) {
+      res.setHeader('Content-Type', 'application/json');
+      res.json({ text: localResponse });
+      appendLlmLog({
+        endpoint: 'explain',
+        source: 'fallback',
+        userQuestion,
+        concept,
+        level: targetLevel,
+        output: localResponse,
+        error: err?.message,
+      });
+      return;
+    }
+    if (!res.headersSent) {
+      appendLlmLog({
+        endpoint: 'explain',
+        source: 'fallback',
+        userQuestion,
+        concept,
+        level: targetLevel,
+        output: localResponse,
+        error: err?.message,
+      });
+      res.json({ text: localResponse });
+    }
+  }
+}
+
+export async function handleCoach(body: any, res: AnyRes) {
+  const {
+    mode,
+    level,
+    code,
+    missionTitle,
+    missionInstruction,
+    challengeType,
+    userIntent,
+    flowContext,
+    hintIndex,
+    stream,
+  } = body || {};
+  const targetLevel = Number(level) || 3;
+  const wantStream = stream === true;
+  const coachMode = mode === 'reveal' ? 'reveal' : mode === 'hint' ? 'hint' : 'evaluate';
+  const stepHint = Number(hintIndex) || 0;
+
+  try {
+    const ai = getGeminiClient();
+
+    if (!ai) {
+      const offlineText = `[Mode hors-ligne]\n\nMission : ${missionTitle}\n${missionInstruction}\n\nFlux :\n${flowContext || '—'}`;
+      appendLlmLog({
+        endpoint: 'coach',
+        source: 'offline',
+        userQuestion: userIntent,
+        concept: missionTitle,
+        level: targetLevel,
+        mode: coachMode,
+        output: offlineText,
+      });
+      if (wantStream) {
+        res.setHeader('Content-Type', 'application/json');
+        res.json({ text: offlineText });
+        return;
+      }
+      res.json({ text: offlineText });
+      return;
+    }
+
+    const levelDoc = getInstructionForLevel(targetLevel);
+
+    const modeInstructions: Record<string, string> = {
+      evaluate: `L'élève vient de dire ce qu'il pense devoir faire. Évalue sa réponse (correcte, partielle ou à orienter) SANS donner la solution complète.
+Réponds en français, markdown concis. Valorise ce qui est juste. Relie votre feedback à UNE étape du flux d'exécution fourni (cite le numéro ou le titre de l'étape).
+Terminez par une question ou une micro-action concrète dans l'éditeur.`,
+      hint: `Donnez l'indice numéro ${stepHint + 1} en vous appuyant sur le flux d'exécution. Expliquez uniquement l'étape courante du flux, sans révéler toute la solution.
+Ton : ${levelDoc}. Pas de copier-coller de code complet sauf un fragment d'une ligne maximum si niveau 3.`,
+      reveal: `L'élève dit ne pas avoir compris. Donnez la réponse complète avec explications pédagogiques claires, étape par étape.
+Utilisez le flux d'exécution pour structurer votre explication. Montrez exactement quoi faire dans l'éditeur.
+Niveau d'aide ${targetLevel}/3 : ${levelDoc}`,
+    };
+
+    const systemPrompt = `Tu es le mentor AIssistant. Tu guides un élève Python via un parcours structuré.
+Mission : « ${missionTitle} » — ${missionInstruction}
+Type de défi : ${challengeType || 'explore'}
+Règle : ne modifie jamais le code toi-même ; parle dans le panneau d'aide uniquement.
+
+STYLE : commence directement par le fond — pas de formules d'accueil répétitives (« Bien sûr », « Très bien », etc.).`;
+
+    const userPrompt = `Code actuel :
+\`\`\`python
+${code || '# vide'}
+\`\`\`
+
+Flux d'exécution disponible :
+${flowContext || 'Non disponible'}
+
+Ce que l'élève pense devoir faire :
+« ${userIntent || '—'} »
+
+Mode : ${coachMode}
+${modeInstructions[coachMode]}`;
+
+    const params = {
+      model: 'gemini-2.0-flash',
+      contents: userPrompt,
+      config: {
+        systemInstruction: systemPrompt,
+        temperature: coachMode === 'reveal' ? 0.5 : 0.65,
+      },
+    };
+
+    if (wantStream) {
+      await pipeGenerateContentStream(res, ai, params, (full) => {
+        appendLlmLog({
+          endpoint: 'coach',
+          source: 'gemini',
+          userQuestion: userIntent,
+          concept: missionTitle,
+          level: targetLevel,
+          mode: coachMode,
+          output: full,
+        });
+      });
+      return;
+    }
+
+    const response = await ai.models.generateContent(params);
+    appendLlmLog({
+      endpoint: 'coach',
+      source: 'gemini',
+      userQuestion: userIntent,
+      concept: missionTitle,
+      level: targetLevel,
+      mode: coachMode,
+      output: response.text || '',
+    });
+
+    res.json({ text: response.text });
+  } catch (err: any) {
+    const errMsg = err?.message || 'Coach request failed';
+    if (wantStream && !res.headersSent) {
+      res.status(500).end(errMsg);
+    } else if (!res.headersSent) {
+      res.status(500).json({ error: errMsg });
+    }
+    appendLlmLog({
+      endpoint: 'coach',
+      source: 'fallback',
+      userQuestion: userIntent,
+      concept: missionTitle,
+      level: targetLevel,
+      mode: coachMode,
+      output: '',
+      error: errMsg,
+    });
+  }
+}
+
+export async function handleAnalyze(body: any, res: AnyRes) {
+  const { code, level, mode, lineIndex, selection, selectionStartLine, selectionEndLine } = body || {};
+  const targetLevel = Number(level) || 3;
+  const analyzeMode = mode === 'flow' ? 'flow' : 'scan';
+
+  try {
+    const ai = getGeminiClient();
+
+    if (!ai) {
+      if (analyzeMode === 'scan') {
+        res.json({ result: offlineScanFallback(code || '') });
+      } else {
+        res.json({ result: offlineFlowFallback(code || '', Number(lineIndex) || 0) });
+      }
+      return;
+    }
+
+    const levelDoc = getInstructionForLevel(targetLevel);
+
+    let userQuestion = '';
+    if (analyzeMode === 'scan') {
+      userQuestion = `Analyse TOUT ce script Python pour un débutant absolu.
+Réponds UNIQUEMENT en JSON valide, SANS markdown, avec ce format exact:
+{
+  "segments": [{"lineStart": 0, "lineEnd": 2, "label": "fonction", "summary": "..."}],
+  "lineSummaries": {"0": "phrase courte sur ce que fait la ligne 0", "1": "..."}
+}
+Règles:
+- lineStart/lineEnd et clés de lineSummaries = numéros de ligne 0-indexés
+- lineSummaries: une entrée pour CHAQUE ligne non vide et non commentaire (#)
+- summary en français simple, 1 phrase max par ligne`;
+    } else {
+      const target = selection
+        ? `la sélection « ${selection} » (lignes ${Number(selectionStartLine) + 1}-${Number(selectionEndLine) + 1})`
+        : `la ligne ${Number(lineIndex) + 1}`;
+      userQuestion = `Trace le flux d'exécution pas-à-pas en français simple pour ${target} dans le fichier complet.
+Réponds UNIQUEMENT en JSON valide, SANS markdown:
+{
+  "steps": [
+    {"line": 0, "token": "extrait exact", "title": "1 · Titre court", "explanation": "..."}
+  ],
+  "global_flow": "résumé en 1 phrase"
+}
+Règles:
+- line = numéro 0-indexé dans le fichier COMPLET (pas seulement la sélection)
+- Pour un appel de fonction, enchaîne: appel → définition → paramètres → corps → print → return
+- Explique POURQUOI return est utile si présent
+- 3 à 8 étapes maximum`;
+    }
+
+    const systemPrompt = `You are AIssistant, a Python tutor. Output ONLY valid JSON. French language for all text fields. Level: ${levelDoc}`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.0-flash',
+      contents: `\`\`\`python\n${code || '# empty'}\n\`\`\`\n\n${userQuestion}`,
+      config: {
+        systemInstruction: systemPrompt,
+        temperature: 0.4,
+        responseMimeType: 'application/json',
+      },
+    });
+
+    const parsed = parseGeminiJson<Record<string, unknown>>(response.text || '');
+    if (parsed) {
+      res.json({ result: parsed });
+    } else if (analyzeMode === 'scan') {
+      res.json({ result: offlineScanFallback(code || '') });
+    } else {
+      res.json({ result: offlineFlowFallback(code || '', Number(lineIndex) || 0) });
+    }
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Analysis failed' });
+  }
+}

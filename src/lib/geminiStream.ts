@@ -1,0 +1,64 @@
+/** Lit une réponse Gemini en streaming (texte incrémental) ou simule l'effet hors-ligne. */
+export async function fetchGeminiStream(
+  endpoint: string,
+  body: Record<string, unknown>,
+  onDelta: (text: string) => void
+): Promise<string> {
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...body, stream: true }),
+  });
+
+  const contentType = res.headers.get('content-type') ?? '';
+
+  if (!res.ok) {
+    const err = contentType.includes('json') ? await res.json() : { error: await res.text() };
+    throw new Error(err.error || 'Requête échouée');
+  }
+
+  if (contentType.includes('application/json')) {
+    const data = await res.json();
+    const full = String(data.text ?? data.error ?? '');
+    await simulateTyping(full, onDelta);
+    return full;
+  }
+
+  const reader = res.body?.getReader();
+  if (!reader) {
+    throw new Error('Flux indisponible');
+  }
+
+  const decoder = new TextDecoder();
+  let full = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    full += decoder.decode(value, { stream: true });
+    onDelta(full);
+  }
+  full += decoder.decode();
+  if (full) onDelta(full);
+  return full;
+}
+
+function simulateTyping(text: string, onDelta: (t: string) => void, delayMs = 14): Promise<void> {
+  if (!text) {
+    onDelta('');
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let i = 0;
+    const tick = () => {
+      const step = text.length > 400 ? 3 : text.length > 150 ? 2 : 1;
+      i = Math.min(text.length, i + step);
+      onDelta(text.slice(0, i));
+      if (i >= text.length) {
+        resolve();
+      } else {
+        setTimeout(tick, delayMs);
+      }
+    };
+    tick();
+  });
+}

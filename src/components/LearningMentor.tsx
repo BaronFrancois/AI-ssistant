@@ -1,0 +1,316 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { DidacticLevel } from '../types';
+import { fetchGeminiStream } from '../lib/geminiStream';
+import {
+  MentorChoice,
+  MentorQuestAction,
+  choiceReplyText,
+  enrichAssistantMessage,
+  parseMentorMessage,
+  stripStreamingMentorText,
+} from '../lib/mentorActions';
+import MentorMessageExtras from './MentorMessageExtras';
+import MentorCodeSandbox from './MentorCodeSandbox';
+
+interface ChatMessage {
+  id: string;
+  sender: 'user' | 'assistant';
+  text: string;
+  choices?: MentorChoice[];
+  actions?: MentorQuestAction[];
+  allowShortGreeting?: boolean;
+  parsed?: boolean;
+}
+
+interface LearningMentorProps {
+  activeCode: string;
+  activeFile: string;
+  activeError: string | null;
+  didacticLevel: DidacticLevel;
+  missionHint?: string;
+  missionTitle?: string;
+  lineExchange?: { key: number; line: number; user: string; assistant: string } | null;
+  onAcceptQuest?: (label: string, task: string) => void;
+  onApplySandbox?: (snippet: string) => void;
+  errorHelpTrigger?: number;
+  onLlmLogged?: () => void;
+}
+
+export default function LearningMentor({
+  activeCode,
+  activeFile,
+  activeError,
+  didacticLevel,
+  missionHint,
+  missionTitle,
+  lineExchange,
+  onAcceptQuest,
+  onApplySandbox,
+  errorHelpTrigger = 0,
+  onLlmLogged,
+}: LearningMentorProps) {
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 'welcome',
+      sender: 'assistant',
+      text: 'Je suis votre mentor. Posez une question ici — ou ouvrez le bac à sable pour essayer du code sans toucher l\'éditeur.',
+    },
+  ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
+
+  useEffect(() => {
+    if (!lineExchange) return;
+    const parsed = parseMentorMessage(lineExchange.assistant);
+    setMessages((m) => [
+      ...m,
+      {
+        id: `line-u-${lineExchange.key}`,
+        sender: 'user',
+        text: `[Ligne ${lineExchange.line}] ${lineExchange.user}`,
+      },
+      {
+        id: `line-a-${lineExchange.key}`,
+        sender: 'assistant',
+        text: parsed.body,
+        choices: parsed.choices,
+        actions: parsed.actions,
+        parsed: true,
+      },
+    ]);
+  }, [lineExchange?.key]);
+
+  const finalizeAssistant = (msgId: string, raw: string, allowShortGreeting: boolean) => {
+    const parsed = parseMentorMessage(raw, { allowShortGreeting });
+    setMessages((m) =>
+      m.map((msg) =>
+        msg.id === msgId
+          ? {
+              ...msg,
+              text: parsed.body,
+              choices: parsed.choices,
+              actions: parsed.actions,
+              allowShortGreeting,
+              parsed: true,
+            }
+          : msg
+      )
+    );
+  };
+
+  const handleChoice = (choice: MentorChoice) => {
+    onAcceptQuest?.(choice.label, choice.description);
+    sendMessage(choiceReplyText(choice));
+  };
+
+  const buildContext = (question: string, extra?: string) => {
+    const parts = [question];
+    if (missionTitle) parts.unshift(`Mission en cours : « ${missionTitle} »`);
+    if (missionHint) parts.unshift(`Consigne : ${missionHint}`);
+    if (extra) parts.push(extra);
+    return parts.join('\n');
+  };
+
+  const sendMessage = async (text: string, systemContext?: string) => {
+    if (!text.trim() || loading) return;
+
+    const userMsg: ChatMessage = { id: `u-${Date.now()}`, sender: 'user', text: text.trim() };
+    setMessages((m) => [...m, userMsg]);
+    setInput('');
+    setLoading(true);
+
+    const assistantId = `a-${Date.now()}`;
+    setMessages((m) => [...m, { id: assistantId, sender: 'assistant', text: '' }]);
+
+    const conversationTurn = messages.filter((m) => m.sender === 'user').length + 1;
+    const allowShortGreeting = conversationTurn <= 1;
+
+    try {
+      const question = buildContext(
+        systemContext ? `${systemContext}\n\nQuestion : ${text.trim()}` : text.trim()
+      );
+      const full = await fetchGeminiStream(
+        '/api/gemini/explain',
+        {
+          code: activeCode,
+          error: activeError || '',
+          level: didacticLevel,
+          userQuestion: question,
+          concept: activeFile,
+          conversationTurn,
+        },
+        (delta) => {
+          setMessages((m) =>
+            m.map((msg) =>
+              msg.id === assistantId ? { ...msg, text: stripStreamingMentorText(delta) } : msg
+            )
+          );
+        }
+      );
+      if (!full) {
+        setMessages((m) =>
+          m.map((msg) =>
+            msg.id === assistantId ? { ...msg, text: 'Je ne peux pas répondre pour le moment.' } : msg
+          )
+        );
+      } else {
+        finalizeAssistant(assistantId, full, allowShortGreeting);
+      }
+      onLlmLogged?.();
+    } catch {
+      setMessages((m) =>
+        m.map((msg) =>
+          msg.id === assistantId
+            ? { ...msg, text: 'Connexion indisponible. Réessayez dans un instant.' }
+            : msg
+        )
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    sendMessage(input);
+  };
+
+  const askAboutError = () => {
+    if (!activeError) return;
+    sendMessage(
+      'Aide-moi à comprendre cette erreur et à trouver la correction moi-même.',
+      `Mode coach d'erreur : NE DONNE PAS la correction complète. Pose des questions socratiques et des indices progressifs pour l'erreur : ${activeError}. Guide l'élève niveau ${didacticLevel}/3.`
+    );
+  };
+
+  useEffect(() => {
+    if (!errorHelpTrigger || !activeError) return;
+    askAboutError();
+  }, [errorHelpTrigger]);
+
+  return (
+    <section className="ui-surface--dark flex flex-col rounded-xl border border-[#2d2d2d] bg-[#131415] overflow-hidden min-h-[220px] max-h-[420px]">
+      <div className="px-3 py-2 border-b border-[#2d2d2d] flex items-center justify-between flex-shrink-0">
+        <div className="flex items-center gap-1.5">
+          <span className="material-symbols-outlined text-purple-400 text-[16px]">forum</span>
+          <span className="text-[10px] font-bold text-gray-300 uppercase tracking-wider">Mentor</span>
+        </div>
+        <span className="text-[9px] text-gray-500">Niv. {didacticLevel}</span>
+      </div>
+
+      {activeError && (
+        <button
+          type="button"
+          onClick={askAboutError}
+          disabled={loading}
+          className="ui-skeuo-btn ui-skeuo-btn--block ui-skeuo-btn--sm ui-skeuo-btn--warm mx-2 mt-2"
+        >
+          <span className="material-symbols-outlined text-[13px]">error</span>
+          Aide sur l'erreur (sans spoiler)
+        </button>
+      )}
+
+      <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-2 min-h-0">
+        {messages.map((msg, idx) => {
+          const isLastAssistant =
+            msg.sender === 'assistant' &&
+            !messages.slice(idx + 1).some((m) => m.sender === 'assistant');
+          const isStreaming = loading && isLastAssistant && !msg.parsed;
+          const enriched =
+            msg.sender === 'assistant' && !isStreaming ? enrichAssistantMessage(msg) : msg;
+          const displayText =
+            isStreaming && msg.sender === 'assistant'
+              ? stripStreamingMentorText(msg.text)
+              : enriched.text;
+          const displayChoices = isStreaming ? undefined : enriched.choices;
+          const displayActions = isStreaming ? undefined : enriched.actions;
+          return (
+            <div
+              key={msg.id}
+              className={`flex flex-col gap-1 max-w-[95%] ${
+                enriched.sender === 'user' ? 'self-end items-end' : 'self-start items-start'
+              }`}
+            >
+              <div
+                className={`text-[11px] leading-relaxed px-2.5 py-2 rounded-lg font-sans whitespace-pre-wrap ${
+                  enriched.sender === 'user'
+                    ? 'bg-purple-900/40 text-purple-100 max-w-[90%]'
+                    : 'bg-[#212328] text-gray-300 border border-gray-800 max-w-[95%]'
+                }`}
+              >
+                {displayText}
+              </div>
+              {enriched.sender === 'assistant' && (
+                <MentorMessageExtras
+                  choices={displayChoices}
+                  actions={displayActions}
+                  interactive={isLastAssistant && !loading && !isStreaming}
+                  surface="dark"
+                  onChoice={handleChoice}
+                  onQuest={onAcceptQuest}
+                />
+              )}
+            </div>
+          );
+        })}
+        {loading && !messages.some((m) => m.sender === 'assistant' && m.text) && (
+          <div className="text-[10px] text-gray-500 flex items-center gap-1 px-2">
+            <span className="material-symbols-outlined text-sm animate-spin">autorenew</span>
+            Réflexion…
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      <MentorCodeSandbox
+        mainCode={activeCode}
+        surface="dark"
+        onApply={onApplySandbox}
+        disabled={loading}
+      />
+
+      <div className="p-2 border-t border-[#2d2d2d] flex flex-wrap gap-1 flex-shrink-0">
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => sendMessage('Explique-moi ce fichier comme à un débutant, sans me donner de code à copier.')}
+          className="ui-skeuo-btn ui-skeuo-btn--sm ui-skeuo-btn--ghost"
+        >
+          Comprendre le fichier
+        </button>
+        {missionHint && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => sendMessage(`Indice sur ma mission actuelle : ${missionHint}`)}
+            className="ui-skeuo-btn ui-skeuo-btn--sm ui-skeuo-btn--ghost"
+          >
+            Indice mission
+          </button>
+        )}
+      </div>
+
+      <form onSubmit={handleSubmit} className="p-2 pt-0 flex gap-1 flex-shrink-0">
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          disabled={loading}
+          placeholder="Votre question…"
+          className="flex-1 text-[11px] bg-[#1e2025] border border-[#333] rounded-lg px-2 py-1.5 text-gray-200 focus:outline-none focus:border-[#4a8fd4] placeholder-gray-600"
+        />
+        <button
+          type="submit"
+          disabled={loading || !input.trim()}
+          className="ui-skeuo-btn ui-skeuo-btn--sm px-3"
+        >
+          <span className="material-symbols-outlined text-[16px]">send</span>
+        </button>
+      </form>
+    </section>
+  );
+}

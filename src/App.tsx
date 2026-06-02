@@ -1,0 +1,715 @@
+import React from 'react';
+import Sidebar from './components/Sidebar';
+import Editor from './components/Editor';
+import Terminal from './components/Terminal';
+import RightSidebar from './components/RightSidebar';
+import ProgressTree from './components/ProgressTree';
+import { MasteryConcept, TerminalOutput, DidacticLevel } from './types';
+import { runPythonCode } from './mockPython';
+import { getCurrentMission } from './lib/curriculum/progression';
+import {
+  loadStepProgress,
+  saveStepProgress,
+  upsertStepCompletion,
+} from './lib/curriculum/stepProgress';
+import { TaskVerificationResult, verifyMentorTask } from './lib/curriculum/taskVerification';
+import { HelpLevel, isConceptMastered } from './lib/curriculum/skillTree';
+import { mergeSnippetIntoFile } from './lib/mentorSandbox';
+import { useMissionHelp } from './hooks/useMissionHelp';
+import ProjectOnboarding from './components/ProjectOnboarding';
+import CoachOverlay from './components/CoachOverlay';
+import RunScriptHighlight from './components/RunScriptHighlight';
+import ErrorCoachPopup from './components/ErrorCoachPopup';
+import { PythonDiagnostic } from './lib/pythonDiagnostics';
+import {
+  resolveCoachAnnotations,
+  getPrimaryAnnotation,
+  CoachAnnotation,
+} from './lib/coach/annotations';
+
+export default function App() {
+  // Current files in the virtual workspace
+  const [files, setFiles] = React.useState<Record<string, string>>({
+    'main.py': `# Premier script Python
+def dire_bonjour(nom):
+    """Affiche un message de salutation."""
+    message = f"Bonjour, {nom} ! Bienvenue dans l'espace de travail AIssistant."
+    print(message)
+    return message
+
+dire_bonjour("Développeur")
+`
+  });
+
+  const [activeFile, setActiveFile] = React.useState<string>('main.py');
+  
+  // Sidebar states
+  const [sidebarTab, setSidebarTab] = React.useState<'explorer' | 'debugger' | 'history' | 'settings' | 'help'>('explorer');
+  const [terminalTab, setTerminalTab] = React.useState<string>('terminal');
+
+  // Interactive help level (1=minimal, 3=full mentor for beginners)
+  const [didacticLevel, setDidacticLevel] = React.useState<DidacticLevel>(3);
+
+  // Python CPU & terminal logs
+  const [outputs, setOutputs] = React.useState<TerminalOutput[]>([
+    {
+      id: 'cmd-init',
+      type: 'command',
+      text: 'python main.py'
+    },
+    {
+      id: 'out-init',
+      type: 'stdout',
+      text: 'Bonjour, Développeur ! Bienvenue dans l\'espace de travail AIssistant.'
+    }
+  ]);
+
+  const [currentPath, setCurrentPath] = React.useState('C:\\');
+  const [activeError, setActiveError] = React.useState<string | null>(null);
+  const [evaluatedVariables, setEvaluatedVariables] = React.useState<Record<string, any>>({});
+  const [loadingAI, setLoadingAI] = React.useState(false);
+  const [showProgressTree, setShowProgressTree] = React.useState(false);
+  const [completedStepIds, setCompletedStepIds] = React.useState<string[]>([]);
+  const [stepProgress, setStepProgress] = React.useState(() => loadStepProgress());
+  const lineMentorHelpRef = React.useRef(false);
+  const [lastStdout, setLastStdout] = React.useState(
+    'Bonjour, Développeur ! Bienvenue dans l\'espace de travail AIssistant.'
+  );
+
+  // Curriculum tracking
+  const [concepts, setConcepts] = React.useState<MasteryConcept[]>([
+    { id: 'variables', name: 'Variables', mastered: false, category: 'Variables' },
+    { id: 'loops', name: 'Loops', mastered: false, category: 'Loops' },
+    { id: 'functions', name: 'Functions', mastered: false, category: 'Functions' },
+    { id: 'pandas', name: 'Pandas', mastered: false, category: 'Pandas' },
+    { id: 'exceptions', name: 'Exceptions', mastered: false, category: 'Exceptions' },
+  ]);
+
+  React.useEffect(() => {
+    setConcepts((prev) =>
+      prev.map((c) => ({
+        ...c,
+        mastered: isConceptMastered(c.id, stepProgress),
+      }))
+    );
+    setCompletedStepIds((prev) => {
+      const fromProgress = stepProgress.map((r) => r.stepId);
+      const merged = [...prev];
+      for (const id of fromProgress) {
+        if (!merged.includes(id)) merged.push(id);
+      }
+      return merged;
+    });
+  }, [stepProgress]);
+
+  const completeStepWithCredit = (
+    stepId: string,
+    helpLevel: HelpLevel = 'solo'
+  ) => {
+    setStepProgress((prev) => {
+      const next = upsertStepCompletion(prev, stepId, helpLevel);
+      saveStepProgress(next);
+      return next;
+    });
+    setCompletedStepIds((prev) => (prev.includes(stepId) ? prev : [...prev, stepId]));
+  };
+
+  const handleTaskVerified = (check: TaskVerificationResult) => {
+    if (!check.linkedStepId || !check.passed) return;
+    completeStepWithCredit(check.linkedStepId, lineMentorHelpRef.current ? 'guided' : 'solo');
+  };
+
+  const activeCode = files[activeFile] || '';
+  const currentMission = React.useMemo(
+    () => getCurrentMission(didacticLevel, concepts, activeCode, lastStdout, completedStepIds),
+    [didacticLevel, concepts, activeCode, lastStdout, completedStepIds]
+  );
+  const missionHelp = useMissionHelp(activeCode, didacticLevel, currentMission?.step);
+
+  const missionPassed =
+    currentMission?.step.verify?.(activeCode, lastStdout) ?? false;
+
+  const coachAnnotations = React.useMemo(
+    () =>
+      resolveCoachAnnotations({
+        stepId: currentMission?.step.id ?? null,
+        phase: missionHelp.phase,
+        helpOpen: missionHelp.isOpen,
+        editTarget: missionHelp.editTarget,
+        code: activeCode,
+        stdout: lastStdout,
+        missionPassed,
+      }),
+    [
+      currentMission?.step.id,
+      missionHelp.phase,
+      missionHelp.isOpen,
+      missionHelp.editTarget,
+      activeCode,
+      lastStdout,
+      missionPassed,
+    ]
+  );
+
+  const primaryCoach = getPrimaryAnnotation(coachAnnotations);
+  const activeCodeCoach =
+    primaryCoach?.kind === 'code' ? primaryCoach : null;
+
+  const [focusSpotKey, setFocusSpotKey] = React.useState(0);
+  const [focusSpot, setFocusSpot] = React.useState<{
+    lineIndex: number;
+    highlightText: string;
+  } | null>(null);
+
+  const [lineMentorLine, setLineMentorLine] = React.useState<number | null>(null);
+  const [lineExchangeKey, setLineExchangeKey] = React.useState(0);
+  const [lineExchange, setLineExchange] = React.useState<{
+    key: number;
+    line: number;
+    user: string;
+    assistant: string;
+  } | null>(null);
+  const [microQuest, setMicroQuest] = React.useState<{
+    label: string;
+    task: string;
+    intent?: string;
+  } | null>(null);
+  const [highlightRun, setHighlightRun] = React.useState(false);
+  const [runHighlightHint, setRunHighlightHint] = React.useState(
+    'Cliquez pour exécuter le script et valider votre modification'
+  );
+  const [llmLogRefreshKey, setLlmLogRefreshKey] = React.useState(0);
+  const [errorCoach, setErrorCoach] = React.useState<PythonDiagnostic | null>(null);
+  const [errorHelpTrigger, setErrorHelpTrigger] = React.useState(0);
+
+  const clearRunHighlight = () => setHighlightRun(false);
+
+  const showRunHighlight = (hint?: string) => {
+    if (hint) setRunHighlightHint(hint);
+    setHighlightRun(true);
+  };
+
+  const bumpLlmLog = () => setLlmLogRefreshKey((k) => k + 1);
+
+  React.useEffect(() => {
+    setMicroQuest(null);
+  }, [currentMission?.step.id]);
+
+  React.useEffect(() => {
+    if (!microQuest?.intent) return;
+    const check = verifyMentorTask(microQuest.intent, activeCode, lastStdout);
+    if (check.passed) {
+      handleTaskVerified(check);
+      setMicroQuest(null);
+      clearRunHighlight();
+      return;
+    }
+    if (check.needsRun) {
+      showRunHighlight('Le code est prêt — cliquez Run Script (encadré rouge)');
+    } else if (check.editTarget) {
+      clearRunHighlight();
+      setFocusSpot({
+        lineIndex: check.editTarget.lineIndex,
+        highlightText: check.editTarget.highlightText,
+      });
+      setFocusSpotKey((k) => k + 1);
+    }
+  }, [activeCode, lastStdout, microQuest?.intent]);
+
+  const tryAdvanceMission = (code: string, stdout: string) => {
+    const mission = getCurrentMission(didacticLevel, concepts, code, stdout, completedStepIds);
+    if (mission?.step.verify?.(code, stdout)) {
+      completeStepWithCredit(
+        mission.step.id,
+        lineMentorHelpRef.current || missionHelp.phase === 'revealed'
+          ? missionHelp.phase === 'revealed'
+            ? 'heavy'
+            : 'guided'
+          : 'solo'
+      );
+    }
+    if (microQuest?.intent) {
+      const check = verifyMentorTask(microQuest.intent, code, stdout);
+      if (check.passed) {
+        handleTaskVerified(check);
+        setMicroQuest(null);
+        clearRunHighlight();
+      } else if (check.editTarget) {
+        setFocusSpot({
+          lineIndex: check.editTarget.lineIndex,
+          highlightText: check.editTarget.highlightText,
+        });
+        setFocusSpotKey((k) => k + 1);
+      } else if (check.needsRun) {
+        showRunHighlight('Le code est prêt — lancez Run Script pour voir le résultat');
+      }
+    }
+  };
+
+  const [showOnboarding, setShowOnboarding] = React.useState(
+    () => typeof window !== 'undefined' && !sessionStorage.getItem('aissistant-onboarded')
+  );
+  const [projectName, setProjectName] = React.useState('Premiers pas Python');
+
+  const applyCodeFromMentor = (snippet: string, lineIndex?: number) => {
+    setFiles((prev) => {
+      const current = prev[activeFile] || '';
+      return {
+        ...prev,
+        [activeFile]: mergeSnippetIntoFile(current, snippet, lineIndex),
+      };
+    });
+  };
+
+  const onSelectFile = (name: string) => {
+    setActiveFile(name);
+  };
+
+  const onCreateFile = (name: string, content: string) => {
+    setFiles(prev => ({ ...prev, [name]: content }));
+    setActiveFile(name);
+  };
+
+  const onDeleteFile = (name: string) => {
+    setFiles(prev => {
+      const copy = { ...prev };
+      delete copy[name];
+      return copy;
+    });
+    if (activeFile === name) {
+      const remaining = Object.keys(files).filter(f => f !== name);
+      setActiveFile(remaining.length > 0 ? remaining[0] : '');
+    }
+  };
+
+  const onClearTerminal = () => {
+    setOutputs([]);
+    setActiveError(null);
+    setErrorCoach(null);
+  };
+
+  // Run the script in our virtual sandbox VM
+  const onRunScript = () => {
+    clearRunHighlight();
+    setTerminalTab('terminal');
+    const code = files[activeFile] || '';
+    
+    // Log executing prompt
+    const execId = 'run-' + Date.now();
+    const newCommandEntry: TerminalOutput = {
+      id: execId,
+      type: 'command',
+      text: `python ${activeFile}`
+    };
+
+    const res = runPythonCode(code, files);
+
+    // Save terminal responses
+    const newLogs: TerminalOutput[] = [newCommandEntry];
+    
+    if (res.stdout.length > 0) {
+      res.stdout.forEach((text, i) => {
+        newLogs.push({ id: `${execId}-out-${i}`, type: 'stdout', text });
+      });
+    }
+
+    if (res.stderr.length > 0) {
+      res.stderr.forEach((text, i) => {
+        newLogs.push({ id: `${execId}-err-${i}`, type: 'stderr', text });
+      });
+    }
+
+    if (res.hasError) {
+      const msg = res.exceptionType === 'FileNotFoundError' 
+        ? 'Error: dataset.csv not found.' 
+        : res.stderr[0] || 'Execution failed';
+      setActiveError(msg);
+      if (res.diagnostic) {
+        setErrorCoach(res.diagnostic);
+        setTerminalTab('problems');
+      }
+      // If we got FileNotFoundError already, output that
+      if (res.exceptionType === 'FileNotFoundError' && res.stdout.length === 0 && res.stderr.length === 0) {
+        newLogs.push({ id: `${execId}-err-fnf`, type: 'stderr', text: 'Error: dataset.csv not found.' });
+      }
+    } else {
+      setActiveError(null);
+      setErrorCoach(null);
+    }
+
+    setOutputs(prev => [...prev, ...newLogs]);
+    setEvaluatedVariables(res.variables);
+
+    const stdoutText = res.stdout.join('\n');
+    if (stdoutText) setLastStdout(stdoutText);
+    if (!res.hasError) tryAdvanceMission(code, stdoutText);
+  };
+
+  const handleCoachAction = (ann: CoachAnnotation) => {
+    if (ann.action === 'focus-code' && ann.codeLine != null && ann.codeHighlight) {
+      setFocusSpot({ lineIndex: ann.codeLine, highlightText: ann.codeHighlight });
+      setFocusSpotKey((k) => k + 1);
+    } else if (ann.action === 'run') {
+      onRunScript();
+    } else if (ann.action === 'validate' && currentMission) {
+      if (currentMission.step.verify?.(activeCode, lastStdout)) {
+        setCompletedStepIds((prev) =>
+          prev.includes(currentMission.step.id) ? prev : [...prev, currentMission.step.id]
+        );
+      }
+    }
+  };
+
+  const onCommandSubmit = (command: string) => {
+    setTerminalTab('terminal');
+    const trimmedCmd = command.trim();
+    if (!trimmedCmd) return;
+
+    const execId = 'cmd-' + Date.now();
+    const newLogs: TerminalOutput[] = [
+      { id: execId, type: 'command', text: trimmedCmd }
+    ];
+
+    if (trimmedCmd === 'clear' || trimmedCmd === 'cls') {
+      setOutputs([]);
+      return;
+    } else if (trimmedCmd.startsWith('cd ')) {
+      const target = trimmedCmd.substring(3).trim();
+      let newPath = currentPath;
+      if (target === '..') {
+        const parts = currentPath.split('\\');
+        if (parts.length > 1) {
+          parts.pop();
+          newPath = parts.join('\\');
+          if (!newPath.endsWith('\\')) newPath += '\\';
+        }
+      } else if (target === '~') {
+        newPath = 'C:\\';
+      } else {
+        newPath = currentPath.endsWith('\\') ? currentPath + target : currentPath + '\\' + target;
+      }
+      setCurrentPath(newPath);
+    } else if (trimmedCmd === 'ls' || trimmedCmd === 'dir') {
+      const fileList = Object.keys(files).join('  ');
+      newLogs.push({ id: `${execId}-out`, type: 'stdout', text: fileList || 'Directory is empty' });
+    } else if (trimmedCmd.startsWith('python ')) {
+      const filename = trimmedCmd.split(' ')[1];
+      if (filename && files[filename]) {
+        const res = runPythonCode(files[filename], files);
+        if (res.stdout.length > 0) {
+          res.stdout.forEach((text, i) => newLogs.push({ id: `${execId}-out-${i}`, type: 'stdout', text }));
+        }
+        if (res.stderr.length > 0) {
+          res.stderr.forEach((text, i) => newLogs.push({ id: `${execId}-err-${i}`, type: 'stderr', text }));
+        }
+        setEvaluatedVariables(res.variables);
+        if (res.hasError) {
+          setActiveError(res.stderr[0] || 'Execution failed');
+        } else {
+          setActiveError(null);
+        }
+      } else if (filename) {
+        newLogs.push({ id: `${execId}-err`, type: 'stderr', text: `python: can't open file '${filename}': [Errno 2] No such file or directory` });
+      } else {
+        newLogs.push({ id: `${execId}-err`, type: 'stderr', text: `python: no file specified` });
+      }
+    } else if (trimmedCmd === 'python') {
+      newLogs.push({ id: `${execId}-out`, type: 'stdout', text: `Python 3.10.0 (tags/v3.10.0:b494f59, Oct  4 2021, 19:00:18) [MSC v.1929 64 bit (AMD64)] on win32\nType "help", "copyright", "credits" or "license" for more information.\n>>> ` });
+    } else {
+      newLogs.push({ id: `${execId}-err`, type: 'stderr', text: `${trimmedCmd.split(' ')[0]} : The term '${trimmedCmd.split(' ')[0]}' is not recognized as the name of a cmdlet, function, script file, or operable program.` });
+    }
+
+    setOutputs(prev => [...prev, ...newLogs]);
+  };
+
+  // Auto path action (the "Fix Path Automatically" button)
+  const onFixPath = () => {
+    // 1. Create dataset.csv
+    const csvContent = `Id,Name,Score,Status
+1,Alice,95,Active
+2,Bob,80,Pending
+3,Charlie,,Active
+`;
+    setFiles(prev => ({
+      ...prev,
+      'dataset.csv': csvContent
+    }));
+
+    // Alert completion
+    const fixId = 'sys-' + Date.now();
+    setOutputs(prev => [
+      ...prev,
+      {
+        id: `${fixId}-init`,
+        type: 'command',
+        text: 'sys_action: create dataset.csv with 3 rows (Id, Name, Score, Status)'
+      }
+    ]);
+
+    // 2. Automatically refresh main.py with the active missing file
+    setTimeout(() => {
+      onRunScript();
+    }, 400);
+  };
+
+  // Google Calendar alert sync trigger
+  const onScheduleSession = (day: string, hour: string, selectedConcepts: string[]) => {
+    console.log(`Scheduling helper reminder: ${day} at ${hour} for topics: ${selectedConcepts.join(', ')}`);
+  };
+
+  return (
+    <div className="bg-[#f8f9fa] h-screen w-screen overflow-hidden flex flex-col font-sans">
+      
+      {/* Top Application Navigation Bar */}
+      <header className="bg-white border-b border-[#c2c6d5] flex justify-between items-center w-full px-6 h-14 flex-shrink-0 z-50">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[24px] text-purple-700 animate-pulse">auto_awesome</span>
+            <span className="font-display font-bold text-lg text-[#191c1d] tracking-tight">AIssistant</span>
+          </div>
+          <div className="h-6 w-px bg-[#c2c6d5] mx-1"></div>
+          <nav className="flex items-center gap-1 text-xs text-gray-500 font-sans">
+            <span className="hover:text-black cursor-pointer">Workspace</span>
+            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+            <span className="text-[#191c1d] font-semibold">{projectName}</span>
+          </nav>
+        </div>
+
+        {/* Global Toolbar buttons */}
+        <div className="flex items-center gap-4">
+          <nav className="hidden md:flex gap-4 h-full items-center text-xs font-semibold text-gray-600">
+            <button 
+              onClick={() => setShowProgressTree(true)} 
+              className="text-[#0058bd] hover:underline pb-4 pt-4 px-1"
+            >
+              Curriculum (Skill Tree)
+            </button>
+            <a className="hover:text-black transition-colors pb-4 pt-4 px-1" href="#exercises">Exercises</a>
+            <a className="hover:text-black transition-colors pb-4 pt-4 px-1" href="#docs">Docs</a>
+          </nav>
+          
+          <div className="flex items-center gap-2.5">
+            <button
+              data-coach-target="run-script"
+              onClick={onRunScript}
+              disabled={loadingAI}
+              className="px-4 py-1.5 rounded-full bg-[#0058bd] hover:bg-[#004494] text-white text-xs font-bold transition-all flex items-center gap-1 border-none cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[15px]">play_arrow</span>
+              Run Script
+            </button>
+            
+            <div className="w-10 h-10 rounded-full flex items-center justify-center text-gray-500 hover:bg-[#edeeef] cursor-pointer transition-colors">
+              <span className="material-symbols-outlined text-[22px]">account_circle</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Workspace Frame */}
+      <div className="flex flex-1 overflow-hidden relative">
+        
+        {/* Left Drawer explorer */}
+        <Sidebar
+          files={files}
+          activeFile={activeFile}
+          onSelectFile={(name) => {
+            onSelectFile(name);
+            setShowProgressTree(false); // Auto toggle back to code on select!
+          }}
+          onCreateFile={onCreateFile}
+          onDeleteFile={onDeleteFile}
+          activeTab={sidebarTab}
+          setActiveTab={setSidebarTab}
+          variables={evaluatedVariables}
+          lessonTitle={activeFile === 'main.py' ? 'Analyse Pandas (main.py)' : 'Concept (utils.py)'}
+        />
+
+        {/* Swappable Middle Panel (Editor + Terminal VS Skill tree visualizer) */}
+        {showProgressTree ? (
+          <ProgressTree
+            concepts={concepts}
+            stepProgress={stepProgress}
+            onBackToCode={() => setShowProgressTree(false)}
+            onToggleConcept={(id) => {
+              setConcepts((prev) =>
+                prev.map((c) => (c.id === id ? { ...c, mastered: !c.mastered } : c))
+              );
+            }}
+          />
+        ) : (
+          <main className="flex-1 flex flex-col bg-[#f8f9fa] min-w-0">
+            <Editor
+              files={files}
+              activeFile={activeFile}
+              onCodeChange={(newCode) => {
+                setFiles(prev => ({ ...prev, [activeFile]: newCode }));
+              }}
+              didacticLevel={didacticLevel}
+              missionHelp={missionHelp.isOpen && currentMission ? {
+                ...missionHelp,
+                stepTitle: currentMission.step.title,
+              } : null}
+              coachAnnotations={coachAnnotations}
+              primaryCoachId={primaryCoach?.id ?? null}
+              onCoachAction={handleCoachAction}
+              activeCodeCoach={activeCodeCoach}
+              onCodeSpotClick={(lineIndex, highlightText) => {
+                setFocusSpot({ lineIndex, highlightText });
+                setFocusSpotKey((k) => k + 1);
+              }}
+              focusSpotRequest={
+                focusSpot ? { ...focusSpot, key: focusSpotKey } : null
+              }
+              lineMentorLine={lineMentorLine}
+              onLineMentorOpen={(line) => {
+                lineMentorHelpRef.current = true;
+                setLineMentorLine(line);
+              }}
+              onLineMentorClose={() => setLineMentorLine(null)}
+              onLineMentorExchange={(line, user, assistant) => {
+                const key = lineExchangeKey + 1;
+                setLineExchangeKey(key);
+                setLineExchange({ key, line, user, assistant });
+              }}
+              onLineMentorQuest={(label, task, intent) =>
+                setMicroQuest({ label, task, intent })
+              }
+              lastStdout={lastStdout}
+              onLineMentorHighlight={(lineIndex, highlightText) => {
+                setFocusSpot({ lineIndex, highlightText });
+                setFocusSpotKey((k) => k + 1);
+              }}
+              onLineMentorHighlightRun={() =>
+                showRunHighlight('Modifiez le code si besoin, puis cliquez Run Script')
+              }
+              onLineMentorApplySandbox={(snippet) => {
+                if (lineMentorLine != null) {
+                  applyCodeFromMentor(snippet, lineMentorLine);
+                } else {
+                  applyCodeFromMentor(snippet);
+                }
+              }}
+              onLineMentorTaskVerified={handleTaskVerified}
+              onLlmLogged={bumpLlmLog}
+            />
+
+            <div className="relative flex-shrink-0">
+              {errorCoach && (
+                <ErrorCoachPopup
+                  diagnostic={errorCoach}
+                  onDismiss={() => setErrorCoach(null)}
+                  onGoToLine={() => {
+                    const line = errorCoach.lineIndex;
+                    const lines = activeCode.split('\n');
+                    const raw = lines[line] ?? '';
+                    const text =
+                      errorCoach.highlightText && raw.includes(errorCoach.highlightText)
+                        ? errorCoach.highlightText
+                        : raw.trim().slice(0, 40) || 'def';
+                    setFocusSpot({ lineIndex: line, highlightText: text });
+                    setFocusSpotKey((k) => k + 1);
+                    setErrorCoach(null);
+                  }}
+                  onAskMentor={() => {
+                    setErrorHelpTrigger((k) => k + 1);
+                    setTerminalTab('terminal');
+                    setErrorCoach(null);
+                  }}
+                />
+              )}
+
+              <Terminal
+                outputs={outputs}
+                onClear={onClearTerminal}
+                onRunScript={onRunScript}
+                isLoading={loadingAI}
+                onFixPath={onFixPath}
+                activeError={activeError}
+                activeTab={terminalTab}
+                setActiveTab={setTerminalTab}
+                variables={evaluatedVariables}
+                onCommandSubmit={onCommandSubmit}
+                currentPath={currentPath}
+              />
+            </div>
+          </main>
+        )}
+
+        {/* Right dashboard progression tracking panel */}
+        <RightSidebar
+          concepts={concepts}
+          didacticLevel={didacticLevel}
+          onDidacticLevelChange={setDidacticLevel}
+          onToggleConcept={(id) => {
+            setConcepts(prev => prev.map(c => c.id === id ? { ...c, mastered: !c.mastered } : c));
+          }}
+          onViewProgress={() => setShowProgressTree(true)}
+          activeCode={activeCode}
+          activeFile={activeFile}
+          activeError={activeError}
+          lastStdout={lastStdout}
+          completedStepIds={completedStepIds}
+          stepProgress={stepProgress}
+          onCompleteStep={(stepId) => {
+            completeStepWithCredit(
+              stepId,
+              missionHelp.phase === 'revealed'
+                ? 'heavy'
+                : missionHelp.isOpen
+                  ? 'guided'
+                  : 'solo'
+            );
+          }}
+          currentMission={currentMission}
+          missionHelp={missionHelp}
+          lineExchange={lineExchange}
+          microQuest={microQuest}
+          onClearMicroQuest={() => setMicroQuest(null)}
+          onAcceptQuest={(label, task) => setMicroQuest({ label, task })}
+          onApplySandbox={(snippet) => applyCodeFromMentor(snippet)}
+          errorHelpTrigger={errorHelpTrigger}
+          llmLogRefreshKey={llmLogRefreshKey}
+          onLlmLogged={bumpLlmLog}
+        />
+      </div>
+
+      {showOnboarding && (
+        <ProjectOnboarding
+          onComplete={(newFiles, active, label) => {
+            setFiles(newFiles);
+            setActiveFile(active);
+            setProjectName(label);
+            setOutputs([]);
+            setLastStdout('');
+            setCompletedStepIds([]);
+            setStepProgress([]);
+            saveStepProgress([]);
+            setShowOnboarding(false);
+            sessionStorage.setItem('aissistant-onboarded', '1');
+          }}
+          onSkip={() => {
+            setShowOnboarding(false);
+            sessionStorage.setItem('aissistant-onboarded', '1');
+          }}
+        />
+      )}
+
+      {missionHelp.isOpen && (
+        <CoachOverlay
+          annotations={coachAnnotations}
+          primaryId={primaryCoach?.id ?? null}
+          onAction={handleCoachAction}
+        />
+      )}
+
+      <RunScriptHighlight
+        active={highlightRun}
+        hint={runHighlightHint}
+        onRun={onRunScript}
+      />
+    </div>
+  );
+}
+
+

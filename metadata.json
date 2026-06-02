@@ -1,0 +1,6 @@
+{
+  "name": "AIssistant",
+  "description": "An interactive, highly polished Python learning assistant and tutoring workspace combining code writing, instant execution, visual skill progression trees, and adaptive pedagogical guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
