@@ -16,6 +16,19 @@ type AnyRes = any;
 // code change. Default = current GA flash (gemini-2.0-flash was retired).
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
+export type MentorSource = 'gemini' | 'offline' | 'fallback';
+
+// Tell the client whether a response came from the live LLM or a local script
+// (offline = no key, fallback = LLM call failed). Sent as a header so it works
+// for both JSON and streaming responses. Must run before the body is written.
+function setSource(res: AnyRes, src: MentorSource) {
+  try {
+    if (!res.headersSent) res.setHeader('X-Mentor-Source', src);
+  } catch {
+    /* header already sent — ignore */
+  }
+}
+
 // Initialize Gemini Client safely with lazy check
 let aiClient: GoogleGenAI | null = null;
 export function getGeminiClient(): GoogleGenAI | null {
@@ -180,6 +193,7 @@ export async function handleExplain(body: any, res: AnyRes) {
     const ai = getGeminiClient();
 
     if (!ai) {
+      setSource(res, 'offline');
       const localResponse = buildOfflineExplainText(code, error, targetLevel, concept);
       appendLlmLog({
         endpoint: 'explain',
@@ -248,6 +262,7 @@ Provide your feedback:`;
       },
     };
 
+    setSource(res, 'gemini');
     if (wantStream) {
       await pipeGenerateContentStream(res, ai, params, (full) => {
         appendLlmLog({
@@ -274,6 +289,7 @@ Provide your feedback:`;
     res.json({ text: response.text });
   } catch (err: any) {
     console.error('[gemini/explain]', err?.message || err);
+    setSource(res, 'fallback');
     const lineIdx = parseLineIndexFromConcept(String(concept || ''));
     const localResponse =
       lineIdx != null && isLineMentorRequest(String(userQuestion || ''), String(concept || ''))
@@ -331,6 +347,7 @@ export async function handleCoach(body: any, res: AnyRes) {
     const ai = getGeminiClient();
 
     if (!ai) {
+      setSource(res, 'offline');
       const offlineText = `[Mode hors-ligne]\n\nMission : ${missionTitle}\n${missionInstruction}\n\nFlux :\n${flowContext || '—'}`;
       appendLlmLog({
         endpoint: 'coach',
@@ -393,6 +410,7 @@ ${modeInstructions[coachMode]}`;
       },
     };
 
+    setSource(res, 'gemini');
     if (wantStream) {
       await pipeGenerateContentStream(res, ai, params, (full) => {
         appendLlmLog({
@@ -422,6 +440,7 @@ ${modeInstructions[coachMode]}`;
     res.json({ text: response.text });
   } catch (err: any) {
     const errMsg = err?.message || 'Coach request failed';
+    setSource(res, 'fallback');
     if (wantStream && !res.headersSent) {
       res.status(500).end(errMsg);
     } else if (!res.headersSent) {
@@ -449,6 +468,7 @@ export async function handleAnalyze(body: any, res: AnyRes) {
     const ai = getGeminiClient();
 
     if (!ai) {
+      setSource(res, 'offline');
       if (analyzeMode === 'scan') {
         res.json({ result: offlineScanFallback(code || '') });
       } else {
@@ -502,6 +522,7 @@ Règles:
       },
     });
 
+    setSource(res, 'gemini');
     const parsed = parseGeminiJson<Record<string, unknown>>(response.text || '');
     if (parsed) {
       res.json({ result: parsed });

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { DidacticLevel } from '../types';
-import { fetchGeminiStream } from '../lib/geminiStream';
+import { fetchGeminiStream, MentorSource } from '../lib/geminiStream';
 import {
   MentorChoice,
   MentorQuestAction,
@@ -20,6 +20,34 @@ interface ChatMessage {
   actions?: MentorQuestAction[];
   allowShortGreeting?: boolean;
   parsed?: boolean;
+  source?: MentorSource;
+}
+
+/** Petit badge indiquant si la réponse vient du LLM en direct ou d'un script local. */
+function SourceBadge({ source }: { source: MentorSource }) {
+  if (!source) return null;
+  const isLlm = source === 'gemini';
+  return (
+    <span
+      title={
+        isLlm
+          ? 'Réponse générée en direct par le modèle (Gemini).'
+          : source === 'offline'
+            ? 'Réponse de secours locale : aucune clé Gemini configurée.'
+            : 'Réponse de secours locale : l\'appel au modèle a échoué.'
+      }
+      className={`inline-flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+        isLlm
+          ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-700/40'
+          : 'bg-amber-900/40 text-amber-300 border border-amber-700/40'
+      }`}
+    >
+      <span className="material-symbols-outlined text-[10px]">
+        {isLlm ? 'smart_toy' : 'terminal'}
+      </span>
+      {isLlm ? 'IA · Gemini' : 'Script local'}
+    </span>
+  );
 }
 
 interface LearningMentorProps {
@@ -150,6 +178,11 @@ export default function LearningMentor({
               msg.id === assistantId ? { ...msg, text: stripStreamingMentorText(delta) } : msg
             )
           );
+        },
+        ({ source }) => {
+          setMessages((m) =>
+            m.map((msg) => (msg.id === assistantId ? { ...msg, source } : msg))
+          );
         }
       );
       if (!full) {
@@ -245,6 +278,9 @@ export default function LearningMentor({
               >
                 {displayText}
               </div>
+              {enriched.sender === 'assistant' && !isStreaming && msg.source && (
+                <SourceBadge source={msg.source} />
+              )}
               {enriched.sender === 'assistant' && (
                 <MentorMessageExtras
                   choices={displayChoices}

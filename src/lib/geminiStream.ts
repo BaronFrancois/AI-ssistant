@@ -1,14 +1,21 @@
+/** Provenance d'une réponse mentor : LLM en direct, ou script local. */
+export type MentorSource = 'gemini' | 'offline' | 'fallback' | null;
+
 /** Lit une réponse Gemini en streaming (texte incrémental) ou simule l'effet hors-ligne. */
 export async function fetchGeminiStream(
   endpoint: string,
   body: Record<string, unknown>,
-  onDelta: (text: string) => void
+  onDelta: (text: string) => void,
+  onMeta?: (meta: { source: MentorSource }) => void
 ): Promise<string> {
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...body, stream: true }),
   });
+
+  const source = (res.headers.get('x-mentor-source') as MentorSource) ?? null;
+  onMeta?.({ source });
 
   const contentType = res.headers.get('content-type') ?? '';
 

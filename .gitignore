@@ -8,3 +8,5 @@ logs/*
 !logs/README.md
 .env*
 !.env.example
+
+.vercel
