@@ -12,6 +12,10 @@ import { appendLlmLog } from '../../llmLog';
 
 type AnyRes = any;
 
+// Gemini model. Overridable via env so a retired model can be swapped without a
+// code change. Default = current GA flash (gemini-2.0-flash was retired).
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
 // Initialize Gemini Client safely with lazy check
 let aiClient: GoogleGenAI | null = null;
 export function getGeminiClient(): GoogleGenAI | null {
@@ -236,7 +240,7 @@ ${code || '# No code'}
 Provide your feedback:`;
 
     const params = {
-      model: 'gemini-2.0-flash',
+      model: GEMINI_MODEL,
       contents: userPrompt,
       config: {
         systemInstruction: systemPrompt,
@@ -381,7 +385,7 @@ Mode : ${coachMode}
 ${modeInstructions[coachMode]}`;
 
     const params = {
-      model: 'gemini-2.0-flash',
+      model: GEMINI_MODEL,
       contents: userPrompt,
       config: {
         systemInstruction: systemPrompt,
@@ -489,7 +493,7 @@ Règles:
     const systemPrompt = `You are AIssistant, a Python tutor. Output ONLY valid JSON. French language for all text fields. Level: ${levelDoc}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.0-flash',
+      model: GEMINI_MODEL,
       contents: `\`\`\`python\n${code || '# empty'}\n\`\`\`\n\n${userQuestion}`,
       config: {
         systemInstruction: systemPrompt,

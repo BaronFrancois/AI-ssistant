@@ -43,7 +43,13 @@ vercel --prod     # deploy production
 | Var | Rôle | Obligatoire |
 |-----|------|-------------|
 | `GEMINI_API_KEY` | clé API Gemini, **côté serveur uniquement** | oui (sinon mode hors-ligne) |
+| `GEMINI_MODEL` | nom du modèle (défaut `gemini-2.5-flash`) | non — utile si un modèle est retiré |
 | `LLM_LOG` | `0` pour désactiver le journal LLM | non |
+
+> **Modèle retiré ?** Google retire régulièrement les anciens modèles (404
+> `NOT_FOUND`). Pas besoin de toucher au code : poser `GEMINI_MODEL` sur un
+> modèle courant. Lister les modèles dispo :
+> `GET https://generativelanguage.googleapis.com/v1beta/models?key=...`
 
 Sans `GEMINI_API_KEY`, l'app fonctionne quand même : les handlers basculent sur
 les réponses *offline/fallback* déjà codées.
