@@ -57,7 +57,6 @@ interface LearningMentorProps {
   didacticLevel: DidacticLevel;
   missionHint?: string;
   missionTitle?: string;
-  lineExchange?: { key: number; line: number; user: string; assistant: string } | null;
   onAcceptQuest?: (label: string, task: string) => void;
   onApplySandbox?: (snippet: string) => void;
   errorHelpTrigger?: number;
@@ -71,7 +70,6 @@ export default function LearningMentor({
   didacticLevel,
   missionHint,
   missionTitle,
-  lineExchange,
   onAcceptQuest,
   onApplySandbox,
   errorHelpTrigger = 0,
@@ -91,27 +89,6 @@ export default function LearningMentor({
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
-
-  useEffect(() => {
-    if (!lineExchange) return;
-    const parsed = parseMentorMessage(lineExchange.assistant);
-    setMessages((m) => [
-      ...m,
-      {
-        id: `line-u-${lineExchange.key}`,
-        sender: 'user',
-        text: `[Ligne ${lineExchange.line}] ${lineExchange.user}`,
-      },
-      {
-        id: `line-a-${lineExchange.key}`,
-        sender: 'assistant',
-        text: parsed.body,
-        choices: parsed.choices,
-        actions: parsed.actions,
-        parsed: true,
-      },
-    ]);
-  }, [lineExchange?.key]);
 
   const finalizeAssistant = (msgId: string, raw: string, allowShortGreeting: boolean) => {
     const parsed = parseMentorMessage(raw, { allowShortGreeting });

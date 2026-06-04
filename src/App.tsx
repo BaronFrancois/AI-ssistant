@@ -3,6 +3,8 @@ import Sidebar from './components/Sidebar';
 import Editor from './components/Editor';
 import Terminal from './components/Terminal';
 import RightSidebar from './components/RightSidebar';
+import MentorDock from './components/MentorDock';
+import LearningMentor from './components/LearningMentor';
 import ProgressTree from './components/ProgressTree';
 import { MasteryConcept, TerminalOutput, DidacticLevel } from './types';
 import { runPythonCode } from './mockPython';
@@ -694,6 +696,22 @@ dire_bonjour("Développeur")
           }}
         />
       )}
+
+      {/* Fenêtre unique du mentor LLM — flottante / clipsable droite */}
+      <MentorDock>
+        <LearningMentor
+          activeCode={activeCode}
+          activeFile={activeFile}
+          activeError={activeError}
+          didacticLevel={didacticLevel}
+          missionHint={currentMission?.step.instruction}
+          missionTitle={currentMission?.step.title}
+          onAcceptQuest={(label, task) => setMicroQuest({ label, task })}
+          onApplySandbox={(snippet) => applyCodeFromMentor(snippet)}
+          errorHelpTrigger={errorHelpTrigger}
+          onLlmLogged={bumpLlmLog}
+        />
+      </MentorDock>
 
       {missionHelp.isOpen && (
         <CoachOverlay

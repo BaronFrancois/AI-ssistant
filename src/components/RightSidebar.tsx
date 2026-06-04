@@ -5,7 +5,6 @@ import { CurrentMission, getObjectiveProgress } from '../lib/curriculum/progress
 import { getQuestPassState } from '../lib/curriculum/questPass';
 import { StepCompletionRecord } from '../lib/curriculum/skillTree';
 import { MissionHelpController } from '../hooks/useMissionHelp';
-import LearningMentor from './LearningMentor';
 import LlmLogPanel from './LlmLogPanel';
 
 interface RightSidebarProps {
@@ -217,20 +216,6 @@ export default function RightSidebar({
             Voir l'arbre de compétences
           </button>
         </section>
-
-        <LearningMentor
-          activeCode={activeCode}
-          activeFile={activeFile}
-          activeError={activeError}
-          didacticLevel={didacticLevel}
-          missionHint={mission?.step.instruction}
-          missionTitle={mission?.step.title}
-          lineExchange={lineExchange}
-          onAcceptQuest={onAcceptQuest}
-          onApplySandbox={onApplySandbox}
-          errorHelpTrigger={errorHelpTrigger}
-          onLlmLogged={onLlmLogged}
-        />
 
         <LlmLogPanel refreshKey={llmLogRefreshKey} />
 
