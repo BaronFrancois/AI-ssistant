@@ -1,8 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { GoogleGenAI } from '@google/genai';
 
-export default function handler(_req: VercelRequest, res: VercelResponse) {
+export const config = { maxDuration: 30 };
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
   const key = process.env.GEMINI_API_KEY;
-  res.json({
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
+  const base = {
     status: 'ok',
     time: new Date().toISOString(),
     // Diagnostics — never expose the key itself, only its shape.
@@ -14,7 +19,31 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
       prefix: key ? key.slice(0, 4) : null,
       looksLikeGoogleKey: Boolean(key && key.startsWith('AIza') && key.length === 39),
     },
-    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    model,
     onVercel: Boolean(process.env.VERCEL),
-  });
+  };
+
+  // Live round-trip to Gemini, only when explicitly asked (?test=1) so normal
+  // health checks stay free. Surfaces the real Google error if the call fails.
+  if (req.query.test && key && key !== 'MY_GEMINI_API_KEY') {
+    try {
+      const ai = new GoogleGenAI({ apiKey: key });
+      const r = await ai.models.generateContent({ model, contents: 'ping' });
+      res.json({ ...base, geminiTest: { ok: true, text: (r.text || '').slice(0, 80) } });
+      return;
+    } catch (err: any) {
+      res.json({
+        ...base,
+        geminiTest: {
+          ok: false,
+          name: err?.name,
+          status: err?.status ?? err?.code,
+          message: err?.message || String(err),
+        },
+      });
+      return;
+    }
+  }
+
+  res.json(base);
 }
