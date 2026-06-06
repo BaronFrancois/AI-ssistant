@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { handleAnalyze } from '../_lib/core';
+import { handleAnalyze } from '../_lib/core.js';
 
 export const config = { maxDuration: 60 };
 

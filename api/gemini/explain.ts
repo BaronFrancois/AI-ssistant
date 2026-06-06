@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { handleExplain } from '../_lib/core';
+import { handleExplain } from '../_lib/core.js';
 
 // Gemini streaming can exceed the default 10s; allow up to 60s (Hobby max).
 export const config = { maxDuration: 60 };

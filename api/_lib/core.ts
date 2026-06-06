@@ -7,8 +7,8 @@ import {
   extractStudentReply,
   isLineMentorRequest,
   parseLineIndexFromConcept,
-} from '../../src/lib/lineMentorFallback';
-import { appendLlmLog } from '../../llmLog';
+} from '../../src/lib/lineMentorFallback.js';
+import { appendLlmLog } from '../../llmLog.js';
 
 type AnyRes = any;
 
