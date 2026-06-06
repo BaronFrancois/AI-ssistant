@@ -90,10 +90,12 @@ L'objectif est un parcours **non bloquant**, visuel et adaptatif, où l'élève 
 - [ ] Continuer polish flux, sélection mot à mot, aide inline
 
 ### 5. Qualité & ops
-- [ ] Tests parseur `mentorActions.ts` (formats Option A/B/C)
+- [x] Tests parseur `mentorActions.ts` (formats Option A/B/C, paliers, quêtes) — Vitest
 - [ ] Tests missions `verify()`
-- [ ] CI build + lint
-- [ ] Documentation `.env` / déploiement
+- [x] CI build + lint + test (GitHub Actions `.github/workflows/ci.yml`)
+- [x] Documentation `.env` / déploiement (README réécrit + `DEPLOY-VERCEL.md`)
+- [ ] **Interpréteur réel** : remplacer `mockPython.ts` par Pyodide (sorties fiables)
+- [ ] Journal LLM persistant en prod (store partagé) ou assumé dev-only (`/tmp` éphémère)
 
 ---
 

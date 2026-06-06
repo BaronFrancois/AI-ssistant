@@ -64,8 +64,8 @@ Critères : ≤ 3 clics jusqu'au 1ᵉ succès ; zéro panneau dupliqué ; chaque
 
 - [x] **P0** Provenance IA/Script (badge + header `X-Mentor-Source`).
 - [x] **P1a** Supprimer le code mort `FloatingCopilot`.
-- [ ] **P1b** `MentorDock` : float/dock-right/resize/persistance ; héberge `LearningMentor` ; retiré de la sidebar.
-- [ ] **P1c** Supprimer le doublon : retirer la réinjection `lineExchange` dans la chat principale.
+- [x] **P1b** `MentorDock` : float/dock-right/resize/persistance ; héberge `LearningMentor` ; retiré de la sidebar. *(commit d585d7e)*
+- [x] **P1c** Supprimer le doublon : réinjection `lineExchange` retirée de la chat principale.
 - [ ] **P2** Unifier aide ligne/mission/erreur → flux unique dans le dock (fil de contexte).
 - [ ] **P3** CTA primaire unique « Prochaine étape » + nettoyage des entrées d'aide redondantes.
 - [ ] **P4** Tests naïfs S1–S5 via chrome-devtools, itérations.
