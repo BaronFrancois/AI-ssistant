@@ -10,6 +10,9 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
       present: Boolean(key),
       isPlaceholder: key === 'MY_GEMINI_API_KEY',
       length: key ? key.length : 0,
+      // First 4 chars only — a valid Google AI Studio key starts with "AIza".
+      prefix: key ? key.slice(0, 4) : null,
+      looksLikeGoogleKey: Boolean(key && key.startsWith('AIza') && key.length === 39),
     },
     model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
     onVercel: Boolean(process.env.VERCEL),
