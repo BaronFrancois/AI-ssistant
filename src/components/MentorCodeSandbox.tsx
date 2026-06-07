@@ -37,12 +37,19 @@ export default function MentorCodeSandbox({
     }
   }, [open, mainCode, lineIndex, suggestedSnippet, snippet]);
 
-  const runTest = () => {
-    if (!snippet.trim()) return;
-    const res = runSandboxSnippet(mainCode, snippet);
-    setTestOut(res.stdout.join('\n') || null);
-    setTestErr(res.stderr.join('\n') || null);
+  const [testing, setTesting] = useState(false);
+
+  const runTest = async () => {
+    if (!snippet.trim() || testing) return;
+    setTesting(true);
     setApplied(false);
+    try {
+      const res = await runSandboxSnippet(mainCode, snippet);
+      setTestOut(res.stdout.join('\n') || null);
+      setTestErr(res.stderr.join('\n') || null);
+    } finally {
+      setTesting(false);
+    }
   };
 
   const applyToEditor = () => {
@@ -97,12 +104,12 @@ export default function MentorCodeSandbox({
           <div className="mentor-sandbox__actions">
             <button
               type="button"
-              disabled={disabled || !snippet.trim()}
+              disabled={disabled || testing || !snippet.trim()}
               onClick={runTest}
               className="ui-skeuo-btn ui-skeuo-btn--sm ui-skeuo-btn--ghost"
             >
               <span className="material-symbols-outlined text-[14px]">play_circle</span>
-              Tester ici
+              {testing ? 'Exécution…' : 'Tester ici'}
             </button>
             {onApply && (
               <button

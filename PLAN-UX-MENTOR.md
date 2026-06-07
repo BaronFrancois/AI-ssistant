@@ -69,6 +69,6 @@ Critères : ≤ 3 clics jusqu'au 1ᵉ succès ; zéro panneau dupliqué ; chaque
 - [ ] **P2** Unifier aide ligne/mission/erreur → flux unique dans le dock (fil de contexte).
 - [ ] **P3** CTA primaire unique « Prochaine étape » + nettoyage des entrées d'aide redondantes.
 - [ ] **P4** Tests naïfs S1–S5 via chrome-devtools, itérations.
-- [ ] **P5** (séparé) Remplacer `mockPython` par Pyodide — confiance dans les sorties.
+- [x] **P5** (séparé) `mockPython` remplacé par Pyodide (`src/lib/pythonRuntime.ts`) — vrai CPython WASM, lazy + fallback diagnostics.
 
 > Document évolutif. Feedback utilisateur attendu après P1 pour orienter P2/P3.

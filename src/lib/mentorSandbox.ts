@@ -1,5 +1,5 @@
 import { findDireBonjourCallLine } from './curriculum/missionHelp';
-import { runPythonCode, PythonResult } from '../mockPython';
+import { runPython, type PythonResult } from './pythonRuntime';
 
 /** Extrait les blocs `def` du fichier pour exécuter un snippet isolé. */
 export function extractDefinitions(code: string): string {
@@ -38,9 +38,9 @@ export function buildSandboxExecutable(mainCode: string, snippet: string): strin
   return `${defs}\n\n${body}`;
 }
 
-export function runSandboxSnippet(mainCode: string, snippet: string): PythonResult {
+export function runSandboxSnippet(mainCode: string, snippet: string): Promise<PythonResult> {
   const executable = buildSandboxExecutable(mainCode, snippet);
-  return runPythonCode(executable, { 'main.py': mainCode });
+  return runPython(executable, { 'main.py': mainCode });
 }
 
 export function mergeSnippetIntoFile(fileCode: string, snippet: string, lineIndex?: number): string {

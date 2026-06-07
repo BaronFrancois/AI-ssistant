@@ -94,7 +94,7 @@ L'objectif est un parcours **non bloquant**, visuel et adaptatif, où l'élève 
 - [ ] Tests missions `verify()`
 - [x] CI build + lint + test (GitHub Actions `.github/workflows/ci.yml`)
 - [x] Documentation `.env` / déploiement (README réécrit + `DEPLOY-VERCEL.md`)
-- [ ] **Interpréteur réel** : remplacer `mockPython.ts` par Pyodide (sorties fiables)
+- [x] **Interpréteur réel** : `mockPython.ts` remplacé par Pyodide (`pythonRuntime.ts`, CPython WASM lazy, fallback diagnostics)
 - [ ] Journal LLM persistant en prod (store partagé) ou assumé dev-only (`/tmp` éphémère)
 
 ---

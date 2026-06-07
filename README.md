@@ -79,6 +79,7 @@ Voir **[DEPLOY-VERCEL.md](DEPLOY-VERCEL.md)**. L'essentiel :
 
 Suivi produit : **[ROADMAP.md](ROADMAP.md)** · UX mentor : **[PLAN-UX-MENTOR.md](PLAN-UX-MENTOR.md)**.
 
-> ℹ️ L'exécution Python actuelle (`src/mockPython.ts`) est un interpréteur
-> **simulé** côté client. Chantier prioritaire : le remplacer par **Pyodide**
-> (vrai CPython WASM) pour des sorties fiables.
+> ℹ️ L'exécution Python utilise **Pyodide** (vrai CPython compilé en WebAssembly,
+> `src/lib/pythonRuntime.ts`), chargé paresseusement depuis le CDN au premier Run.
+> Si Pyodide ne peut pas charger, on retombe sur les diagnostics statiques
+> (`src/lib/pythonDiagnostics.ts`) — jamais sur une fausse sortie.

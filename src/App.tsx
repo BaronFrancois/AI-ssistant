@@ -7,7 +7,7 @@ import MentorDock from './components/MentorDock';
 import LearningMentor from './components/LearningMentor';
 import ProgressTree from './components/ProgressTree';
 import { MasteryConcept, TerminalOutput, DidacticLevel } from './types';
-import { runPythonCode } from './mockPython';
+import { runPython, isPyodideReady, preloadPython } from './lib/pythonRuntime';
 import { getCurrentMission } from './lib/curriculum/progression';
 import {
   loadStepProgress,
@@ -86,6 +86,12 @@ dire_bonjour("Développeur")
     { id: 'pandas', name: 'Pandas', mastered: false, category: 'Pandas' },
     { id: 'exceptions', name: 'Exceptions', mastered: false, category: 'Exceptions' },
   ]);
+
+  // Warm up the Python (Pyodide) runtime in the background so the first Run
+  // Script is fast instead of paying the WASM download on click.
+  React.useEffect(() => {
+    preloadPython();
+  }, []);
 
   React.useEffect(() => {
     setConcepts((prev) =>
@@ -290,12 +296,12 @@ dire_bonjour("Développeur")
     setErrorCoach(null);
   };
 
-  // Run the script in our virtual sandbox VM
-  const onRunScript = () => {
+  // Run the script with the real CPython (Pyodide) runtime
+  const onRunScript = async () => {
     clearRunHighlight();
     setTerminalTab('terminal');
     const code = files[activeFile] || '';
-    
+
     // Log executing prompt
     const execId = 'run-' + Date.now();
     const newCommandEntry: TerminalOutput = {
@@ -304,10 +310,20 @@ dire_bonjour("Développeur")
       text: `python ${activeFile}`
     };
 
-    const res = runPythonCode(code, files);
+    // Show the command immediately; on a cold start also show a loading note
+    // (first run pays the Pyodide download instead of silently hanging).
+    setOutputs(prev => [
+      ...prev,
+      newCommandEntry,
+      ...(isPyodideReady()
+        ? []
+        : [{ id: `${execId}-loading`, type: 'stdout' as const, text: '⏳ Chargement de l\'interpréteur Python (première exécution)…' }]),
+    ]);
 
-    // Save terminal responses
-    const newLogs: TerminalOutput[] = [newCommandEntry];
+    const res = await runPython(code, files);
+
+    // Save terminal responses (command line already shown above)
+    const newLogs: TerminalOutput[] = [];
     
     if (res.stdout.length > 0) {
       res.stdout.forEach((text, i) => {
@@ -362,7 +378,7 @@ dire_bonjour("Développeur")
     }
   };
 
-  const onCommandSubmit = (command: string) => {
+  const onCommandSubmit = async (command: string) => {
     setTerminalTab('terminal');
     const trimmedCmd = command.trim();
     if (!trimmedCmd) return;
@@ -397,7 +413,7 @@ dire_bonjour("Développeur")
     } else if (trimmedCmd.startsWith('python ')) {
       const filename = trimmedCmd.split(' ')[1];
       if (filename && files[filename]) {
-        const res = runPythonCode(files[filename], files);
+        const res = await runPython(files[filename], files);
         if (res.stdout.length > 0) {
           res.stdout.forEach((text, i) => newLogs.push({ id: `${execId}-out-${i}`, type: 'stdout', text }));
         }
