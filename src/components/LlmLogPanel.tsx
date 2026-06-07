@@ -17,6 +17,7 @@ interface LlmLogPanelProps {
 export default function LlmLogPanel({ refreshKey = 0 }: LlmLogPanelProps) {
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<LlmLogEntry[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -27,6 +28,7 @@ export default function LlmLogPanel({ refreshKey = 0 }: LlmLogPanelProps) {
       if (res.ok) {
         const data = await res.json();
         setEntries(data.entries ?? []);
+        setNotice(data.enabled === false ? data.notice ?? null : null);
       }
     } finally {
       setLoading(false);
@@ -70,11 +72,17 @@ export default function LlmLogPanel({ refreshKey = 0 }: LlmLogPanelProps) {
 
       {open && (
         <div className="px-2.5 pb-2.5 border-t border-[#2d2d2d]">
-          <p className="text-[9px] text-gray-500 mt-2 mb-2 font-sans leading-snug">
-            Réponses enregistrées dans{' '}
-            <code className="text-gray-400">logs/llm-latest.md</code> — citez ce fichier dans Cursor
-            pour en discuter.
-          </p>
+          {notice ? (
+            <p className="text-[9px] text-amber-500/80 mt-2 mb-2 font-sans leading-snug">
+              {notice}
+            </p>
+          ) : (
+            <p className="text-[9px] text-gray-500 mt-2 mb-2 font-sans leading-snug">
+              Réponses enregistrées dans{' '}
+              <code className="text-gray-400">logs/llm-latest.md</code> — citez ce fichier dans Cursor
+              pour en discuter.
+            </p>
+          )}
 
           <div className="flex gap-1 mb-2">
             <button

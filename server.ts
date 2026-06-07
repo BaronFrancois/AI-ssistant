@@ -3,7 +3,7 @@ import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import { handleExplain, handleCoach, handleAnalyze } from './api/_lib/core.ts';
-import { getLatestLlmMarkdown, getRecentLlmLogs } from './llmLog.ts';
+import { getLatestLlmMarkdown, getRecentLlmLogs, llmLogStatus } from './llmLog.ts';
 
 dotenv.config();
 
@@ -19,7 +19,8 @@ app.get('/api/health', (_req: Request, res: Response) => {
 
 app.get('/api/llm-log/recent', (req: Request, res: Response) => {
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 15));
-  res.json({ entries: getRecentLlmLogs(limit) });
+  const status = llmLogStatus();
+  res.json({ entries: getRecentLlmLogs(limit), enabled: status.enabled, notice: status.notice });
 });
 
 app.get('/api/llm-log/latest', (_req: Request, res: Response) => {

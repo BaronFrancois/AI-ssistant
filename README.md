@@ -61,9 +61,11 @@ Voir **[DEPLOY-VERCEL.md](DEPLOY-VERCEL.md)**. L'essentiel :
   serverless **doivent porter l'extension `.js`** (sinon `ERR_MODULE_NOT_FOUND` au
   runtime ESM).
 
-> ⚠️ **Journal LLM en prod** : `llmLog.ts` écrit dans `/tmp`, éphémère et propre à
-> chaque instance serverless. Le journal est donc fiable **en dev uniquement**. Pour
-> le rendre persistant en prod, brancher un store partagé (Vercel KV / Postgres).
+> ℹ️ **Journal LLM = dev-only.** En prod (Vercel), le seul stockage accessible
+> (`/tmp`) est éphémère et propre à chaque instance ; la journalisation persistée y
+> est donc **désactivée** (`isLlmLogEnabled()` renvoie `false`, les endpoints
+> renvoient un `notice`). Forçable avec `LLM_LOG=1`. Pour un vrai journal en prod,
+> brancher un store partagé (Vercel KV / Postgres).
 
 ## Architecture
 
