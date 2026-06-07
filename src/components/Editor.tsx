@@ -14,8 +14,13 @@ import {
 import FlowTracePanel from './FlowTracePanel';
 import MissionHelpPanel from './MissionHelpPanel';
 import LineMentorPanel from './LineMentorPanel';
+import BlankPageHelper from './editor/BlankPageHelper';
+import CopilotMenu from './editor/CopilotMenu';
+import DidacticGuidePopup from './editor/DidacticGuidePopup';
+import HoverHintTooltip from './editor/HoverHintTooltip';
 import { MissionHelpController } from '../hooks/useMissionHelp';
 import { CoachAnnotation } from '../lib/coach/annotations';
+import { computeLearningHint } from '../lib/editorLearningHint';
 
 interface EditorProps {
   files: Record<string, string>;
@@ -70,46 +75,6 @@ export default function Editor({
   const lines = code.split('\n');
   const codeScan = useMemo(() => (code.trim() ? localScanCode(code) : null), [code]);
 
-  // Simple custom local state for helper popup instructions
-  const [showDocsPopup, setShowDocsPopup] = useState(false);
-  const [showCopilotMenu, setShowCopilotMenu] = useState(false);
-  
-  // Blank page state
-  const [showBlankHelper, setShowBlankHelper] = useState(false);
-  const [brainstormInput, setBrainstormInput] = useState('');
-  const [isBrainstorming, setIsBrainstorming] = useState(false);
-
-  const handleBrainstormSubmit = async () => {
-    if (!brainstormInput.trim() || isBrainstorming) return;
-    setIsBrainstorming(true);
-    
-    try {
-      const res = await fetch('/api/gemini/explain', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: "",
-          error: "",
-          level: didacticLevel,
-          userQuestion: "Requête : " + brainstormInput + "\n\nRenvoie UNIQUEMENT un squelette en Python avec des commentaires (#) expliquant les grandes étapes de l'algorithme. Ne donne PAS le code fonctionnel. Garde ça très simple pour un débutant. Enleve les backticks du markdown de la reponse, réponds directement en python pur.",
-          concept: "Architecture & Algorithmie"
-        })
-      });
-      const data = await res.json();
-      if (data.text) {
-          const cleanText = data.text.replace(/```python/g, '').replace(/```/g, '');
-          const formatted = cleanText.split('\n').map((l: string) => l.trim() !== '' && !l.startsWith('#') && !l.startsWith('"""') && !l.startsWith("'''") ? `# ${l}` : l).join('\n').trim();
-          onCodeChange(`"""\nObjectif : ${brainstormInput}\n"""\n\n${formatted}\n\n# À vous de jouer ci-dessous !\n`);
-          setShowBlankHelper(false);
-          setBrainstormInput('');
-      }
-    } catch (e) {
-      onCodeChange(`"""\nObjectif : ${brainstormInput}\n"""\n# Erreur de connexion avec l'AI mentor. Veuillez réessayer en local.\n`);
-    } finally {
-      setIsBrainstorming(false);
-    }
-  };
-  
   // Tracking cursor & scroll for learning autocomplete
   const [cursorPos, setCursorPos] = useState(0);
   const [scrollTop, setScrollTop] = useState(0);
@@ -431,54 +396,10 @@ export default function Editor({
   };
 
   // Compute Learning Suggestion
-  let learningHint = null;
   const textUpToCursor = code.substring(0, cursorPos);
   const currentLine = textUpToCursor.split('\n').pop() || '';
-  
-  if (currentLine.match(/^\s*def\s+$/)) {
-    learningHint = {
-       type: "declaration",
-       hint: "nom_fonction(arguments):",
-       desc: "Créez une fonction avec 'def'. N'oubliez pas les paramètres et les deux-points :"
-    };
-  } else if (currentLine.match(/^\s*for\s+$/)) {
-    learningHint = {
-       type: "loop",
-       hint: "element in liste:",
-       desc: "Boucle 'for' : itère sur chaque élément d'une collection."
-    };
-  } else if (currentLine.trim().endsWith('print(')) {
-    learningHint = {
-       type: "function",
-       hint: "\"message\")",
-       desc: "Affiche un message ou une variable. Fermez bien la parenthèse !"
-    };
-  } else if (currentLine.match(/^\s*if\s+$/)) {
-    learningHint = {
-       type: "condition",
-       hint: "condition:",
-       desc: "Structure conditionnelle. Terminez la condition par des deux-points :"
-    };
-  } else if (currentLine.match(/^\s*import\s+$/)) {
-    learningHint = {
-       type: "import",
-       hint: "nom_module",
-       desc: "Importe une bibliothèque. Ex: import pandas as pd"
-    };
-  } else if (currentLine.trim().endsWith('=')) {
-    learningHint = {
-       type: "assignment",
-       hint: " valeur",
-       desc: "Assignation : affecte une valeur ou le résultat d'une expression à une variable."
-    };
-  } else if (currentLine.match(/^\s*return\s+$/)) {
-    learningHint = {
-       type: "return",
-       hint: "resultat",
-       desc: "Stoppe la fonction et renvoie une valeur à l'appelant."
-    };
-  }
-  
+  const learningHint = computeLearningHint(currentLine);
+
   // Try to grab tab if we have a hint, otherwise standard indent
   const INDENT = '    ';
 
@@ -756,33 +677,7 @@ export default function Editor({
               </span>
             </div>
           )}
-        <div className="relative">
-          <button
-            onClick={() => setShowDocsPopup(!showDocsPopup)}
-            className="text-xs text-[#0058bd] flex items-center gap-1 hover:underline cursor-pointer py-1"
-          >
-            <span className="material-symbols-outlined text-[15px]">school</span>
-            <span>Didactique guide</span>
-          </button>
-          
-          {showDocsPopup && (
-            <div className="absolute right-0 top-7 w-[260px] p-3 bg-white border border-[#c2c6d5] rounded-xl shadow-lg z-50 text-xs text-gray-700 font-sans">
-              <h4 className="font-semibold text-gray-900 border-b pb-1 mb-1.5 flex items-center gap-1">
-                <span className="material-symbols-outlined text-purple-700 text-sm">auto_awesome</span>
-                Niveaux Didactiques IA
-              </h4>
-              <p className="leading-relaxed mb-1.5">
-                Le tuteur adapte instantanément son niveau de flemme et ses réponses pour maximiser la rétention pédagogique.
-              </p>
-              <ul className="list-disc pl-4 space-y-1">
-                <li><strong>Survol</strong> : résumé de la ligne (instantané).</li>
-                <li><strong>Double-clic</strong> : flux d'exécution (IA Gemini).</li>
-                <li><strong>Sélection</strong> : décryptage mot à mot (local).</li>
-              </ul>
-              <p className="mt-2 text-[10px] text-gray-500">Réglez le niveau dans le panneau « Apprentissage » à droite.</p>
-            </div>
-          )}
-        </div>
+        <DidacticGuidePopup />
         </div>
       </div>
 
@@ -832,29 +727,11 @@ export default function Editor({
 
             {/* Tutoriel jeu vidéo — bulle au survol */}
             {hoverHint && !flowTrace && !wordBreakdown && !missionHelp?.isOpen && (
-              <div
-                className="absolute z-50 max-w-[280px] tutorial-tooltip animate-fade-in"
-                style={{
-                  left: Math.min(hoverHint.x, (codeContainerRef.current?.clientWidth ?? 400) - 290),
-                  top: hoverHint.y,
-                }}
-              >
-                <div className="flex items-center gap-1.5 mb-1">
-                  <span className="material-symbols-outlined text-[14px] text-purple-500">lightbulb</span>
-                  <span className="text-[10px] font-bold text-purple-700 uppercase tracking-wide font-sans">
-                    {getLevelLabel(didacticLevel)} · {hoverHint.token}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-700 leading-relaxed font-sans">{hoverHint.text}</p>
-                <p className="text-[10px] text-[#0058bd] mt-2 pt-2 border-t border-purple-100 flex items-center gap-1 font-sans">
-                  <span className="material-symbols-outlined text-[13px]">ads_click</span>
-                  Double-cliquez pour le flux d'exécution
-                </p>
-                <p className="text-[10px] text-gray-500 mt-1 flex items-center gap-1 font-sans">
-                  <span className="material-symbols-outlined text-[12px]">text_select_start</span>
-                  Sélectionnez du texte pour le décrypter mot à mot
-                </p>
-              </div>
+              <HoverHintTooltip
+                hint={hoverHint}
+                levelLabel={getLevelLabel(didacticLevel)}
+                containerWidth={codeContainerRef.current?.clientWidth ?? 400}
+              />
             )}
 
             {wordBreakdown && !missionHelp?.isOpen && (
@@ -990,122 +867,13 @@ export default function Editor({
 
             {/* Blank Page Helper */}
             {code.trim() === '' && (
-              <div className="absolute top-10 right-10 z-40">
-                {!showBlankHelper ? (
-                  <button 
-                    onClick={() => setShowBlankHelper(true)}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 border border-indigo-500 text-white rounded-full shadow-lg hover:shadow-indigo-500/30 transition-all hover:-translate-y-0.5 group animate-fade-in cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-lg animate-pulse group-hover:animate-none">psychology</span>
-                    <span className="text-sm font-semibold whitespace-nowrap">Besoin d'aide pour démarrer ?</span>
-                  </button>
-                ) : (
-                  <div className="bg-white border border-[#c2c6d5] shadow-2xl rounded-xl p-5 w-96 animate-fade-in origin-top-right">
-                    <div className="flex justify-between items-center mb-3">
-                      <h3 className="font-bold text-[#191c1d] flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[#0058bd]">psychology</span>
-                        Syndrome page blanche ?
-                      </h3>
-                      <button onClick={() => setShowBlankHelper(false)} className="text-gray-400 hover:text-gray-700 cursor-pointer border-none bg-transparent flex items-center p-0">
-                        <span className="material-symbols-outlined text-sm">close</span>
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-[#424753] mb-4 leading-relaxed font-sans whitespace-normal break-words">
-                      Décrivez ce que vous souhaitez accomplir. Votre AIssistant générera un <strong>squelette architectural en commentaires</strong> pour vous guider pas à pas, sans écrire le code à votre place !
-                    </p>
-                    <div className="flex flex-col gap-2 relative">
-                      <textarea
-                        value={brainstormInput}
-                        onChange={(e) => setBrainstormInput(e.target.value)}
-                        disabled={isBrainstorming}
-                        placeholder="Ex: Je veux lire un fichier CSV, filtrer les colonnes et afficher une moyenne..."
-                        className="w-full text-sm p-3 bg-[#f3f4f5] border border-[#c2c6d5] rounded-lg focus:outline-[#0058bd] focus:bg-white resize-none h-24 text-[#191c1d] font-sans"
-                      />
-                      <button
-                        onClick={handleBrainstormSubmit}
-                        disabled={isBrainstorming || !brainstormInput.trim()}
-                        className="w-full bg-[#0058bd] hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold text-sm py-2.5 rounded-lg flex items-center justify-center gap-2 transition cursor-pointer border-none"
-                      >
-                        {isBrainstorming ? (
-                          <>
-                            <span className="material-symbols-outlined animate-spin text-sm">autorenew</span>
-                            Réflexion en cours...
-                          </>
-                        ) : (
-                          <>
-                            <span className="material-symbols-outlined text-sm">account_tree</span>
-                            Générer l'architecture
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <BlankPageHelper didacticLevel={didacticLevel} onCodeChange={onCodeChange} />
             )}
           </div>
         </div>
 
         {/* Floating Copilot Interaction Menu */}
-        <div className="absolute right-6 bottom-6 flex flex-col gap-2 z-20">
-          
-          {showCopilotMenu && (
-            <div className="bg-[#1e1e1e] border border-[#3e3e42] shadow-2xl rounded-xl p-3 flex flex-col gap-2 w-72 mb-2 animate-fade-in origin-bottom-right">
-              <div className="flex justify-between items-center border-b border-[#3e3e42] pb-2 mb-1">
-                <span className="font-semibold text-gray-200 text-xs flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[14px] text-indigo-400">auto_awesome</span>
-                  AIssistant Actions
-                </span>
-                <button onClick={() => setShowCopilotMenu(false)} className="text-gray-500 hover:text-white cursor-pointer p-0.5 rounded transition-colors bg-transparent border-none">
-                  <span className="material-symbols-outlined text-[14px]">close</span>
-                </button>
-              </div>
-              <p className="text-[11px] text-gray-400 mb-2 leading-relaxed">
-                Appliquez un refactoring ou demandez une explication sur <strong>{activeFile}</strong> (niveau {getLevelLabel(didacticLevel)}).
-              </p>
-              <div className="flex flex-col gap-1.5">
-                <button className="flex items-start gap-2 p-2 hover:bg-[#2d2d30] rounded-lg text-left transition-colors cursor-pointer border border-transparent hover:border-[#4d4d50] bg-transparent text-gray-200">
-                  <span className="material-symbols-outlined text-[16px] text-emerald-400 mt-0.5">help_center</span>
-                  <div>
-                    <div className="text-xs font-semibold">Expliquer le code</div>
-                    <div className="text-[10px] text-gray-500">Ajoute des commentaires didactiques</div>
-                  </div>
-                </button>
-                <button className="flex items-start gap-2 p-2 hover:bg-[#2d2d30] rounded-lg text-left transition-colors cursor-pointer border border-transparent hover:border-[#4d4d50] bg-transparent text-gray-200">
-                  <span className="material-symbols-outlined text-[16px] text-blue-400 mt-0.5">build</span>
-                  <div>
-                    <div className="text-xs font-semibold">Trouver les bugs potentiels</div>
-                    <div className="text-[10px] text-gray-500">Audit et suggestions de corrections</div>
-                  </div>
-                </button>
-                <button className="flex items-start gap-2 p-2 hover:bg-[#2d2d30] rounded-lg text-left transition-colors cursor-pointer border border-transparent hover:border-[#4d4d50] bg-transparent text-gray-200">
-                  <span className="material-symbols-outlined text-[16px] text-purple-400 mt-0.5">code_blocks</span>
-                  <div>
-                    <div className="text-xs font-semibold">Optimiser l'architecture</div>
-                    <div className="text-[10px] text-gray-500">Améliore la lisibilité et la performance</div>
-                  </div>
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="group flex justify-end relative">
-            {!showCopilotMenu && (
-              <div className="bg-[#1e1e1e] border border-[#3e3e42] shadow-xl rounded-lg p-2.5 flex invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all absolute bottom-3 right-14 w-48 text-[11px] text-gray-300 pointer-events-none whitespace-normal text-center">
-                Interagir avec le fichier
-              </div>
-            )}
-            <button
-              title="Copilot Actions"
-              onClick={() => setShowCopilotMenu(!showCopilotMenu)}
-              className={`w-11 h-11 rounded-full shadow-lg flex items-center justify-center text-white cursor-pointer transition-transform hover:scale-105 active:scale-95 ml-auto relative border ${showCopilotMenu ? 'bg-indigo-700 border-indigo-400' : 'bg-indigo-600 hover:bg-indigo-500 border-indigo-400/50'}`}
-            >
-              <span className="material-symbols-outlined text-[20px]">
-                {showCopilotMenu ? 'close' : 'auto_awesome'}
-              </span>
-            </button>
-          </div>
-        </div>
+        <CopilotMenu activeFile={activeFile} levelLabel={getLevelLabel(didacticLevel)} />
 
       </div>
     </div>
