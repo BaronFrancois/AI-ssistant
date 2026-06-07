@@ -91,11 +91,13 @@ L'objectif est un parcours **non bloquant**, visuel et adaptatif, où l'élève 
 
 ### 5. Qualité & ops
 - [x] Tests parseur `mentorActions.ts` (formats Option A/B/C, paliers, quêtes) — Vitest
-- [ ] Tests missions `verify()`
+- [x] Tests missions `verify()` (`objectives` + `taskVerification` + `pythonRuntime` fallback + `editorLearningHint`)
 - [x] CI build + lint + test (GitHub Actions `.github/workflows/ci.yml`)
 - [x] Documentation `.env` / déploiement (README réécrit + `DEPLOY-VERCEL.md`)
 - [x] **Interpréteur réel** : `mockPython.ts` remplacé par Pyodide (`pythonRuntime.ts`, CPython WASM lazy, fallback diagnostics)
-- [ ] Journal LLM persistant en prod (store partagé) ou assumé dev-only (`/tmp` éphémère)
+- [x] Journal LLM : assumé **dev-only** (désactivé sur Vercel, `notice` côté client) — store partagé KV à brancher plus tard si besoin prod
+- [ ] **Vérif Pyodide navigateur** : confirmer en réel (print/fonctions/f-strings/boucles) via `npm run dev` — le test auto ne couvre que le fallback hors-réseau
+- [ ] **Bug à resserrer** : `taskVerification.ts` + step `new-function` comptent une fonction *seulement définie* comme « appelée » (le `def …(` matche le check d'appel) ; distinguer def vs appel réel
 
 ---
 
