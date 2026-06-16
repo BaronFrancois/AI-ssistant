@@ -12,11 +12,13 @@ import { appendLlmLog } from '../../llmLog.js';
 
 type AnyRes = any;
 
-// Gemini model. Overridable via env so a retired model can be swapped without a
-// code change. Default = current GA flash (gemini-2.0-flash was retired).
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+type LiveProvider = 'gemini' | 'openrouter';
 
-export type MentorSource = 'gemini' | 'offline' | 'fallback';
+export type MentorSource = LiveProvider | 'offline' | 'fallback';
+
+function getConfiguredProvider(): LiveProvider {
+  return process.env.LLM_PROVIDER?.toLowerCase() === 'openrouter' ? 'openrouter' : 'gemini';
+}
 
 // Tell the client whether a response came from the live LLM or a local script
 // (offline = no key, fallback = LLM call failed). Sent as a header so it works
@@ -33,7 +35,7 @@ function setSource(res: AnyRes, src: MentorSource) {
 let aiClient: GoogleGenAI | null = null;
 export function getGeminiClient(): GoogleGenAI | null {
   if (!aiClient) {
-    const key = process.env.GEMINI_API_KEY;
+    const key = getConfiguredProvider() === 'gemini' ? process.env.LLM_API_KEY || process.env.GEMINI_API_KEY : process.env.GEMINI_API_KEY;
     if (key && key !== 'MY_GEMINI_API_KEY') {
       aiClient = new GoogleGenAI({
         apiKey: key,
@@ -46,6 +48,155 @@ export function getGeminiClient(): GoogleGenAI | null {
     }
   }
   return aiClient;
+}
+
+function getOpenRouterKey(): string | null {
+  const key = process.env.LLM_API_KEY || process.env.OPENROUTER_API_KEY;
+  return key?.trim() ? key.trim() : null;
+}
+
+function getLiveProvider(): LiveProvider | null {
+  if (getConfiguredProvider() === 'openrouter') return getOpenRouterKey() ? 'openrouter' : null;
+  return getGeminiClient() ? 'gemini' : null;
+}
+
+function getLiveModel(provider: LiveProvider): string {
+  return provider === 'openrouter'
+    ? process.env.LLM_MODEL || process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash-lite'
+    : process.env.LLM_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+}
+
+function getOpenRouterBaseUrl(): string {
+  return process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1';
+}
+
+function toOpenRouterMessages(contents: string, config?: any) {
+  const systemInstruction = config?.systemInstruction;
+  return [
+    ...(systemInstruction ? [{ role: 'system', content: String(systemInstruction) }] : []),
+    { role: 'user', content: contents },
+  ];
+}
+
+async function callOpenRouterText(params: { model: string; contents: string; config?: any }): Promise<string> {
+  const key = getOpenRouterKey();
+  if (!key) throw new Error('OPENROUTER_API_KEY/LLM_API_KEY is missing');
+
+  const response = await fetch(`${getOpenRouterBaseUrl()}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      ...(process.env.OPENROUTER_SITE_URL ? { 'HTTP-Referer': process.env.OPENROUTER_SITE_URL } : {}),
+      ...(process.env.OPENROUTER_APP_TITLE ? { 'X-Title': process.env.OPENROUTER_APP_TITLE } : {}),
+    },
+    body: JSON.stringify({
+      model: params.model,
+      messages: toOpenRouterMessages(params.contents, params.config),
+      temperature: params.config?.temperature,
+      ...(params.config?.responseMimeType === 'application/json' ? { response_format: { type: 'json_object' } } : {}),
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`OpenRouter ${response.status}: ${errorText.slice(0, 500)}`);
+  }
+
+  const data = await response.json() as any;
+  return String(data?.choices?.[0]?.message?.content ?? '');
+}
+
+async function pipeOpenRouterStream(
+  res: AnyRes,
+  params: { model: string; contents: string; config?: any },
+  onComplete?: (fullText: string) => void
+) {
+  const key = getOpenRouterKey();
+  if (!key) throw new Error('OPENROUTER_API_KEY/LLM_API_KEY is missing');
+
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Transfer-Encoding', 'chunked');
+
+  const response = await fetch(`${getOpenRouterBaseUrl()}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      ...(process.env.OPENROUTER_SITE_URL ? { 'HTTP-Referer': process.env.OPENROUTER_SITE_URL } : {}),
+      ...(process.env.OPENROUTER_APP_TITLE ? { 'X-Title': process.env.OPENROUTER_APP_TITLE } : {}),
+    },
+    body: JSON.stringify({
+      model: params.model,
+      messages: toOpenRouterMessages(params.contents, params.config),
+      temperature: params.config?.temperature,
+      stream: true,
+    }),
+  });
+
+  if (!response.ok || !response.body) {
+    const errorText = await response.text();
+    throw new Error(`OpenRouter ${response.status}: ${errorText.slice(0, 500)}`);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let full = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') continue;
+      try {
+        const chunk = JSON.parse(payload);
+        const delta = chunk?.choices?.[0]?.delta?.content;
+        if (delta) {
+          full += delta;
+          res.write(delta);
+        }
+      } catch {
+        // Ignore malformed keepalive chunks.
+      }
+    }
+  }
+
+  res.end();
+  onComplete?.(full);
+}
+
+async function generateLiveText(
+  provider: LiveProvider,
+  params: { model: string; contents: string; config?: any }
+): Promise<string> {
+  if (provider === 'openrouter') return callOpenRouterText(params);
+  const ai = getGeminiClient();
+  if (!ai) throw new Error('Gemini API key is missing');
+  const response = await ai.models.generateContent(params);
+  return response.text || '';
+}
+
+async function pipeLiveStream(
+  res: AnyRes,
+  provider: LiveProvider,
+  params: { model: string; contents: string; config?: any },
+  onComplete?: (fullText: string) => void
+) {
+  if (provider === 'openrouter') {
+    await pipeOpenRouterStream(res, params, onComplete);
+    return;
+  }
+  const ai = getGeminiClient();
+  if (!ai) throw new Error('Gemini API key is missing');
+  await pipeGenerateContentStream(res, ai, params, onComplete);
 }
 
 // Didactic prompt helper based on levels (1 = minimal hints, 5 = full dialogue)
@@ -75,8 +226,8 @@ export function buildOfflineExplainText(
   // à l'élève d'ajouter une clé qui est déjà là.
   const notice =
     reason === 'call-failed'
-      ? `*(Réponse de secours locale — l'appel au modèle Gemini a échoué : quota, réseau ou facturation. Réessayez plus tard.)*`
-      : `*(Mode hors-ligne — ajoutez \`GEMINI_API_KEY\` dans \`.env\` pour des réponses dynamiques.)*`;
+      ? `*(Réponse de secours locale — l'appel au modèle a échoué : quota, réseau ou facturation. Réessayez plus tard.)*`
+      : `*(Mode hors-ligne — ajoutez \`LLM_API_KEY\` dans \`.env\` pour des réponses dynamiques.)*`;
 
   if (error) {
     const kind = error.match(/([\w.]+(?:Error|Exception|Warning))/)?.[1] ?? '';
@@ -224,9 +375,9 @@ export async function handleExplain(body: any, res: AnyRes) {
   const turn = Number(conversationTurn) || 0;
 
   try {
-    const ai = getGeminiClient();
+    const provider = getLiveProvider();
 
-    if (!ai) {
+    if (!provider) {
       setSource(res, 'offline');
       const localResponse = buildOfflineExplainText(code, error, targetLevel, concept);
       appendLlmLog({
@@ -288,7 +439,7 @@ ${code || '# No code'}
 Provide your feedback:`;
 
     const params = {
-      model: GEMINI_MODEL,
+      model: getLiveModel(provider),
       contents: userPrompt,
       config: {
         systemInstruction: systemPrompt,
@@ -296,12 +447,12 @@ Provide your feedback:`;
       },
     };
 
-    setSource(res, 'gemini');
+    setSource(res, provider);
     if (wantStream) {
-      await pipeGenerateContentStream(res, ai, params, (full) => {
+      await pipeLiveStream(res, provider, params, (full) => {
         appendLlmLog({
           endpoint: 'explain',
-          source: 'gemini',
+          source: provider,
           userQuestion,
           concept,
           level: targetLevel,
@@ -311,18 +462,18 @@ Provide your feedback:`;
       return;
     }
 
-    const response = await ai.models.generateContent(params);
+    const responseText = await generateLiveText(provider, params);
     appendLlmLog({
       endpoint: 'explain',
-      source: 'gemini',
+      source: provider,
       userQuestion,
       concept,
       level: targetLevel,
-      output: response.text || '',
+      output: responseText,
     });
-    res.json({ text: response.text });
+    res.json({ text: responseText });
   } catch (err: any) {
-    console.error('[gemini/explain]', err?.message || err);
+    console.error('[llm/explain]', err?.message || err);
     setSource(res, 'fallback');
     const lineIdx = parseLineIndexFromConcept(String(concept || ''));
     const localResponse =
@@ -378,9 +529,9 @@ export async function handleCoach(body: any, res: AnyRes) {
   const stepHint = Number(hintIndex) || 0;
 
   try {
-    const ai = getGeminiClient();
+    const provider = getLiveProvider();
 
-    if (!ai) {
+    if (!provider) {
       setSource(res, 'offline');
       const offlineText = `[Mode hors-ligne]\n\nMission : ${missionTitle}\n${missionInstruction}\n\nFlux :\n${flowContext || '—'}`;
       appendLlmLog({
@@ -436,7 +587,7 @@ Mode : ${coachMode}
 ${modeInstructions[coachMode]}`;
 
     const params = {
-      model: GEMINI_MODEL,
+      model: getLiveModel(provider),
       contents: userPrompt,
       config: {
         systemInstruction: systemPrompt,
@@ -444,12 +595,12 @@ ${modeInstructions[coachMode]}`;
       },
     };
 
-    setSource(res, 'gemini');
+    setSource(res, provider);
     if (wantStream) {
-      await pipeGenerateContentStream(res, ai, params, (full) => {
+      await pipeLiveStream(res, provider, params, (full) => {
         appendLlmLog({
           endpoint: 'coach',
-          source: 'gemini',
+          source: provider,
           userQuestion: userIntent,
           concept: missionTitle,
           level: targetLevel,
@@ -460,18 +611,18 @@ ${modeInstructions[coachMode]}`;
       return;
     }
 
-    const response = await ai.models.generateContent(params);
+    const responseText = await generateLiveText(provider, params);
     appendLlmLog({
       endpoint: 'coach',
-      source: 'gemini',
+      source: provider,
       userQuestion: userIntent,
       concept: missionTitle,
       level: targetLevel,
       mode: coachMode,
-      output: response.text || '',
+      output: responseText,
     });
 
-    res.json({ text: response.text });
+    res.json({ text: responseText });
   } catch (err: any) {
     const errMsg = err?.message || 'Coach request failed';
     setSource(res, 'fallback');
@@ -499,9 +650,9 @@ export async function handleAnalyze(body: any, res: AnyRes) {
   const analyzeMode = mode === 'flow' ? 'flow' : 'scan';
 
   try {
-    const ai = getGeminiClient();
+    const provider = getLiveProvider();
 
-    if (!ai) {
+    if (!provider) {
       setSource(res, 'offline');
       if (analyzeMode === 'scan') {
         res.json({ result: offlineScanFallback(code || '') });
@@ -546,8 +697,8 @@ Règles:
 
     const systemPrompt = `You are AIssistant, a Python tutor. Output ONLY valid JSON. French language for all text fields. Level: ${levelDoc}`;
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+    const responseText = await generateLiveText(provider, {
+      model: getLiveModel(provider),
       contents: `\`\`\`python\n${code || '# empty'}\n\`\`\`\n\n${userQuestion}`,
       config: {
         systemInstruction: systemPrompt,
@@ -556,8 +707,8 @@ Règles:
       },
     });
 
-    setSource(res, 'gemini');
-    const parsed = parseGeminiJson<Record<string, unknown>>(response.text || '');
+    setSource(res, provider);
+    const parsed = parseGeminiJson<Record<string, unknown>>(responseText);
     if (parsed) {
       res.json({ result: parsed });
     } else if (analyzeMode === 'scan') {
@@ -566,6 +717,11 @@ Règles:
       res.json({ result: offlineFlowFallback(code || '', Number(lineIndex) || 0) });
     }
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Analysis failed' });
+    setSource(res, 'fallback');
+    if (analyzeMode === 'scan') {
+      res.json({ result: offlineScanFallback(code || ''), error: err.message || 'Analysis failed' });
+    } else {
+      res.json({ result: offlineFlowFallback(code || '', Number(lineIndex) || 0), error: err.message || 'Analysis failed' });
+    }
   }
 }

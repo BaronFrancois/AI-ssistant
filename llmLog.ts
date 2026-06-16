@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 export type LlmLogEndpoint = 'explain' | 'coach' | 'analyze';
-export type LlmLogSource = 'gemini' | 'offline' | 'fallback';
+export type LlmLogSource = 'gemini' | 'openrouter' | 'offline' | 'fallback';
 
 export interface LlmLogEntry {
   id: string;

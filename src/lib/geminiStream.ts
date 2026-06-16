@@ -1,5 +1,5 @@
 /** Provenance d'une réponse mentor : LLM en direct, ou script local. */
-export type MentorSource = 'gemini' | 'offline' | 'fallback' | null;
+export type MentorSource = 'gemini' | 'openrouter' | 'offline' | 'fallback' | null;
 
 /** Lit une réponse Gemini en streaming (texte incrémental) ou simule l'effet hors-ligne. */
 export async function fetchGeminiStream(

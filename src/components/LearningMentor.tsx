@@ -26,16 +26,16 @@ interface ChatMessage {
 /** Petit badge indiquant si la réponse vient du LLM en direct ou d'un script local. */
 function SourceBadge({ source }: { source: MentorSource }) {
   if (!source) return null;
-  const isLlm = source === 'gemini';
+  const isLlm = source === 'gemini' || source === 'openrouter';
+  const providerLabel = source === 'openrouter' ? 'OpenRouter' : 'Gemini';
+  const title = isLlm
+    ? `Reponse generee en direct par le modele (${providerLabel}).`
+    : source === 'offline'
+      ? 'Reponse de secours locale : aucune cle LLM configuree.'
+      : "Reponse de secours locale : l'appel au modele a echoue.";
   return (
     <span
-      title={
-        isLlm
-          ? 'Réponse générée en direct par le modèle (Gemini).'
-          : source === 'offline'
-            ? 'Réponse de secours locale : aucune clé Gemini configurée.'
-            : 'Réponse de secours locale : l\'appel au modèle a échoué.'
-      }
+      title={title}
       className={`inline-flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
         isLlm
           ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-700/40'
@@ -45,7 +45,7 @@ function SourceBadge({ source }: { source: MentorSource }) {
       <span className="material-symbols-outlined text-[10px]">
         {isLlm ? 'smart_toy' : 'terminal'}
       </span>
-      {isLlm ? 'IA · Gemini' : 'Script local'}
+      {isLlm ? `IA - ${providerLabel}` : 'Script local'}
     </span>
   );
 }
