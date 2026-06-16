@@ -6,6 +6,7 @@ import { getQuestPassState } from '../lib/curriculum/questPass';
 import { StepCompletionRecord } from '../lib/curriculum/skillTree';
 import { MissionHelpController } from '../hooks/useMissionHelp';
 import LlmLogPanel from './LlmLogPanel';
+import LearningMentor from './LearningMentor';
 
 interface RightSidebarProps {
   concepts: MasteryConcept[];
@@ -45,7 +46,6 @@ export default function RightSidebar({
   stepProgress = [],
   onCompleteStep,
   currentMission,
-  missionHelp,
   lineExchange,
   microQuest,
   onClearMicroQuest,
@@ -59,6 +59,10 @@ export default function RightSidebar({
   const mission = currentMission;
   const questPass = getQuestPassState(completedStepIds, didacticLevel);
 
+  // Échange mentor en direct (remplace l'ancienne « aide » scriptée) : ouvre une
+  // vraie conversation avec le LLM, en contexte (code + mission + erreur).
+  const [showMentor, setShowMentor] = React.useState(false);
+
   const progress = getObjectiveProgress(completedStepIds, stepProgress);
 
   const tryValidateMission = () => {
@@ -71,7 +75,7 @@ export default function RightSidebar({
   const missionPassed = mission?.step.verify?.(activeCode, lastStdout) ?? false;
 
   return (
-    <aside className="w-[300px] bg-[#1a1b1e] border-l border-[#2d2d2d] flex flex-col overflow-hidden flex-shrink-0 select-none">
+    <aside className="w-full h-full bg-[#1a1b1e] border-l border-[#2d2d2d] flex flex-col overflow-hidden select-none">
       <div className="bg-[#131415] border-b border-[#2d2d2d] px-4 py-3 flex justify-between items-center flex-shrink-0">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-[18px] text-[#007acc]">route</span>
@@ -154,28 +158,36 @@ export default function RightSidebar({
                 </p>
               )}
 
-              {missionHelp.isOpen ? (
-                <div className="mt-2 rounded-lg border border-amber-700/40 bg-amber-950/25 px-2.5 py-2">
-                  <p className="text-[10px] text-amber-200 font-sans flex items-center gap-1 mb-1.5">
-                    <span className="material-symbols-outlined text-[13px]">pin_drop</span>
-                    Aide ouverte à la ligne {missionHelp.anchorLine + 1}
-                  </p>
+              {showMentor ? (
+                <div className="mt-2">
+                  <LearningMentor
+                    activeCode={activeCode}
+                    activeFile={activeFile}
+                    activeError={activeError}
+                    didacticLevel={didacticLevel}
+                    missionHint={mission.step.instruction}
+                    missionTitle={mission.step.title}
+                    onAcceptQuest={onAcceptQuest}
+                    onApplySandbox={onApplySandbox}
+                    errorHelpTrigger={errorHelpTrigger}
+                    onLlmLogged={onLlmLogged}
+                  />
                   <button
                     type="button"
-                    onClick={missionHelp.closeHelp}
-                    className="ui-skeuo-btn ui-skeuo-btn--block ui-skeuo-btn--sm ui-skeuo-btn--ghost w-full"
+                    onClick={() => setShowMentor(false)}
+                    className="ui-skeuo-btn ui-skeuo-btn--block ui-skeuo-btn--sm ui-skeuo-btn--ghost w-full mt-1.5"
                   >
-                    Fermer l'aide
+                    Fermer le mentor
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
-                  onClick={missionHelp.startHelp}
+                  onClick={() => setShowMentor(true)}
                   className="ui-skeuo-btn ui-skeuo-btn--block ui-skeuo-btn--sm ui-skeuo-btn--warm w-full mt-2"
                 >
-                  <span className="material-symbols-outlined text-[14px]">help</span>
-                  Demander de l'aide
+                  <span className="material-symbols-outlined text-[14px]">forum</span>
+                  Demander au mentor
                 </button>
               )}
 

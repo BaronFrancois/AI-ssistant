@@ -65,20 +65,54 @@ export function buildOfflineExplainText(
   code: string,
   error: string,
   targetLevel: number,
-  concept: string
+  concept: string,
+  reason: 'no-key' | 'call-failed' = 'no-key'
 ): string {
   const levelLabel =
     targetLevel === 1 ? 'indices courts' : targetLevel === 2 ? 'analogies guidées' : 'explications détaillées';
 
+  // La clé peut exister mais l'appel échouer (quota 429, réseau…) : ne pas dire
+  // à l'élève d'ajouter une clé qui est déjà là.
+  const notice =
+    reason === 'call-failed'
+      ? `*(Réponse de secours locale — l'appel au modèle Gemini a échoué : quota, réseau ou facturation. Réessayez plus tard.)*`
+      : `*(Mode hors-ligne — ajoutez \`GEMINI_API_KEY\` dans \`.env\` pour des réponses dynamiques.)*`;
+
   if (error) {
+    const kind = error.match(/([\w.]+(?:Error|Exception|Warning))/)?.[1] ?? '';
+    let advice: string;
+    let quests: string;
+    if (kind === 'NameError') {
+      const name = error.match(/name '([^']+)'/)?.[1];
+      advice = `Python ne connaît pas le nom ${name ? `\`${name}\`` : 'utilisé'} : vérifiez l'orthographe (majuscules comprises) et que la fonction ou variable est bien définie plus haut dans le fichier.`;
+      quests = `- Comparer les noms | Comparez le nom appelé avec celui défini par \`def\` ou par une affectation.
+- Corriger puis Run | Corrigez l'orthographe puis cliquez Run Script.`;
+    } else if (kind === 'SyntaxError' || kind === 'IndentationError') {
+      advice = `La structure du code est invalide à la ligne indiquée : vérifiez les deux-points \`:\`, les parenthèses et guillemets fermés, et l'indentation (4 espaces).`;
+      quests = `- Relire la ligne | Ouvrez la ligne indiquée et vérifiez ponctuation et indentation.
+- Corriger puis Run | Corrigez puis cliquez Run Script.`;
+    } else if (kind === 'TypeError') {
+      advice = `Une opération mélange des types incompatibles (par exemple texte + nombre). Convertissez avec \`str(...)\` ou \`int(...)\` selon le besoin.`;
+      quests = `- Repérer les types | Identifiez les valeurs concernées et leur type (texte ? nombre ?).
+- Convertir puis Run | Ajoutez la conversion adaptée puis cliquez Run Script.`;
+    } else if (kind === 'FileNotFoundError') {
+      advice = `Vérifiez le chemin du fichier ou son existence dans le projet. En Python, entourez l'ouverture de fichier d'un \`try … except FileNotFoundError\` pour éviter l'arrêt brutal du script.`;
+      quests = `- Relire l'erreur | Lisez la dernière ligne du terminal et repérez le nom de fichier incriminé.
+- Sécuriser l'accès | Ajoutez un bloc try/except autour de l'ouverture de fichier.`;
+    } else {
+      advice = `Lisez la dernière ligne du traceback : elle nomme l'erreur et indique la ligne fautive. Remontez ensuite à cette ligne dans l'éditeur.`;
+      quests = `- Relire l'erreur | Repérez le type d'erreur et le numéro de ligne dans le terminal.
+- Corriger puis Run | Modifiez la ligne fautive puis cliquez Run Script.`;
+    }
     return `Le terminal signale : \`${error}\`.
 
-Vérifiez le chemin du fichier ou son existence dans le projet. En Python, entourez l'ouverture de fichier d'un \`try … except FileNotFoundError\` pour éviter l'arrêt brutal du script.
+${advice}
+
+${notice}
 
 ---
 QUÊTES:
-- Relire l'erreur | Lisez la dernière ligne du terminal et repérez le nom de fichier ou la ligne incriminée.
-- Sécuriser l'accès | Ajoutez un bloc try/except autour de l'ouverture de fichier.`;
+${quests}`;
   }
 
   const hasFn = /def\s+\w+/.test(code || '');
@@ -97,7 +131,7 @@ QUÊTES:
 
   return `${body}
 
-*(Mode hors-ligne — ajoutez \`GEMINI_API_KEY\` dans \`.env\` pour des réponses dynamiques.)*
+${notice}
 
 ---
 QUÊTES:
@@ -294,7 +328,7 @@ Provide your feedback:`;
     const localResponse =
       lineIdx != null && isLineMentorRequest(String(userQuestion || ''), String(concept || ''))
         ? buildLineMentorFallback(String(code || ''), lineIdx, extractStudentReply(String(userQuestion || '')))
-        : buildOfflineExplainText(code, error, targetLevel, concept);
+        : buildOfflineExplainText(code, error, targetLevel, concept, 'call-failed');
 
     if (wantStream && !res.headersSent) {
       res.setHeader('Content-Type', 'application/json');

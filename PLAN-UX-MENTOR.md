@@ -68,7 +68,37 @@ Critères : ≤ 3 clics jusqu'au 1ᵉ succès ; zéro panneau dupliqué ; chaque
 - [x] **P1c** Supprimer le doublon : réinjection `lineExchange` retirée de la chat principale.
 - [ ] **P2** Unifier aide ligne/mission/erreur → flux unique dans le dock (fil de contexte).
 - [ ] **P3** CTA primaire unique « Prochaine étape » + nettoyage des entrées d'aide redondantes.
-- [ ] **P4** Tests naïfs S1–S5 via chrome-devtools, itérations.
+- [x] **P4** Tests naïfs S1–S5 exécutés (2026-06-13, via Playwright) + suite E2E rejouable `e2e/learner-journey.spec.ts` (`npm run test:e2e`, 6/6 pass). Corrections issues du run : voir §7.
 - [x] **P5** (séparé) `mockPython` remplacé par Pyodide (`src/lib/pythonRuntime.ts`) — vrai CPython WASM, lazy + fallback diagnostics.
+
+## 7. Résultats du run P4 (2026-06-13)
+
+Vérifié OK : Pyodide exécute du vrai Python (somme=5050) ; badge provenance ;
+quêtes-boutons ; popup ErrorCoach catégorisée ; anti-doublon ligne/chat (S5) ;
+persistance localStorage du dock (S4).
+
+Bugs trouvés → corrigés dans la foulée :
+1. **Coach erreur hors-sujet** : `activeError` prenait `stderr[0]` (« Traceback… »)
+   au lieu de la ligne d'exception → conseil FileNotFoundError sur une NameError.
+   Fix : `extractPythonErrorLine()` dans `App.tsx`.
+2. **Panneau PROBLEMS canné** : titre `FileNotFoundError` + action « Créer
+   dataset.csv » codés en dur. Fix : titre dérivé de l'erreur, action
+   conditionnelle (`Terminal.tsx`).
+3. **Fallback trompeur** : « ajoutez GEMINI_API_KEY » alors que la clé existe et
+   que l'appel échoue (429 quota). Fix : conseils par type d'erreur + notice
+   distinguant clé absente / appel échoué (`api/_lib/core.ts`).
+4. **Dock-right recouvrait l'éditeur (~80px) et masquait le panneau Parcours**.
+   Fix : `onLayoutChange` → padding droit du layout (`MentorDock.tsx`, `App.tsx`).
+5. **Taille float persistée non bornée au viewport** (champ de saisie hors
+   écran sur petite fenêtre ; bouton « Demander de l'aide » incliquable).
+   Fix : clamp au chargement (`MentorDock.tsx`).
+
+Bloquant externe : **crédits prépayés Gemini épuisés (429 RESOURCE_EXHAUSTED)**
+→ tout le run s'est fait en mode Script local. Recharger sur
+https://ai.studio/projects pour tester les réponses IA réelles.
+
+Reste pour P2/P3 (constats UX du run) : 4 surfaces d'aide encore ouvrables en
+parallèle ; le fallback ne répond pas à la question posée (assumer un message
+« hors-ligne, je ne peux pas répondre précisément ») ; favicon 404.
 
 > Document évolutif. Feedback utilisateur attendu après P1 pour orienter P2/P3.

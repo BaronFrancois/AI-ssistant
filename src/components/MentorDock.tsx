@@ -40,14 +40,30 @@ function loadState(): DockState {
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return fallback;
-    return { ...fallback, ...JSON.parse(raw) };
+    const s: DockState = raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+    // Borne à la fenêtre courante : une taille persistée sur un grand écran ne
+    // doit pas déborder (champ de saisie hors écran) sur un petit.
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    s.w = clamp(s.w, MIN_W, Math.max(MIN_W, vw - 16));
+    s.h = clamp(s.h, MIN_H, Math.max(MIN_H, vh - HEADER_OFFSET - 8));
+    s.x = clamp(s.x, 0, Math.max(0, vw - s.w));
+    s.y = clamp(s.y, HEADER_OFFSET, Math.max(HEADER_OFFSET, vh - s.h));
+    s.dockW = clamp(s.dockW, MIN_W, Math.max(MIN_W, vw - 80));
+    return s;
   } catch {
     return fallback;
   }
 }
 
-export default function MentorDock({ children }: { children: React.ReactNode }) {
+export default function MentorDock({
+  children,
+  onLayoutChange,
+}: {
+  children: React.ReactNode;
+  /** Permet à l'app de pousser le layout (padding droit) en mode dock. */
+  onLayoutChange?: (mode: DockMode, dockW: number) => void;
+}) {
   const [state, setState] = useState<DockState>(loadState);
   const dragRef = useRef<{ kind: 'move' | 'resize' | 'dock-resize'; sx: number; sy: number; o: DockState } | null>(null);
 
@@ -59,6 +75,10 @@ export default function MentorDock({ children }: { children: React.ReactNode }) 
       /* quota / mode privé — ignore */
     }
   }, [state]);
+
+  useEffect(() => {
+    onLayoutChange?.(state.mode, state.dockW);
+  }, [state.mode, state.dockW, onLayoutChange]);
 
   const onPointerMove = useCallback((e: PointerEvent) => {
     const d = dragRef.current;

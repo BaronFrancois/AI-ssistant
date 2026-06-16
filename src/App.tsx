@@ -3,8 +3,6 @@ import Sidebar from './components/Sidebar';
 import Editor from './components/Editor';
 import Terminal from './components/Terminal';
 import RightSidebar from './components/RightSidebar';
-import MentorDock from './components/MentorDock';
-import LearningMentor from './components/LearningMentor';
 import ProgressTree from './components/ProgressTree';
 import { MasteryConcept, TerminalOutput, DidacticLevel } from './types';
 import { runPython, isPyodideReady, preloadPython } from './lib/pythonRuntime';
@@ -21,6 +19,16 @@ import { useMissionHelp } from './hooks/useMissionHelp';
 import ProjectOnboarding from './components/ProjectOnboarding';
 import CoachOverlay from './components/CoachOverlay';
 import RunScriptHighlight from './components/RunScriptHighlight';
+import GhostDemo, { GhostStep } from './components/GhostDemo';
+import { GLOBAL_OBJECTIVES, CurriculumStep } from './lib/curriculum/objectives';
+import { stepToGuide } from './lib/guide/stepToGuide';
+import { getDemoForStep, RecordedDemo } from './lib/guide/demoRecording';
+import { useDemoRecorder } from './hooks/useDemoRecorder';
+import { getModuleForStep } from './lib/curriculum/skillTree';
+import { useSkillMastery } from './hooks/useSkillMastery';
+import { SkillGatesBadge } from './components/skill/SkillGatesBadge';
+import { useResizableLayout } from './hooks/useResizableLayout';
+import { ResizeHandle, CollapseButton, CollapsedRail, HResizeHandle, CollapseTabH, CollapsedBar } from './components/layout/PanelControls';
 import ErrorCoachPopup from './components/ErrorCoachPopup';
 import { PythonDiagnostic } from './lib/pythonDiagnostics';
 import {
@@ -28,6 +36,19 @@ import {
   getPrimaryAnnotation,
   CoachAnnotation,
 } from './lib/coach/annotations';
+
+// La première ligne stderr d'un traceback Python est « Traceback (most recent
+// call last): » — inutile pour le mentor et le panneau PROBLEMS. On remonte la
+// vraie ligne d'exception (la dernière qui nomme l'erreur).
+function extractPythonErrorLine(stderr: string[]): string {
+  for (let i = stderr.length - 1; i >= 0; i--) {
+    const line = stderr[i].trim();
+    if (/^[\w.]+(Error|Exception|Warning)\b/.test(line) || /^(KeyboardInterrupt|SystemExit)\b/.test(line)) {
+      return line;
+    }
+  }
+  return [...stderr].reverse().find((l) => l.trim())?.trim() || 'Execution failed';
+}
 
 export default function App() {
   // Current files in the virtual workspace
@@ -68,6 +89,7 @@ dire_bonjour("Développeur")
 
   const [currentPath, setCurrentPath] = React.useState('C:\\');
   const [activeError, setActiveError] = React.useState<string | null>(null);
+
   const [evaluatedVariables, setEvaluatedVariables] = React.useState<Record<string, any>>({});
   const [loadingAI, setLoadingAI] = React.useState(false);
   const [showProgressTree, setShowProgressTree] = React.useState(false);
@@ -120,6 +142,13 @@ dire_bonjour("Développeur")
       return next;
     });
     setCompletedStepIds((prev) => (prev.includes(stepId) ? prev : [...prev, stepId]));
+
+    // Modèle à 3 portes : réussir en solo ouvre la porte « Refaire seul » ;
+    // réussir avec aide compte (au moins) comme « Vu ».
+    const mod = getModuleForStep(stepId);
+    if (mod) {
+      skillMastery.markGate(mod.id, helpLevel === 'solo' ? 'refaitSolo' : 'vu');
+    }
   };
 
   const handleTaskVerified = (check: TaskVerificationResult) => {
@@ -132,6 +161,9 @@ dire_bonjour("Développeur")
     () => getCurrentMission(didacticLevel, concepts, activeCode, lastStdout, completedStepIds),
     [didacticLevel, concepts, activeCode, lastStdout, completedStepIds]
   );
+
+  // Compétence (nœud de l'arbre) associée à l'étape en cours.
+  const currentSkill = currentMission ? getModuleForStep(currentMission.step.id) : undefined;
   const missionHelp = useMissionHelp(activeCode, didacticLevel, currentMission?.step);
 
   const missionPassed =
@@ -190,6 +222,67 @@ dire_bonjour("Développeur")
   const [errorCoach, setErrorCoach] = React.useState<PythonDiagnostic | null>(null);
   const [errorHelpTrigger, setErrorHelpTrigger] = React.useState(0);
 
+  // Démonstration fantôme (« montre-moi ») : un tuto visuel façon jeu vidéo,
+  // GÉNÉRÉ depuis une étape de curriculum (structure fixe, cf. objectives.ts).
+  // Tranche de référence : le step « Adapter la salutation ».
+  const [showTour, setShowTour] = React.useState(false);
+
+  // Enregistrement d'une « démo experte » + démo à rejouer pour le guide courant.
+  const demoRecorder = useDemoRecorder();
+  const [recordedDemo, setRecordedDemo] = React.useState<RecordedDemo | null>(null);
+
+  // Layout redimensionnable / repliable des panneaux (piloté souris OU programme).
+  const layout = useResizableLayout();
+
+  // Maîtrise par « portes » (vu / refait seul / expliqué / transféré) par compétence.
+  const skillMastery = useSkillMastery();
+
+  // Refs synchronisées : laissent le guide vérifier la réussite (step.verify)
+  // avec le code et la sortie LES PLUS RÉCENTS, sans recréer la séquence.
+  const activeCodeRef = React.useRef('');
+  const lastStdoutRef = React.useRef('');
+
+  // Le step que la démonstration courante explique. Figé au lancement pour que
+  // la séquence reste stable même si la mission avance pendant le guide.
+  const [guideStep, setGuideStep] = React.useState<CurriculumStep | null>(null);
+
+  // La démonstration est générée DÉTERMINISTE-MENT depuis le step (structure fixe).
+  const guideSteps = React.useMemo<GhostStep[]>(
+    () =>
+      guideStep
+        ? stepToGuide(guideStep, {
+            getState: () => ({ code: activeCodeRef.current, stdout: lastStdoutRef.current }),
+          })
+        : [],
+    [guideStep]
+  );
+
+  // Tient les refs à jour pour que le guide lise toujours l'état courant.
+  activeCodeRef.current = activeCode;
+  lastStdoutRef.current = lastStdout;
+
+  // Lance le guide sur l'ÉTAPE EN COURS (ou la première étape par défaut).
+  // On fige le step au lancement pour que la séquence reste stable.
+  const startGuide = React.useCallback(() => {
+    const step = currentMission?.step ?? GLOBAL_OBJECTIVES[0]?.steps[0] ?? null;
+    setGuideStep(step);
+    // Si une démo a été enregistrée (ou existe par défaut) pour ce step, on la
+    // rejouera ; sinon le guide retombera sur la version déterministe.
+    setRecordedDemo(step ? getDemoForStep(step, activeCodeRef.current) : null);
+    setShowTour(true);
+    // Lancer la démonstration ouvre la porte « Vu » de la compétence.
+    if (step) {
+      const mod = getModuleForStep(step.id);
+      if (mod) skillMastery.markGate(mod.id, 'vu');
+    }
+  }, [currentMission, skillMastery]);
+
+  const finishGuide = React.useCallback(() => {
+    setShowTour(false);
+    setGuideStep(null);
+    setRecordedDemo(null);
+  }, []);
+
   const clearRunHighlight = () => setHighlightRun(false);
 
   const showRunHighlight = (hint?: string) => {
@@ -227,14 +320,16 @@ dire_bonjour("Développeur")
   const tryAdvanceMission = (code: string, stdout: string) => {
     const mission = getCurrentMission(didacticLevel, concepts, code, stdout, completedStepIds);
     if (mission?.step.verify?.(code, stdout)) {
-      completeStepWithCredit(
-        mission.step.id,
+      const baseHelp =
         lineMentorHelpRef.current || missionHelp.phase === 'revealed'
           ? missionHelp.phase === 'revealed'
             ? 'heavy'
             : 'guided'
-          : 'solo'
-      );
+          : 'solo';
+      // Réussir PENDANT la démonstration guidée compte comme « guidé » (jamais
+      // « solo ») : c'est la donnée qui alimentera l'estompage des aides (fade).
+      const helpLevel = showTour && baseHelp === 'solo' ? 'guided' : baseHelp;
+      completeStepWithCredit(mission.step.id, helpLevel);
     }
     if (microQuest?.intent) {
       const check = verifyMentorTask(microQuest.intent, code, stdout);
@@ -299,6 +394,7 @@ dire_bonjour("Développeur")
   // Run the script with the real CPython (Pyodide) runtime
   const onRunScript = async () => {
     clearRunHighlight();
+    demoRecorder.recordRun();
     setTerminalTab('terminal');
     const code = files[activeFile] || '';
 
@@ -338,9 +434,9 @@ dire_bonjour("Développeur")
     }
 
     if (res.hasError) {
-      const msg = res.exceptionType === 'FileNotFoundError' 
-        ? 'Error: dataset.csv not found.' 
-        : res.stderr[0] || 'Execution failed';
+      const msg = res.exceptionType === 'FileNotFoundError'
+        ? 'Error: dataset.csv not found.'
+        : extractPythonErrorLine(res.stderr);
       setActiveError(msg);
       if (res.diagnostic) {
         setErrorCoach(res.diagnostic);
@@ -422,7 +518,7 @@ dire_bonjour("Développeur")
         }
         setEvaluatedVariables(res.variables);
         if (res.hasError) {
-          setActiveError(res.stderr[0] || 'Execution failed');
+          setActiveError(extractPythonErrorLine(res.stderr));
         } else {
           setActiveError(null);
         }
@@ -491,6 +587,9 @@ dire_bonjour("Développeur")
             <span className="material-symbols-outlined text-[14px]">chevron_right</span>
             <span className="text-[#191c1d] font-semibold">{projectName}</span>
           </nav>
+          {currentSkill && (
+            <SkillGatesBadge title={currentSkill.title} gates={skillMastery.gatesOf(currentSkill.id)} />
+          )}
         </div>
 
         {/* Global Toolbar buttons */}
@@ -507,6 +606,35 @@ dire_bonjour("Développeur")
           </nav>
           
           <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => {
+                if (demoRecorder.recording) {
+                  const id = currentMission?.step.id;
+                  if (id) demoRecorder.stop(id);
+                } else {
+                  demoRecorder.start(activeCode);
+                }
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1 border-none cursor-pointer shadow-sm active:scale-95 ${
+                demoRecorder.recording
+                  ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
+                  : 'bg-white text-gray-600 hover:bg-gray-100 border border-[#c2c6d5]'
+              }`}
+              title="Enregistrer une démonstration experte de l'étape en cours"
+            >
+              <span className="material-symbols-outlined text-[15px]">
+                {demoRecorder.recording ? 'stop_circle' : 'fiber_manual_record'}
+              </span>
+              {demoRecorder.recording ? 'Arrêter' : 'Enregistrer'}
+            </button>
+            <button
+              onClick={startGuide}
+              className="px-4 py-1.5 rounded-full bg-[#5e42cc] hover:bg-[#4c34a8] text-white text-xs font-bold transition-all flex items-center gap-1 border-none cursor-pointer shadow-sm active:scale-95"
+              title="Démonstration guidée de l'étape en cours"
+            >
+              <span className="material-symbols-outlined text-[15px]">play_lesson</span>
+              Montre-moi
+            </button>
             <button
               data-coach-target="run-script"
               onClick={onRunScript}
@@ -527,21 +655,29 @@ dire_bonjour("Développeur")
       {/* Main Workspace Frame */}
       <div className="flex flex-1 overflow-hidden relative">
         
-        {/* Left Drawer explorer */}
-        <Sidebar
-          files={files}
-          activeFile={activeFile}
-          onSelectFile={(name) => {
-            onSelectFile(name);
-            setShowProgressTree(false); // Auto toggle back to code on select!
-          }}
-          onCreateFile={onCreateFile}
-          onDeleteFile={onDeleteFile}
-          activeTab={sidebarTab}
-          setActiveTab={setSidebarTab}
-          variables={evaluatedVariables}
-          lessonTitle={activeFile === 'main.py' ? 'Analyse Pandas (main.py)' : 'Concept (utils.py)'}
-        />
+        {/* Left Drawer explorer — redimensionnable / repliable */}
+        {layout.left.collapsed ? (
+          <CollapsedRail side="left" label="Explorer" onExpand={() => layout.expand('left')} />
+        ) : (
+          <div className="relative flex-shrink-0 h-full" style={{ width: layout.left.width }}>
+            <Sidebar
+              files={files}
+              activeFile={activeFile}
+              onSelectFile={(name) => {
+                onSelectFile(name);
+                setShowProgressTree(false); // Auto toggle back to code on select!
+              }}
+              onCreateFile={onCreateFile}
+              onDeleteFile={onDeleteFile}
+              activeTab={sidebarTab}
+              setActiveTab={setSidebarTab}
+              variables={evaluatedVariables}
+              lessonTitle={activeFile === 'main.py' ? 'Analyse Pandas (main.py)' : 'Concept (utils.py)'}
+            />
+            <CollapseButton side="left" onCollapse={() => layout.collapse('left')} />
+            <ResizeHandle side="right" onDrag={(dx) => layout.setWidth('left', layout.left.width + dx)} />
+          </div>
+        )}
 
         {/* Swappable Middle Panel (Editor + Terminal VS Skill tree visualizer) */}
         {showProgressTree ? (
@@ -556,12 +692,13 @@ dire_bonjour("Développeur")
             }}
           />
         ) : (
-          <main className="flex-1 flex flex-col bg-[#f8f9fa] min-w-0">
+          <main data-tour="editor" className="flex-1 flex flex-col bg-[#f8f9fa] min-w-0">
             <Editor
               files={files}
               activeFile={activeFile}
               onCodeChange={(newCode) => {
                 setFiles(prev => ({ ...prev, [activeFile]: newCode }));
+                demoRecorder.recordCode(newCode);
               }}
               didacticLevel={didacticLevel}
               missionHelp={missionHelp.isOpen && currentMission ? {
@@ -612,7 +749,16 @@ dire_bonjour("Développeur")
               onLlmLogged={bumpLlmLog}
             />
 
-            <div className="relative flex-shrink-0">
+            {layout.terminal.collapsed ? (
+              <CollapsedBar label="Terminal" onExpand={() => layout.expand('terminal')} />
+            ) : (
+            <div
+              data-tour="terminal"
+              className="relative flex-shrink-0"
+              style={{ height: layout.terminal.height }}
+            >
+              <HResizeHandle onDrag={(dy) => layout.setTerminalHeight(layout.terminal.height - dy)} />
+              <CollapseTabH onCollapse={() => layout.collapse('terminal')} />
               {errorCoach && (
                 <ErrorCoachPopup
                   diagnostic={errorCoach}
@@ -651,45 +797,54 @@ dire_bonjour("Développeur")
                 currentPath={currentPath}
               />
             </div>
+            )}
           </main>
         )}
 
-        {/* Right dashboard progression tracking panel */}
-        <RightSidebar
-          concepts={concepts}
-          didacticLevel={didacticLevel}
-          onDidacticLevelChange={setDidacticLevel}
-          onToggleConcept={(id) => {
-            setConcepts(prev => prev.map(c => c.id === id ? { ...c, mastered: !c.mastered } : c));
-          }}
-          onViewProgress={() => setShowProgressTree(true)}
-          activeCode={activeCode}
-          activeFile={activeFile}
-          activeError={activeError}
-          lastStdout={lastStdout}
-          completedStepIds={completedStepIds}
-          stepProgress={stepProgress}
-          onCompleteStep={(stepId) => {
-            completeStepWithCredit(
-              stepId,
-              missionHelp.phase === 'revealed'
-                ? 'heavy'
-                : missionHelp.isOpen
-                  ? 'guided'
-                  : 'solo'
-            );
-          }}
-          currentMission={currentMission}
-          missionHelp={missionHelp}
-          lineExchange={lineExchange}
-          microQuest={microQuest}
-          onClearMicroQuest={() => setMicroQuest(null)}
-          onAcceptQuest={(label, task) => setMicroQuest({ label, task })}
-          onApplySandbox={(snippet) => applyCodeFromMentor(snippet)}
-          errorHelpTrigger={errorHelpTrigger}
-          llmLogRefreshKey={llmLogRefreshKey}
-          onLlmLogged={bumpLlmLog}
-        />
+        {/* Right dashboard — redimensionnable / repliable */}
+        {layout.right.collapsed ? (
+          <CollapsedRail side="right" label="Parcours" onExpand={() => layout.expand('right')} />
+        ) : (
+          <div className="relative flex-shrink-0 h-full" style={{ width: layout.right.width }}>
+            <ResizeHandle side="left" onDrag={(dx) => layout.setWidth('right', layout.right.width - dx)} />
+            <RightSidebar
+              concepts={concepts}
+              didacticLevel={didacticLevel}
+              onDidacticLevelChange={setDidacticLevel}
+              onToggleConcept={(id) => {
+                setConcepts(prev => prev.map(c => c.id === id ? { ...c, mastered: !c.mastered } : c));
+              }}
+              onViewProgress={() => setShowProgressTree(true)}
+              activeCode={activeCode}
+              activeFile={activeFile}
+              activeError={activeError}
+              lastStdout={lastStdout}
+              completedStepIds={completedStepIds}
+              stepProgress={stepProgress}
+              onCompleteStep={(stepId) => {
+                completeStepWithCredit(
+                  stepId,
+                  missionHelp.phase === 'revealed'
+                    ? 'heavy'
+                    : missionHelp.isOpen
+                      ? 'guided'
+                      : 'solo'
+                );
+              }}
+              currentMission={currentMission}
+              missionHelp={missionHelp}
+              lineExchange={lineExchange}
+              microQuest={microQuest}
+              onClearMicroQuest={() => setMicroQuest(null)}
+              onAcceptQuest={(label, task) => setMicroQuest({ label, task })}
+              onApplySandbox={(snippet) => applyCodeFromMentor(snippet)}
+              errorHelpTrigger={errorHelpTrigger}
+              llmLogRefreshKey={llmLogRefreshKey}
+              onLlmLogged={bumpLlmLog}
+            />
+            <CollapseButton side="right" onCollapse={() => layout.collapse('right')} />
+          </div>
+        )}
       </div>
 
       {showOnboarding && (
@@ -709,25 +864,12 @@ dire_bonjour("Développeur")
           onSkip={() => {
             setShowOnboarding(false);
             sessionStorage.setItem('aissistant-onboarded', '1');
+            // Le parcours par défaut lance directement la démonstration guidée
+            // (le « tuto d'accueil » façon jeu vidéo) sur l'étape en cours.
+            startGuide();
           }}
         />
       )}
-
-      {/* Fenêtre unique du mentor LLM — flottante / clipsable droite */}
-      <MentorDock>
-        <LearningMentor
-          activeCode={activeCode}
-          activeFile={activeFile}
-          activeError={activeError}
-          didacticLevel={didacticLevel}
-          missionHint={currentMission?.step.instruction}
-          missionTitle={currentMission?.step.title}
-          onAcceptQuest={(label, task) => setMicroQuest({ label, task })}
-          onApplySandbox={(snippet) => applyCodeFromMentor(snippet)}
-          errorHelpTrigger={errorHelpTrigger}
-          onLlmLogged={bumpLlmLog}
-        />
-      </MentorDock>
 
       {missionHelp.isOpen && (
         <CoachOverlay
@@ -741,6 +883,16 @@ dire_bonjour("Développeur")
         active={highlightRun}
         hint={runHighlightHint}
         onRun={onRunScript}
+      />
+
+      <GhostDemo
+        active={showTour}
+        steps={guideSteps}
+        recorded={recordedDemo}
+        applyCode={(code) => setFiles((prev) => ({ ...prev, [activeFile]: code }))}
+        onRun={onRunScript}
+        onFinish={finishGuide}
+        title={guideStep ? `Mission : ${guideStep.title}` : 'Découverte'}
       />
     </div>
   );

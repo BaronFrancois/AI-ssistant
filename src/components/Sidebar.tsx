@@ -65,36 +65,33 @@ export default function Sidebar({
   };
 
   return (
-    <aside className="w-80 bg-[#1e1e1e] text-[#cccccc] border-r border-[#2d2d2d] flex flex-col flex-shrink-0 z-40 select-none">
+    <aside className="w-full h-full bg-[#1e1e1e] text-[#cccccc] border-r border-[#2d2d2d] flex flex-col z-40 select-none">
       
-      {/* Activity Bar header resembling VSCode view selection */}
-      <div className="flex bg-[#181818] border-b border-[#2d2d2d] justify-between items-center px-4 h-9 flex-shrink-0">
-        <span className="text-[11px] font-bold text-gray-450 uppercase tracking-wider font-sans">
-          Views Panel
-        </span>
-        <div className="flex gap-2">
-          <button 
-            onClick={() => setActiveTab('explorer')}
-            title="Explorer"
-            className={`cursor-pointer px-1 text-xs font-semibold ${activeTab === 'explorer' ? 'text-white border-b border-white' : 'text-gray-400 hover:text-white'}`}
-          >
-            Explorer
-          </button>
-          <button 
-            onClick={() => setActiveTab('debugger')}
-            title="Debugger"
-            className={`cursor-pointer px-1 text-xs font-semibold ${activeTab === 'debugger' ? 'text-white border-b border-white' : 'text-gray-400 hover:text-white'}`}
-          >
-            Debug
-          </button>
-          <button 
-            onClick={() => setActiveTab('history')}
-            title="History"
-            className={`cursor-pointer px-1 text-xs font-semibold ${activeTab === 'history' ? 'text-white border-b border-white' : 'text-gray-400 hover:text-white'}`}
-          >
-            History
-          </button>
-        </div>
+      {/* Barre d'onglets de la vue de gauche.
+          Compacte et sans label superflu pour rester lisible même en faible
+          largeur (overflow-x-auto plutôt que chevauchement). */}
+      <div className="flex bg-[#181818] border-b border-[#2d2d2d] items-stretch gap-1 px-2 h-9 flex-shrink-0 overflow-x-auto">
+        <button
+          onClick={() => setActiveTab('explorer')}
+          title="Fichiers du projet"
+          className={`cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'explorer' ? 'text-white border-[#0058bd]' : 'text-gray-400 hover:text-white border-transparent'}`}
+        >
+          Fichiers
+        </button>
+        <button
+          onClick={() => setActiveTab('debugger')}
+          title="Variables en mémoire après exécution"
+          className={`cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'debugger' ? 'text-white border-[#0058bd]' : 'text-gray-400 hover:text-white border-transparent'}`}
+        >
+          Variables
+        </button>
+        <button
+          onClick={() => setActiveTab('history')}
+          title="Historique des étapes franchies"
+          className={`cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'history' ? 'text-white border-[#0058bd]' : 'text-gray-400 hover:text-white border-transparent'}`}
+        >
+          Historique
+        </button>
       </div>
 
       <nav className="flex-1 overflow-y-auto flex flex-col">
@@ -292,9 +289,12 @@ export default function Sidebar({
         {/* Debug / stack views inside left nav */}
         {activeTab === 'debugger' && (
           <div className="p-4 text-xs font-mono text-gray-300 flex flex-col gap-3">
-            <div className="text-[11px] font-bold text-gray-550 tracking-wider text-[#969696] uppercase">V-CPU Local Buffer</div>
+            <div className="text-[11px] font-bold text-[#969696] uppercase tracking-wider">Variables en mémoire</div>
+            <p className="text-[11px] text-gray-500 font-sans leading-relaxed -mt-1">
+              Après chaque exécution, retrouve ici la valeur de tes variables — utile pour comprendre ce que fait ton code, pas à pas.
+            </p>
             {Object.keys(variables).length === 0 ? (
-              <div className="text-gray-500 italic">Mémoire vide. Lancez le script pour charger.</div>
+              <div className="text-gray-500 italic">Aucune variable pour l'instant. Lance ton script pour les voir apparaître.</div>
             ) : (
               <div className="flex flex-col gap-2">
                 {Object.entries(variables).map(([name, value]) => {

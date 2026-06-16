@@ -47,7 +47,7 @@ export default function Terminal({
   };
 
   return (
-    <div className="h-72 bg-[#1e1e1e] text-[#cccccc] font-sans rounded-none overflow-hidden border-t border-[#2d2d2d] flex flex-col flex-shrink-0 select-none">
+    <div className="h-full bg-[#1e1e1e] text-[#cccccc] font-sans rounded-none overflow-hidden border-t border-[#2d2d2d] flex flex-col select-none">
       
       {/* Log Tab Control Headers */}
       <div className="h-9 flex items-center justify-between flex-shrink-0 px-4 overflow-x-hidden border-b border-[#2d2d2d] bg-[#1e1e1e]">
@@ -211,14 +211,18 @@ export default function Terminal({
               <div className="flex items-start gap-2 text-[#f48771] mt-2 leading-relaxed">
                 <span className="material-symbols-outlined text-[16px]">error</span>
                 <div>
-                  <div className="font-bold">FileNotFoundError</div>
+                  <div className="font-bold">
+                    {activeError.match(/^([\w.]+(?:Error|Exception|Warning))\b/)?.[1] ?? 'Erreur Python'}
+                  </div>
                   <div className="text-[11px] mt-0.5 font-mono">{activeError}</div>
-                  <button
-                    onClick={onFixPath}
-                    className="mt-2 text-[11px] text-[#007acc] underline block hover:text-white bg-transparent border-none p-0 cursor-pointer text-left"
-                  >
-                    Action automatique: Créer "dataset.csv" &gt;
-                  </button>
+                  {(activeError.includes('FileNotFoundError') || activeError.includes('dataset.csv')) && (
+                    <button
+                      onClick={onFixPath}
+                      className="mt-2 text-[11px] text-[#007acc] underline block hover:text-white bg-transparent border-none p-0 cursor-pointer text-left"
+                    >
+                      Action automatique: Créer "dataset.csv" &gt;
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (
