@@ -28,6 +28,7 @@ import { getModuleForStep } from './lib/curriculum/skillTree';
 import { useSkillMastery } from './hooks/useSkillMastery';
 import { SkillGatesBadge } from './components/skill/SkillGatesBadge';
 import { useResizableLayout } from './hooks/useResizableLayout';
+import { useLearnerProfile } from './hooks/useLearnerProfile';
 import { ResizeHandle, CollapseButton, CollapsedRail, HResizeHandle, CollapseTabH, CollapsedBar } from './components/layout/PanelControls';
 import ErrorCoachPopup from './components/ErrorCoachPopup';
 import { PythonDiagnostic } from './lib/pythonDiagnostics';
@@ -102,11 +103,29 @@ dire_bonjour("Développeur")
 
   // Curriculum tracking
   const [concepts, setConcepts] = React.useState<MasteryConcept[]>([
+    { id: 'syntax-basics', name: 'Syntaxe', mastered: false, category: 'Syntax' },
     { id: 'variables', name: 'Variables', mastered: false, category: 'Variables' },
+    { id: 'conditions', name: 'Conditions', mastered: false, category: 'Loops' },
     { id: 'loops', name: 'Loops', mastered: false, category: 'Loops' },
+    { id: 'collections', name: 'Collections', mastered: false, category: 'Lists' },
     { id: 'functions', name: 'Functions', mastered: false, category: 'Functions' },
-    { id: 'pandas', name: 'Pandas', mastered: false, category: 'Pandas' },
     { id: 'exceptions', name: 'Exceptions', mastered: false, category: 'Exceptions' },
+    { id: 'files', name: 'Files', mastered: false, category: 'Exceptions' },
+    { id: 'oop', name: 'OOP', mastered: false, category: 'Objects' },
+    { id: 'modules', name: 'Modules', mastered: false, category: 'Modules' },
+    { id: 'typing', name: 'Typing', mastered: false, category: 'Typing' },
+    { id: 'tests', name: 'Tests', mastered: false, category: 'Tests' },
+    { id: 'tdd', name: 'TDD', mastered: false, category: 'Tests' },
+    { id: 'debugging', name: 'Debugging', mastered: false, category: 'Quality' },
+    { id: 'quality', name: 'Qualite', mastered: false, category: 'Quality' },
+    { id: 'pandas', name: 'Pandas', mastered: false, category: 'Pandas' },
+    { id: 'data', name: 'Data', mastered: false, category: 'Pandas' },
+    { id: 'web', name: 'Web', mastered: false, category: 'Web' },
+    { id: 'api', name: 'API', mastered: false, category: 'Web' },
+    { id: 'async', name: 'Async', mastered: false, category: 'Async' },
+    { id: 'databases', name: 'Databases', mastered: false, category: 'Databases' },
+    { id: 'frameworks', name: 'Frameworks', mastered: false, category: 'Deployment' },
+    { id: 'deployment', name: 'Deployment', mastered: false, category: 'Deployment' },
   ]);
 
   // Warm up the Python (Pyodide) runtime in the background so the first Run
@@ -157,6 +176,7 @@ dire_bonjour("Développeur")
   };
 
   const activeCode = files[activeFile] || '';
+  const learner = useLearnerProfile(activeCode, activeError);
   const currentMission = React.useMemo(
     () => getCurrentMission(didacticLevel, concepts, activeCode, lastStdout, completedStepIds),
     [didacticLevel, concepts, activeCode, lastStdout, completedStepIds]
@@ -317,6 +337,15 @@ dire_bonjour("Développeur")
     }
   }, [activeCode, lastStdout, microQuest?.intent]);
 
+  React.useEffect(() => {
+    if (!showProgressTree) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowProgressTree(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showProgressTree]);
+
   const tryAdvanceMission = (code: string, stdout: string) => {
     const mission = getCurrentMission(didacticLevel, concepts, code, stdout, completedStepIds);
     if (mission?.step.verify?.(code, stdout)) {
@@ -393,6 +422,7 @@ dire_bonjour("Développeur")
 
   // Run the script with the real CPython (Pyodide) runtime
   const onRunScript = async () => {
+    learner.recordRun();
     clearRunHighlight();
     demoRecorder.recordRun();
     setTerminalTab('terminal');
@@ -601,8 +631,6 @@ dire_bonjour("Développeur")
             >
               Curriculum (Skill Tree)
             </button>
-            <a className="hover:text-black transition-colors pb-4 pt-4 px-1" href="#exercises">Exercises</a>
-            <a className="hover:text-black transition-colors pb-4 pt-4 px-1" href="#docs">Docs</a>
           </nav>
           
           <div className="flex items-center gap-2.5">
@@ -626,23 +654,6 @@ dire_bonjour("Développeur")
                 {demoRecorder.recording ? 'stop_circle' : 'fiber_manual_record'}
               </span>
               {demoRecorder.recording ? 'Arrêter' : 'Enregistrer'}
-            </button>
-            <button
-              onClick={startGuide}
-              className="px-4 py-1.5 rounded-full bg-[#5e42cc] hover:bg-[#4c34a8] text-white text-xs font-bold transition-all flex items-center gap-1 border-none cursor-pointer shadow-sm active:scale-95"
-              title="Démonstration guidée de l'étape en cours"
-            >
-              <span className="material-symbols-outlined text-[15px]">play_lesson</span>
-              Montre-moi
-            </button>
-            <button
-              data-coach-target="run-script"
-              onClick={onRunScript}
-              disabled={loadingAI}
-              className="px-4 py-1.5 rounded-full bg-[#0058bd] hover:bg-[#004494] text-white text-xs font-bold transition-all flex items-center gap-1 border-none cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
-            >
-              <span className="material-symbols-outlined text-[15px]">play_arrow</span>
-              Run Script
             </button>
             
             <div className="w-10 h-10 rounded-full flex items-center justify-center text-gray-500 hover:bg-[#edeeef] cursor-pointer transition-colors">
@@ -679,20 +690,7 @@ dire_bonjour("Développeur")
           </div>
         )}
 
-        {/* Swappable Middle Panel (Editor + Terminal VS Skill tree visualizer) */}
-        {showProgressTree ? (
-          <ProgressTree
-            concepts={concepts}
-            stepProgress={stepProgress}
-            onBackToCode={() => setShowProgressTree(false)}
-            onToggleConcept={(id) => {
-              setConcepts((prev) =>
-                prev.map((c) => (c.id === id ? { ...c, mastered: !c.mastered } : c))
-              );
-            }}
-          />
-        ) : (
-          <main data-tour="editor" className="flex-1 flex flex-col bg-[#f8f9fa] min-w-0">
+        <main data-tour="editor" className="flex-1 flex flex-col bg-[#f8f9fa] min-w-0">
             <Editor
               files={files}
               activeFile={activeFile}
@@ -719,6 +717,7 @@ dire_bonjour("Développeur")
               lineMentorLine={lineMentorLine}
               onLineMentorOpen={(line) => {
                 lineMentorHelpRef.current = true;
+                learner.recordMentorOpen();
                 setLineMentorLine(line);
               }}
               onLineMentorClose={() => setLineMentorLine(null)}
@@ -747,6 +746,7 @@ dire_bonjour("Développeur")
               }}
               onLineMentorTaskVerified={handleTaskVerified}
               onLlmLogged={bumpLlmLog}
+              onSelectionQuestion={learner.recordSelectionQuestion}
             />
 
             {layout.terminal.collapsed ? (
@@ -798,54 +798,74 @@ dire_bonjour("Développeur")
               />
             </div>
             )}
-          </main>
-        )}
+        </main>
 
         {/* Right dashboard — redimensionnable / repliable */}
         {layout.right.collapsed ? (
-          <CollapsedRail side="right" label="Parcours" onExpand={() => layout.expand('right')} />
+          <CollapsedRail side="right" label="Mentor" onExpand={() => layout.expand('right')} />
         ) : (
           <div className="relative flex-shrink-0 h-full" style={{ width: layout.right.width }}>
             <ResizeHandle side="left" onDrag={(dx) => layout.setWidth('right', layout.right.width - dx)} />
             <RightSidebar
-              concepts={concepts}
               didacticLevel={didacticLevel}
-              onDidacticLevelChange={setDidacticLevel}
-              onToggleConcept={(id) => {
-                setConcepts(prev => prev.map(c => c.id === id ? { ...c, mastered: !c.mastered } : c));
-              }}
-              onViewProgress={() => setShowProgressTree(true)}
               activeCode={activeCode}
               activeFile={activeFile}
               activeError={activeError}
-              lastStdout={lastStdout}
-              completedStepIds={completedStepIds}
-              stepProgress={stepProgress}
-              onCompleteStep={(stepId) => {
-                completeStepWithCredit(
-                  stepId,
-                  missionHelp.phase === 'revealed'
-                    ? 'heavy'
-                    : missionHelp.isOpen
-                      ? 'guided'
-                      : 'solo'
-                );
-              }}
               currentMission={currentMission}
-              missionHelp={missionHelp}
-              lineExchange={lineExchange}
-              microQuest={microQuest}
-              onClearMicroQuest={() => setMicroQuest(null)}
+              learnerContext={learner.profile.promptContext}
+              comprehensionQuest={learner.quest}
+              onAcceptComprehensionQuest={() => {
+                if (!learner.quest) return;
+                setMicroQuest({
+                  label: learner.quest.title,
+                  task: learner.quest.prompt,
+                });
+                learner.dismissQuest();
+              }}
+              onDismissComprehensionQuest={learner.dismissQuest}
               onAcceptQuest={(label, task) => setMicroQuest({ label, task })}
               onApplySandbox={(snippet) => applyCodeFromMentor(snippet)}
               errorHelpTrigger={errorHelpTrigger}
-              llmLogRefreshKey={llmLogRefreshKey}
               onLlmLogged={bumpLlmLog}
             />
             <CollapseButton side="right" onCollapse={() => layout.collapse('right')} />
           </div>
         )}
       </div>
+
+      {showProgressTree && (
+        <div
+          className="fixed inset-0 z-[80] bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Arbre de competences Python"
+          onMouseDown={() => setShowProgressTree(false)}
+        >
+          <div
+            className="relative w-[min(1180px,96vw)] h-[min(820px,92vh)] rounded-2xl overflow-hidden shadow-2xl border border-white/10"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowProgressTree(false)}
+              className="absolute right-4 top-4 z-10 h-9 w-9 rounded-full bg-slate-950/90 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer flex items-center justify-center"
+              aria-label="Fermer l'arbre de competences"
+            >
+              <span className="material-symbols-outlined text-[18px]">close</span>
+            </button>
+            <ProgressTree
+              concepts={concepts}
+              stepProgress={stepProgress}
+              onBackToCode={() => setShowProgressTree(false)}
+              onToggleConcept={(id) => {
+                setConcepts((prev) =>
+                  prev.map((c) => (c.id === id ? { ...c, mastered: !c.mastered } : c))
+                );
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {showOnboarding && (
         <ProjectOnboarding
@@ -897,5 +917,3 @@ dire_bonjour("Développeur")
     </div>
   );
 }
-
-

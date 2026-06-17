@@ -498,6 +498,56 @@
   --skeuo-text: #fffaf0;
 }
 
+.aissistant-action-btn {
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(190, 250, 255, 0.72);
+  border-radius: 9999px;
+  color: #f2fdff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 8%, rgba(255, 255, 255, 0.55) 0 10%, transparent 28%),
+    linear-gradient(180deg, #38d9ff 0%, #087fbe 44%, #045486 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.72) inset,
+    0 -2px 3px rgba(0, 25, 50, 0.42) inset,
+    0 0 0 1px rgba(0, 40, 78, 0.34),
+    0 6px 14px rgba(0, 90, 130, 0.34);
+  text-shadow: 0 1px 1px rgba(0, 20, 40, 0.55);
+  transition:
+    transform 0.1s ease,
+    filter 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.aissistant-action-btn:hover {
+  filter: brightness(1.08) saturate(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.82) inset,
+    0 -1px 2px rgba(0, 25, 50, 0.28) inset,
+    0 0 0 1px rgba(0, 70, 110, 0.4),
+    0 8px 18px rgba(0, 118, 170, 0.42),
+    0 0 18px rgba(56, 217, 255, 0.32);
+}
+
+.aissistant-action-btn:active,
+.aissistant-action-btn--active {
+  transform: translateY(1px);
+  background:
+    radial-gradient(circle at 50% 92%, rgba(255, 255, 255, 0.18) 0 14%, transparent 32%),
+    linear-gradient(180deg, #034b78 0%, #076da7 100%);
+  box-shadow:
+    0 4px 10px rgba(0, 13, 26, 0.58) inset,
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 0 0 1px rgba(99, 220, 255, 0.32),
+    0 2px 6px rgba(0, 44, 70, 0.32);
+}
+
 .ui-skeuo-btn--ghost {
   background: linear-gradient(180deg, #2a2d35 0%, #1e2128 100%);
   color: #9ca3af;
@@ -1017,4 +1067,3 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
 }
-

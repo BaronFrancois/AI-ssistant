@@ -11,6 +11,7 @@ import {
 } from '../lib/mentorActions';
 import MentorMessageExtras from './MentorMessageExtras';
 import MentorCodeSandbox from './MentorCodeSandbox';
+import { ComprehensionQuest } from '../hooks/useLearnerProfile';
 
 interface ChatMessage {
   id: string;
@@ -61,6 +62,12 @@ interface LearningMentorProps {
   onApplySandbox?: (snippet: string) => void;
   errorHelpTrigger?: number;
   onLlmLogged?: () => void;
+  className?: string;
+  showHeader?: boolean;
+  learnerContext?: string;
+  comprehensionQuest?: ComprehensionQuest | null;
+  onAcceptComprehensionQuest?: () => void;
+  onDismissComprehensionQuest?: () => void;
 }
 
 export default function LearningMentor({
@@ -74,6 +81,12 @@ export default function LearningMentor({
   onApplySandbox,
   errorHelpTrigger = 0,
   onLlmLogged,
+  className = '',
+  showHeader = true,
+  learnerContext,
+  comprehensionQuest,
+  onAcceptComprehensionQuest,
+  onDismissComprehensionQuest,
 }: LearningMentorProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -115,6 +128,7 @@ export default function LearningMentor({
 
   const buildContext = (question: string, extra?: string) => {
     const parts = [question];
+    if (learnerContext) parts.unshift(learnerContext);
     if (missionTitle) parts.unshift(`Mission en cours : « ${missionTitle} »`);
     if (missionHint) parts.unshift(`Consigne : ${missionHint}`);
     if (extra) parts.push(extra);
@@ -204,14 +218,16 @@ export default function LearningMentor({
   }, [errorHelpTrigger]);
 
   return (
-    <section className="ui-surface--dark flex flex-col rounded-xl border border-[#2d2d2d] bg-[#131415] overflow-hidden min-h-[220px] max-h-[420px]">
-      <div className="px-3 py-2 border-b border-[#2d2d2d] flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-1.5">
-          <span className="material-symbols-outlined text-purple-400 text-[16px]">forum</span>
-          <span className="text-[10px] font-bold text-gray-300 uppercase tracking-wider">Mentor</span>
+    <section className={`ui-surface--dark flex flex-col rounded-xl border border-[#2d2d2d] bg-[#131415] overflow-hidden min-h-[220px] ${className}`}>
+      {showHeader && (
+        <div className="px-3 py-2 border-b border-[#2d2d2d] flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-purple-400 text-[16px]">forum</span>
+            <span className="text-[10px] font-bold text-gray-300 uppercase tracking-wider">Mentor</span>
+          </div>
+          <span className="text-[9px] text-gray-500">Niv. {didacticLevel}</span>
         </div>
-        <span className="text-[9px] text-gray-500">Niv. {didacticLevel}</span>
-      </div>
+      )}
 
       {activeError && (
         <button
@@ -286,6 +302,38 @@ export default function LearningMentor({
         onApply={onApplySandbox}
         disabled={loading}
       />
+
+      {comprehensionQuest && (
+        <div className="mx-2 mb-2 rounded-lg border border-cyan-700/40 bg-cyan-950/20 px-2.5 py-2">
+          <div className="flex items-start gap-2">
+            <span className="material-symbols-outlined text-[15px] text-cyan-300 mt-0.5">psychology_alt</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-bold text-cyan-200 uppercase tracking-wide">
+                {comprehensionQuest.title}
+              </p>
+              <p className="text-[11px] text-gray-300 leading-relaxed mt-0.5">
+                {comprehensionQuest.prompt}
+              </p>
+              <div className="flex gap-1.5 mt-2">
+                <button
+                  type="button"
+                  onClick={onAcceptComprehensionQuest}
+                  className="ui-skeuo-btn ui-skeuo-btn--sm"
+                >
+                  {comprehensionQuest.acceptText}
+                </button>
+                <button
+                  type="button"
+                  onClick={onDismissComprehensionQuest}
+                  className="ui-skeuo-btn ui-skeuo-btn--sm ui-skeuo-btn--ghost"
+                >
+                  Plus tard
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="p-2 border-t border-[#2d2d2d] flex flex-wrap gap-1 flex-shrink-0">
         <button

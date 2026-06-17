@@ -3,55 +3,93 @@ import React, { useState } from 'react';
 interface CopilotMenuProps {
   activeFile: string;
   levelLabel: string;
+  lineLabel?: string;
+  selectionLabel?: string | null;
+  canUseLine: boolean;
+  canUseSelection: boolean;
+  onExplainLine: () => void;
+  onTraceFlow: () => void;
+  onAskSelection: () => void;
 }
 
-/**
- * Floating bottom-right "AIssistant Actions" menu. The action buttons are
- * presentational placeholders (no handlers yet); owns its open state.
- */
-export default function CopilotMenu({ activeFile, levelLabel }: CopilotMenuProps) {
+export default function CopilotMenu({
+  activeFile,
+  levelLabel,
+  lineLabel,
+  selectionLabel,
+  canUseLine,
+  canUseSelection,
+  onExplainLine,
+  onTraceFlow,
+  onAskSelection,
+}: CopilotMenuProps) {
   const [showCopilotMenu, setShowCopilotMenu] = useState(false);
+  const actionContext = selectionLabel || lineLabel || activeFile;
+
+  const runAction = (action: () => void) => {
+    action();
+    setShowCopilotMenu(false);
+  };
 
   return (
     <div className="absolute right-6 bottom-6 flex flex-col gap-2 z-20">
       {showCopilotMenu && (
-        <div className="bg-[#1e1e1e] border border-[#3e3e42] shadow-2xl rounded-xl p-3 flex flex-col gap-2 w-72 mb-2 animate-fade-in origin-bottom-right">
+        <div className="bg-[#1e1e1e] border border-[#3e3e42] shadow-2xl rounded-xl p-3 flex flex-col gap-2 w-76 mb-2 animate-fade-in origin-bottom-right">
           <div className="flex justify-between items-center border-b border-[#3e3e42] pb-2 mb-1">
             <span className="font-semibold text-gray-200 text-xs flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[14px] text-indigo-400">auto_awesome</span>
+              <span className="material-symbols-outlined text-[14px] text-cyan-300">auto_awesome</span>
               AIssistant Actions
             </span>
             <button
+              type="button"
               onClick={() => setShowCopilotMenu(false)}
               className="text-gray-500 hover:text-white cursor-pointer p-0.5 rounded transition-colors bg-transparent border-none"
             >
               <span className="material-symbols-outlined text-[14px]">close</span>
             </button>
           </div>
+
           <p className="text-[11px] text-gray-400 mb-2 leading-relaxed">
-            Appliquez un refactoring ou demandez une explication sur <strong>{activeFile}</strong> (niveau{' '}
-            {levelLabel}).
+            Contexte : <strong className="text-gray-200">{actionContext}</strong> · niveau {levelLabel}.
           </p>
+
           <div className="flex flex-col gap-1.5">
-            <button className="flex items-start gap-2 p-2 hover:bg-[#2d2d30] rounded-lg text-left transition-colors cursor-pointer border border-transparent hover:border-[#4d4d50] bg-transparent text-gray-200">
-              <span className="material-symbols-outlined text-[16px] text-emerald-400 mt-0.5">help_center</span>
+            <button
+              type="button"
+              disabled={!canUseLine}
+              onClick={() => runAction(onExplainLine)}
+              className="flex items-start gap-2 p-2 hover:bg-[#2d2d30] rounded-lg text-left transition-colors cursor-pointer border border-transparent hover:border-[#4d4d50] bg-transparent text-gray-200 disabled:opacity-40 disabled:cursor-default"
+            >
+              <span className="material-symbols-outlined text-[16px] text-emerald-400 mt-0.5">forum</span>
               <div>
-                <div className="text-xs font-semibold">Expliquer le code</div>
-                <div className="text-[10px] text-gray-500">Ajoute des commentaires didactiques</div>
+                <div className="text-xs font-semibold">Question sur cette ligne</div>
+                <div className="text-[10px] text-gray-500">Ouvre une bulle mentor ancree au code</div>
               </div>
             </button>
-            <button className="flex items-start gap-2 p-2 hover:bg-[#2d2d30] rounded-lg text-left transition-colors cursor-pointer border border-transparent hover:border-[#4d4d50] bg-transparent text-gray-200">
-              <span className="material-symbols-outlined text-[16px] text-blue-400 mt-0.5">build</span>
+
+            <button
+              type="button"
+              disabled={!canUseLine}
+              onClick={() => runAction(onTraceFlow)}
+              className="flex items-start gap-2 p-2 hover:bg-[#2d2d30] rounded-lg text-left transition-colors cursor-pointer border border-transparent hover:border-[#4d4d50] bg-transparent text-gray-200 disabled:opacity-40 disabled:cursor-default"
+            >
+              <span className="material-symbols-outlined text-[16px] text-cyan-300 mt-0.5">account_tree</span>
               <div>
-                <div className="text-xs font-semibold">Trouver les bugs potentiels</div>
-                <div className="text-[10px] text-gray-500">Audit et suggestions de corrections</div>
+                <div className="text-xs font-semibold">Voir le flux</div>
+                <div className="text-[10px] text-gray-500">Analyse IA, avec secours local si besoin</div>
               </div>
             </button>
-            <button className="flex items-start gap-2 p-2 hover:bg-[#2d2d30] rounded-lg text-left transition-colors cursor-pointer border border-transparent hover:border-[#4d4d50] bg-transparent text-gray-200">
-              <span className="material-symbols-outlined text-[16px] text-purple-400 mt-0.5">code_blocks</span>
+
+            <button
+              type="button"
+              disabled={!canUseSelection}
+              onClick={() => runAction(onAskSelection)}
+              className="flex items-start gap-2 p-2 hover:bg-[#2d2d30] rounded-lg text-left transition-colors cursor-pointer border border-transparent hover:border-[#4d4d50] bg-transparent text-gray-200 disabled:opacity-40 disabled:cursor-default"
+            >
+              <span className="material-symbols-outlined text-[16px] text-violet-300 mt-0.5">stylus_note</span>
               <div>
-                <div className="text-xs font-semibold">Optimiser l'architecture</div>
-                <div className="text-[10px] text-gray-500">Améliore la lisibilité et la performance</div>
+                <div className="text-xs font-semibold">Question sur la selection</div>
+                <div className="text-[10px] text-gray-500">Decoupe le passage choisi mot a mot</div>
               </div>
             </button>
           </div>
@@ -61,17 +99,14 @@ export default function CopilotMenu({ activeFile, levelLabel }: CopilotMenuProps
       <div className="group flex justify-end relative">
         {!showCopilotMenu && (
           <div className="bg-[#1e1e1e] border border-[#3e3e42] shadow-xl rounded-lg p-2.5 flex invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all absolute bottom-3 right-14 w-48 text-[11px] text-gray-300 pointer-events-none whitespace-normal text-center">
-            Interagir avec le fichier
+            {lineLabel ? `Agir sur ${lineLabel}` : 'Interagir avec le code'}
           </div>
         )}
         <button
-          title="Copilot Actions"
+          type="button"
+          title="AIssistant Actions"
           onClick={() => setShowCopilotMenu(!showCopilotMenu)}
-          className={`w-11 h-11 rounded-full shadow-lg flex items-center justify-center text-white cursor-pointer transition-transform hover:scale-105 active:scale-95 ml-auto relative border ${
-            showCopilotMenu
-              ? 'bg-indigo-700 border-indigo-400'
-              : 'bg-indigo-600 hover:bg-indigo-500 border-indigo-400/50'
-          }`}
+          className={`aissistant-action-btn ${showCopilotMenu ? 'aissistant-action-btn--active' : ''}`}
         >
           <span className="material-symbols-outlined text-[20px]">
             {showCopilotMenu ? 'close' : 'auto_awesome'}

@@ -9,7 +9,23 @@ export interface MasteryConcept {
   id: string;
   name: string;
   mastered: boolean;
-  category: 'Loops' | 'Functions' | 'Pandas' | 'Variables' | 'Lists' | 'Exceptions';
+  category:
+    | 'Syntax'
+    | 'Loops'
+    | 'Functions'
+    | 'Pandas'
+    | 'Variables'
+    | 'Lists'
+    | 'Exceptions'
+    | 'Objects'
+    | 'Modules'
+    | 'Typing'
+    | 'Tests'
+    | 'Quality'
+    | 'Web'
+    | 'Async'
+    | 'Databases'
+    | 'Deployment';
 }
 
 export interface Lesson {
@@ -63,4 +79,3 @@ export interface FlowTraceResult {
   steps: FlowStep[];
   global_flow?: string;
 }
-

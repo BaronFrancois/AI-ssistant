@@ -45,6 +45,7 @@ interface EditorProps {
   onLineMentorApplySandbox?: (snippet: string) => void;
   onLineMentorTaskVerified?: (result: import('../lib/curriculum/taskVerification').TaskVerificationResult) => void;
   onLlmLogged?: () => void;
+  onSelectionQuestion?: () => void;
 }
 
 export default function Editor({
@@ -70,6 +71,7 @@ export default function Editor({
   onLineMentorHighlightRun,
   onLineMentorApplySandbox,
   onLineMentorTaskVerified,
+  onSelectionQuestion,
 }: EditorProps) {
   const code = files[activeFile] || '';
   const lines = code.split('\n');
@@ -91,6 +93,12 @@ export default function Editor({
     token: string;
     text: string;
     lineIndex: number;
+  } | null>(null);
+  const [hoveredLineIndex, setHoveredLineIndex] = useState<number | null>(null);
+  const [activeSelection, setActiveSelection] = useState<{
+    text: string;
+    startLine: number;
+    endLine: number;
   } | null>(null);
 
   const wrapFlowToken = (
@@ -162,6 +170,7 @@ export default function Editor({
   const clearHoverHint = useCallback(() => {
     if (hoverLlmTimer.current) clearTimeout(hoverLlmTimer.current);
     setHoverHint(null);
+    setHoveredLineIndex(null);
     lastHoverKey.current = '';
   }, []);
 
@@ -258,6 +267,7 @@ export default function Editor({
         clearHoverHint();
         return;
       }
+      setHoveredLineIndex(lineIndex);
 
       const line = lines[lineIndex];
       const token = extractTokenAt(line, charIndex);
@@ -354,7 +364,13 @@ export default function Editor({
     if (start !== end && end - start >= 1) {
       const rawSelection = code.substring(start, end);
       const startLine = lineFromOffset(code, start);
+      const endLine = lineFromOffset(code, end);
       const wordKey = `${start}:${end}:${code.length}`;
+      setActiveSelection({
+        text: rawSelection,
+        startLine,
+        endLine,
+      });
 
       if (wordKey === lastSelectionWordKey.current) {
         return;
@@ -377,6 +393,7 @@ export default function Editor({
         });
       }
     } else {
+      setActiveSelection(null);
       lastSelectionWordKey.current = '';
       setWordBreakdown(null);
     }
@@ -536,6 +553,44 @@ export default function Editor({
   const missionHelpLine = missionHelp?.isOpen ? missionHelp.anchorLine : undefined;
   const lineMentorHighlight = lineMentorLine != null ? lineMentorLine : undefined;
   const missionEditTarget = missionHelp?.editTarget ?? null;
+  const cursorLineIndex = code.substring(0, cursorPos).split('\n').length - 1;
+  const actionLineIndex =
+    hoveredLineIndex != null && isHintableLine(lines[hoveredLineIndex] ?? '')
+      ? hoveredLineIndex
+      : isHintableLine(lines[cursorLineIndex] ?? '')
+        ? cursorLineIndex
+        : null;
+  const actionLineLabel = actionLineIndex != null ? `ligne ${actionLineIndex + 1}` : undefined;
+  const actionSelectionLabel = activeSelection
+    ? activeSelection.startLine === activeSelection.endLine
+      ? `selection ligne ${activeSelection.startLine + 1}`
+      : `selection lignes ${activeSelection.startLine + 1}-${activeSelection.endLine + 1}`
+    : null;
+
+  const openActionLineMentor = () => {
+    if (actionLineIndex == null) return;
+    setFlowTrace(null);
+    setWordBreakdown(null);
+    onLineMentorOpen?.(actionLineIndex);
+  };
+
+  const openActionFlow = () => {
+    if (actionLineIndex == null) return;
+    onLineMentorClose?.();
+    openFlowTrace(actionLineIndex, { title: `Flux ligne ${actionLineIndex + 1}` });
+  };
+
+  const openSelectionQuestion = () => {
+    if (!activeSelection) return;
+    onSelectionQuestion?.();
+    onLineMentorClose?.();
+    openFlowTrace(activeSelection.startLine, {
+      selection: activeSelection.text,
+      startLine: activeSelection.startLine,
+      endLine: activeSelection.endLine,
+      title: 'Question sur la selection',
+    });
+  };
 
   const getEditSpotRange = () => {
     if (!missionEditTarget) return null;
@@ -671,7 +726,7 @@ export default function Editor({
                   Ctrl+clic = mentor
                 </span>
               )}
-              <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Double-cliquez une ligne pour le flux pas-à-pas (Gemini)">
+              <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Double-cliquez une ligne pour le flux pas-a-pas par IA">
                 <span className="material-symbols-outlined text-[13px] text-[#0058bd]">ads_click</span>
                 Double-clic = flux
               </span>
@@ -873,7 +928,17 @@ export default function Editor({
         </div>
 
         {/* Floating Copilot Interaction Menu */}
-        <CopilotMenu activeFile={activeFile} levelLabel={getLevelLabel(didacticLevel)} />
+        <CopilotMenu
+          activeFile={activeFile}
+          levelLabel={getLevelLabel(didacticLevel)}
+          lineLabel={actionLineLabel}
+          selectionLabel={actionSelectionLabel}
+          canUseLine={actionLineIndex != null}
+          canUseSelection={Boolean(activeSelection)}
+          onExplainLine={openActionLineMentor}
+          onTraceFlow={openActionFlow}
+          onAskSelection={openSelectionQuestion}
+        />
 
       </div>
     </div>

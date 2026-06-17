@@ -47,7 +47,7 @@ export default function ProgressTree({
   const activeCount = modules.filter((m) => m.mastered).length;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-900 text-white p-8 flex flex-col gap-6 font-sans">
+    <div className="h-full overflow-y-auto bg-slate-900 text-white p-8 flex flex-col gap-6 font-sans">
       <div className="flex justify-between items-center border-b border-slate-800 pb-5">
         <div className="flex items-center gap-3">
           <button
@@ -125,7 +125,7 @@ export default function ProgressTree({
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-[10px] text-slate-500 font-bold">
-                  {m.prereqOk ? 'À FAIRE' : 'SUGGÉRÉ APRÈS PRÉREquis'}
+                  {m.prereqOk ? 'À FAIRE' : 'SUGGERE APRES PREREQUIS'}
                 </span>
               )}
             </div>
@@ -194,7 +194,7 @@ export default function ProgressTree({
             </div>
 
             <div className="mt-4 pt-3 border-t border-slate-800/50 flex justify-between items-center text-xs">
-              <span className="text-slate-500">{activeCount} modules avancés</span>
+              <span className="text-slate-500">{activeCount} modules valides</span>
               <button
                 onClick={() => onToggleConcept(m.conceptIds[0] ?? m.id)}
                 className="text-[10px] font-bold px-2 py-1 rounded text-indigo-400 hover:bg-indigo-950/25"
