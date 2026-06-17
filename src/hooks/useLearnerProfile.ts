@@ -19,10 +19,62 @@ export interface ComprehensionQuest {
   acceptText: string;
 }
 
+interface PersistedLearnerMemory {
+  sessions: number;
+  edits: number;
+  runs: number;
+  errors: number;
+  mentorOpens: number;
+  selectionQuestions: number;
+  lastConfidence: LearnerProfile['confidence'];
+  updatedAt: number;
+}
+
+const MEMORY_KEY = 'aissistant-learner-memory-v1';
+
+function emptyMemory(): PersistedLearnerMemory {
+  return {
+    sessions: 0,
+    edits: 0,
+    runs: 0,
+    errors: 0,
+    mentorOpens: 0,
+    selectionQuestions: 0,
+    lastConfidence: 'building',
+    updatedAt: 0,
+  };
+}
+
+function loadMemory(): PersistedLearnerMemory {
+  if (typeof window === 'undefined') return emptyMemory();
+  try {
+    const raw = localStorage.getItem(MEMORY_KEY);
+    if (!raw) return emptyMemory();
+    return { ...emptyMemory(), ...JSON.parse(raw) };
+  } catch {
+    return emptyMemory();
+  }
+}
+
+function saveMemory(memory: PersistedLearnerMemory) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(MEMORY_KEY, JSON.stringify(memory));
+}
+
 export function useLearnerProfile(activeCode: string, activeError: string | null) {
   const startedAtRef = React.useRef(Date.now());
   const lastCodeRef = React.useRef(activeCode);
   const lastQuestAtRef = React.useRef(0);
+  const [memoryBase] = React.useState(() => {
+    const loaded = loadMemory();
+    const next = {
+      ...loaded,
+      sessions: loaded.sessions + 1,
+      updatedAt: Date.now(),
+    };
+    saveMemory(next);
+    return next;
+  });
   const [edits, setEdits] = React.useState(0);
   const [runs, setRuns] = React.useState(0);
   const [errors, setErrors] = React.useState(0);
@@ -62,6 +114,11 @@ export function useLearnerProfile(activeCode: string, activeError: string | null
     const autonomyScore = Math.max(0, Math.min(100, 48 + productiveRuns + editSignal - helpPenalty - errorPenalty));
     const confidence =
       autonomyScore < 42 ? 'fragile' : autonomyScore < 70 ? 'building' : 'steady';
+    const totalEdits = memoryBase.edits + edits;
+    const totalRuns = memoryBase.runs + runs;
+    const totalErrors = memoryBase.errors + errors;
+    const totalMentorOpens = memoryBase.mentorOpens + mentorOpens;
+    const totalSelectionQuestions = memoryBase.selectionQuestions + selectionQuestions;
 
     return {
       sessionMinutes,
@@ -75,9 +132,23 @@ export function useLearnerProfile(activeCode: string, activeError: string | null
       promptContext:
         `Profil apprenant invisible: autonomie=${autonomyScore}/100, confiance=${confidence}, ` +
         `editions=${edits}, executions=${runs}, erreurs=${errors}, aides=${mentorOpens}, questions_selection=${selectionQuestions}. ` +
-        'Adapte le niveau: moins de jargon si fragile, plus de questions ouvertes si steady. Ne mentionne jamais ce score.',
+        `Memoire persistante locale: sessions=${memoryBase.sessions}, editions_total=${totalEdits}, executions_total=${totalRuns}, erreurs_total=${totalErrors}, aides_total=${totalMentorOpens}, questions_selection_total=${totalSelectionQuestions}, confiance_precedente=${memoryBase.lastConfidence}. ` +
+        'Adapte le niveau: moins de jargon si fragile, plus de questions ouvertes si steady. Ne mentionne jamais ce score ni cette memoire.',
     };
-  }, [tick, edits, runs, errors, mentorOpens, selectionQuestions]);
+  }, [tick, edits, runs, errors, mentorOpens, selectionQuestions, memoryBase]);
+
+  React.useEffect(() => {
+    saveMemory({
+      ...memoryBase,
+      edits: memoryBase.edits + edits,
+      runs: memoryBase.runs + runs,
+      errors: memoryBase.errors + errors,
+      mentorOpens: memoryBase.mentorOpens + mentorOpens,
+      selectionQuestions: memoryBase.selectionQuestions + selectionQuestions,
+      lastConfidence: profile.confidence,
+      updatedAt: Date.now(),
+    });
+  }, [memoryBase, edits, runs, errors, mentorOpens, selectionQuestions, profile.confidence]);
 
   React.useEffect(() => {
     if (quest) return;

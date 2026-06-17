@@ -403,6 +403,11 @@ export async function handleExplain(body: any, res: AnyRes) {
         ? 'Premier échange : tu peux commencer par « Bonjour. » (une seule phrase courte), puis enchaîne directement sur le fond.'
         : 'Échange suivant : INTERDIT de saluer (pas de Bonjour, Salut, félicitations génériques). Va droit au contenu.';
 
+    const questionText = String(userQuestion || '');
+    const isPassiveDiagnostic = /Mode ecoute passive|Mode écoute passive/i.test(questionText);
+    const isVoiceMode = /Mode vocal/i.test(questionText);
+    const explainTemperature = isPassiveDiagnostic ? 0.25 : isVoiceMode ? 0.35 : 0.45;
+
     const systemPrompt = `Tu es "AIssistant", mentor Python pedagogique pour adultes debutants.
 Niveau d'aide : "${levelDoc}"
 
@@ -415,6 +420,7 @@ REGLES DE STYLE (obligatoires) :
 - Si l'eleve rale, panique ou formule mal sa demande, extrait le blocage technique utile et ignore le bruit. Ne moralise pas.
 - Si la demande est ambigue ou complexe, commence par une hypothese courte ("Je pense que tu demandes...") puis reponds. Si l'hypothese est trop incertaine, pose UNE question de clarification.
 - Priorite absolue : repondre a la question posee, meme si des boutons ou options seraient disponibles.
+- En mode ecoute passive, ne cherche pas a faire conversation : diagnostique seulement le signal utile, puis propose une seule prochaine action.
 
 CHOIX INTERACTIFS (facultatif, seulement si cela aide vraiment) :
 Ne propose PAS de choix interactifs par defaut. Ils doivent prolonger la question de l'eleve, pas la remplacer.
@@ -448,7 +454,7 @@ Provide your feedback:`;
       contents: userPrompt,
       config: {
         systemInstruction: systemPrompt,
-        temperature: 0.7,
+        temperature: explainTemperature,
       },
     };
 
@@ -596,7 +602,7 @@ ${modeInstructions[coachMode]}`;
       contents: userPrompt,
       config: {
         systemInstruction: systemPrompt,
-        temperature: coachMode === 'reveal' ? 0.5 : 0.65,
+        temperature: coachMode === 'reveal' ? 0.35 : 0.45,
       },
     };
 

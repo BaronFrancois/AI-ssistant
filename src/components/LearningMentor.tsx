@@ -13,6 +13,11 @@ import MentorMessageExtras from './MentorMessageExtras';
 import MentorCodeSandbox from './MentorCodeSandbox';
 import { ComprehensionQuest } from '../hooks/useLearnerProfile';
 import { getMentorPresenceLine } from '../lib/mentorPresence';
+import {
+  PassiveVoiceSignal,
+  buildPassiveSignalPrompt,
+  detectPassiveVoiceSignal,
+} from '../lib/voiceSignals';
 
 interface ChatMessage {
   id: string;
@@ -149,6 +154,8 @@ export default function LearningMentor({
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceDraft, setVoiceDraft] = useState('');
   const [voiceNotice, setVoiceNotice] = useState('');
+  const [passiveListening, setPassiveListening] = useState(false);
+  const [passiveSignal, setPassiveSignal] = useState<PassiveVoiceSignal | null>(null);
   const [speechSupported] = useState(() => typeof window !== 'undefined' && 'speechSynthesis' in window);
   const [spokenReplies, setSpokenReplies] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -162,6 +169,7 @@ export default function LearningMentor({
   const endRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceTranscriptRef = useRef('');
+  const passiveListeningRef = useRef(false);
   const voiceConversationRef = useRef(voiceConversation);
   const voiceCancelledRef = useRef(false);
   const voiceErrorRef = useRef(false);
@@ -180,6 +188,10 @@ export default function LearningMentor({
   useEffect(() => {
     voiceConversationRef.current = voiceConversation;
   }, [voiceConversation]);
+
+  useEffect(() => {
+    passiveListeningRef.current = passiveListening;
+  }, [passiveListening]);
 
   const stopSpeaking = useCallback(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -489,6 +501,95 @@ export default function LearningMentor({
     setVoiceDraft('');
   };
 
+  const stopPassiveListening = () => {
+    voiceCancelledRef.current = true;
+    passiveListeningRef.current = false;
+    recognitionRef.current?.abort();
+    recognitionRef.current = null;
+    setPassiveListening(false);
+    setVoiceDraft('');
+  };
+
+  const startPassiveListening = () => {
+    if (loadingRef.current || recognitionRef.current) return;
+    const Recognition = getSpeechRecognitionCtor();
+    if (!Recognition) {
+      setVoiceNotice("L'ecoute passive n'est pas disponible dans ce navigateur.");
+      return;
+    }
+
+    stopSpeaking();
+    setVoiceDraft('');
+    setVoiceNotice('Ecoute passive active.');
+    setPassiveSignal(null);
+    voiceCancelledRef.current = false;
+    voiceErrorRef.current = false;
+    voiceTranscriptRef.current = '';
+
+    const recognition = new Recognition();
+    recognitionRef.current = recognition;
+    recognition.lang = 'fr-FR';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      let interimTranscript = '';
+      let finalTranscript = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const transcript = event.results[i][0]?.transcript ?? '';
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript;
+        } else {
+          interimTranscript += transcript;
+        }
+      }
+
+      const interim = interimTranscript.trim();
+      if (interim) setVoiceDraft(interim);
+
+      const finalText = finalTranscript.trim();
+      if (!finalText) return;
+      const signal = detectPassiveVoiceSignal(finalText);
+      if (!signal) return;
+
+      setPassiveSignal(signal);
+      setVoiceDraft('');
+      setVoiceNotice(`Signal detecte : ${signal.label}`);
+      stopPassiveListening();
+    };
+
+    recognition.onerror = (event) => {
+      voiceErrorRef.current = true;
+      setPassiveListening(false);
+      setVoiceNotice(
+        event.error === 'not-allowed'
+          ? 'Micro bloque par le navigateur.'
+          : "L'ecoute passive s'est arretee."
+      );
+    };
+
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      if (voiceCancelledRef.current || voiceErrorRef.current) {
+        voiceCancelledRef.current = false;
+        voiceErrorRef.current = false;
+        return;
+      }
+      setPassiveListening(false);
+      setVoiceDraft('');
+    };
+
+    try {
+      recognition.start();
+      passiveListeningRef.current = true;
+      setPassiveListening(true);
+    } catch {
+      recognitionRef.current = null;
+      setPassiveListening(false);
+      setVoiceNotice('Le micro est deja utilise ou indisponible.');
+    }
+  };
+
   startVoiceInputRef.current = startVoiceInput;
 
   const toggleVoiceConversation = () => {
@@ -501,6 +602,7 @@ export default function LearningMentor({
       return;
     }
 
+    if (passiveListeningRef.current) stopPassiveListening();
     localStorage.setItem('aissistant-voice-conversation', '1');
     setVoiceConversation(true);
     if (speechSupported) {
@@ -509,6 +611,28 @@ export default function LearningMentor({
     }
     setVoiceNotice('Mode conversation actif.');
     startVoiceInputRef.current();
+  };
+
+  const togglePassiveListening = () => {
+    if (passiveListening) {
+      stopPassiveListening();
+      setVoiceNotice('Ecoute passive arretee.');
+      return;
+    }
+    if (voiceConversation) {
+      localStorage.setItem('aissistant-voice-conversation', '0');
+      setVoiceConversation(false);
+    }
+    startPassiveListening();
+  };
+
+  const analyzePassiveSignal = () => {
+    if (!passiveSignal || loading) return;
+    const signal = passiveSignal;
+    setPassiveSignal(null);
+    sendMessage(signal.summary, {
+      systemContext: buildPassiveSignalPrompt(signal),
+    });
   };
 
   const askAboutError = () => {
@@ -525,9 +649,21 @@ export default function LearningMentor({
   }, [errorHelpTrigger]);
 
   const showVoiceStatus =
-    voiceConversation || speaking || voiceListening || voiceDraft || voiceNotice || !voiceSupported || !speechSupported;
+    passiveListening ||
+    passiveSignal ||
+    voiceConversation ||
+    speaking ||
+    voiceListening ||
+    voiceDraft ||
+    voiceNotice ||
+    !voiceSupported ||
+    !speechSupported;
   const voiceStatusText = voiceListening
     ? voiceDraft || "J'ecoute votre question..."
+    : passiveListening
+      ? voiceDraft || 'Ecoute passive active...'
+      : passiveSignal
+        ? `Signal detecte : ${passiveSignal.label}`
     : voiceNotice ||
       (speaking
         ? 'Lecture de la reponse...'
@@ -542,6 +678,8 @@ export default function LearningMentor({
                 : '');
   const voiceStatusIcon = voiceListening
     ? 'graphic_eq'
+    : passiveListening || passiveSignal
+      ? 'hearing'
     : speaking
       ? 'volume_up'
       : voiceConversation
@@ -712,10 +850,47 @@ export default function LearningMentor({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="voice-mentor-form p-2 pt-0 flex gap-1 flex-shrink-0 min-w-0">
+      {passiveSignal && (
+        <div className="passive-signal-card mx-2 mb-2">
+          <div className="min-w-0 flex-1">
+            <p className="passive-signal-card__label">{passiveSignal.label}</p>
+            <p className="passive-signal-card__text">{passiveSignal.transcript}</p>
+          </div>
+          <div className="passive-signal-card__actions">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={analyzePassiveSignal}
+              className="ui-skeuo-btn ui-skeuo-btn--sm"
+            >
+              Analyser
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => setPassiveSignal(null)}
+              className="ui-skeuo-btn ui-skeuo-btn--sm ui-skeuo-btn--ghost"
+            >
+              Ignorer
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="voice-mentor-tools mx-2 mb-1">
         <button
           type="button"
-          disabled={!voiceSupported || !speechSupported}
+          disabled={!voiceSupported || (loading && !passiveListening)}
+          onClick={togglePassiveListening}
+          title={passiveListening ? 'Arreter l ecoute passive' : 'Ecoute passive'}
+          aria-label={passiveListening ? 'Arreter l ecoute passive' : 'Ecoute passive'}
+          className={`voice-mentor-btn ${passiveListening ? 'voice-mentor-btn--passive' : ''}`}
+        >
+          <span className="material-symbols-outlined text-[16px]">hearing</span>
+        </button>
+        <button
+          type="button"
+          disabled={!voiceSupported || !speechSupported || passiveListening}
           onClick={toggleVoiceConversation}
           title={voiceConversation ? 'Quitter le mode conversation' : 'Mode conversation vocale'}
           aria-label={voiceConversation ? 'Quitter le mode conversation' : 'Mode conversation vocale'}
@@ -725,7 +900,7 @@ export default function LearningMentor({
         </button>
         <button
           type="button"
-          disabled={loading || !voiceSupported}
+          disabled={loading || !voiceSupported || passiveListening}
           onClick={voiceListening ? stopVoiceInput : startVoiceInput}
           title={voiceSupported ? (voiceListening ? 'Arreter la dictee' : 'Dicter une question') : 'Dictee non disponible'}
           aria-label={voiceSupported ? (voiceListening ? 'Arreter la dictee' : 'Dicter une question') : 'Dictee non disponible'}
@@ -735,13 +910,6 @@ export default function LearningMentor({
             {voiceListening ? 'stop_circle' : 'mic'}
           </span>
         </button>
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          disabled={loading}
-          placeholder="Votre question…"
-          className="min-w-0 flex-1 text-[11px] bg-[#1e2025] border border-[#333] rounded-lg px-2 py-1.5 text-gray-200 focus:outline-none focus:border-[#4a8fd4] placeholder-gray-600"
-        />
         <button
           type="button"
           disabled={!speechSupported}
@@ -754,6 +922,16 @@ export default function LearningMentor({
             {speaking ? 'stop_circle' : spokenReplies ? 'volume_up' : 'volume_off'}
           </span>
         </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="voice-mentor-form p-2 pt-0 flex gap-1 flex-shrink-0 min-w-0">
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          disabled={loading}
+          placeholder="Votre question…"
+          className="min-w-0 flex-1 text-[11px] bg-[#1e2025] border border-[#333] rounded-lg px-2 py-1.5 text-gray-200 focus:outline-none focus:border-[#4a8fd4] placeholder-gray-600"
+        />
         <button
           type={loading ? 'button' : 'submit'}
           onClick={loading ? abortCurrentAnswer : undefined}
