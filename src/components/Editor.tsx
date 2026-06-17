@@ -100,6 +100,11 @@ export default function Editor({
     startLine: number;
     endLine: number;
   } | null>(null);
+  const [lineMentorSelectionContext, setLineMentorSelectionContext] = useState<{
+    text: string;
+    startLine: number;
+    endLine: number;
+  } | null>(null);
 
   const wrapFlowToken = (
     rawL: string,
@@ -504,6 +509,10 @@ export default function Editor({
   }, [lineMentorLine]);
 
   useEffect(() => {
+    if (lineMentorLine == null) setLineMentorSelectionContext(null);
+  }, [lineMentorLine]);
+
+  useEffect(() => {
     if (!missionHelp?.isOpen) return;
     onLineMentorClose?.();
     setFlowTrace(null);
@@ -571,6 +580,7 @@ export default function Editor({
     if (actionLineIndex == null) return;
     setFlowTrace(null);
     setWordBreakdown(null);
+    setLineMentorSelectionContext(null);
     onLineMentorOpen?.(actionLineIndex);
   };
 
@@ -583,13 +593,10 @@ export default function Editor({
   const openSelectionQuestion = () => {
     if (!activeSelection) return;
     onSelectionQuestion?.();
-    onLineMentorClose?.();
-    openFlowTrace(activeSelection.startLine, {
-      selection: activeSelection.text,
-      startLine: activeSelection.startLine,
-      endLine: activeSelection.endLine,
-      title: 'Question sur la selection',
-    });
+    setFlowTrace(null);
+    setWordBreakdown(null);
+    setLineMentorSelectionContext(activeSelection);
+    onLineMentorOpen?.(activeSelection.startLine);
   };
 
   const getEditSpotRange = () => {
@@ -766,6 +773,8 @@ export default function Editor({
               value={code}
               onChange={handleTextChange}
               onSelect={handleSelect}
+              onKeyUp={handleSelect}
+              onMouseUp={handleSelect}
               onClick={handleTextareaClick}
               onDoubleClick={handleLineDoubleClick}
               onScroll={handleScroll}
@@ -870,14 +879,18 @@ export default function Editor({
 
             {lineMentorLine != null && !missionHelp?.isOpen && (
               <LineMentorPanel
-                key={lineMentorLine}
+                key={`${lineMentorLine}:${lineMentorSelectionContext ? 'selection' : 'line'}`}
                 lineIndex={lineMentorLine}
                 scrollTop={scrollTop}
                 activeCode={code}
                 activeFile={activeFile}
+                selectionContext={lineMentorSelectionContext}
                 lastStdout={lastStdout}
                 didacticLevel={didacticLevel}
-                onClose={() => onLineMentorClose?.()}
+                onClose={() => {
+                  setLineMentorSelectionContext(null);
+                  onLineMentorClose?.();
+                }}
                 onExchange={(user, assistant) =>
                   onLineMentorExchange?.(lineMentorLine, user, assistant)
                 }

@@ -12,6 +12,7 @@ import {
 import MentorMessageExtras from './MentorMessageExtras';
 import MentorCodeSandbox from './MentorCodeSandbox';
 import { ComprehensionQuest } from '../hooks/useLearnerProfile';
+import { getMentorPresenceLine } from '../lib/mentorPresence';
 
 interface ChatMessage {
   id: string;
@@ -97,6 +98,11 @@ export default function LearningMentor({
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [presenceLine, setPresenceLine] = useState('');
+  const [showPresenceLines, setShowPresenceLines] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return localStorage.getItem('aissistant-presence-lines') !== '0';
+  });
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -148,6 +154,15 @@ export default function LearningMentor({
 
     const conversationTurn = messages.filter((m) => m.sender === 'user').length + 1;
     const allowShortGreeting = conversationTurn <= 1;
+    setPresenceLine(
+      getMentorPresenceLine({
+        code: activeCode,
+        error: activeError,
+        question: text,
+        concept: activeFile,
+        mode: activeError ? 'error' : 'global',
+      })
+    );
 
     try {
       const question = buildContext(
@@ -164,6 +179,7 @@ export default function LearningMentor({
           conversationTurn,
         },
         (delta) => {
+          if (delta) setPresenceLine('');
           setMessages((m) =>
             m.map((msg) =>
               msg.id === assistantId ? { ...msg, text: stripStreamingMentorText(delta) } : msg
@@ -196,6 +212,7 @@ export default function LearningMentor({
       );
     } finally {
       setLoading(false);
+      setPresenceLine('');
     }
   };
 
@@ -288,9 +305,21 @@ export default function LearningMentor({
           );
         })}
         {loading && !messages.some((m) => m.sender === 'assistant' && m.text) && (
-          <div className="text-[10px] text-gray-500 flex items-center gap-1 px-2">
-            <span className="material-symbols-outlined text-sm animate-spin">autorenew</span>
-            Réflexion…
+          <div className="text-[10px] text-gray-500 flex items-start gap-1 px-2">
+            <span className="material-symbols-outlined text-sm animate-spin mt-[1px]">autorenew</span>
+            <span>{showPresenceLines && presenceLine ? presenceLine : 'Reflexion...'}</span>
+            {showPresenceLines && (
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('aissistant-presence-lines', '0');
+                  setShowPresenceLines(false);
+                }}
+                className="ml-1 text-[9px] text-gray-600 hover:text-gray-300 bg-transparent border-none p-0 cursor-pointer underline"
+              >
+                masquer
+              </button>
+            )}
           </div>
         )}
         <div ref={endRef} />

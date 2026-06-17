@@ -38,7 +38,7 @@ export default function CopilotMenu({
           <div className="flex justify-between items-center border-b border-[#3e3e42] pb-2 mb-1">
             <span className="font-semibold text-gray-200 text-xs flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[14px] text-cyan-300">auto_awesome</span>
-              AIssistant Actions
+              Demander a AIssistant
             </span>
             <button
               type="button"
@@ -62,8 +62,8 @@ export default function CopilotMenu({
             >
               <span className="material-symbols-outlined text-[16px] text-emerald-400 mt-0.5">forum</span>
               <div>
-                <div className="text-xs font-semibold">Question sur cette ligne</div>
-                <div className="text-[10px] text-gray-500">Ouvre une bulle mentor ancree au code</div>
+                <div className="text-xs font-semibold">Demander sur cette ligne</div>
+                <div className="text-[10px] text-gray-500">Ouvre une question libre ancree au code</div>
               </div>
             </button>
 
@@ -75,8 +75,8 @@ export default function CopilotMenu({
             >
               <span className="material-symbols-outlined text-[16px] text-cyan-300 mt-0.5">account_tree</span>
               <div>
-                <div className="text-xs font-semibold">Voir le flux</div>
-                <div className="text-[10px] text-gray-500">Analyse IA, avec secours local si besoin</div>
+                <div className="text-xs font-semibold">Suivre le trajet</div>
+                <div className="text-[10px] text-gray-500">Montre l'ordre d'execution si c'est utile</div>
               </div>
             </button>
 
@@ -88,8 +88,8 @@ export default function CopilotMenu({
             >
               <span className="material-symbols-outlined text-[16px] text-violet-300 mt-0.5">stylus_note</span>
               <div>
-                <div className="text-xs font-semibold">Question sur la selection</div>
-                <div className="text-[10px] text-gray-500">Decoupe le passage choisi mot a mot</div>
+                <div className="text-xs font-semibold">Demander sur la selection</div>
+                <div className="text-[10px] text-gray-500">Attache le passage a une question libre</div>
               </div>
             </button>
           </div>
@@ -104,7 +104,7 @@ export default function CopilotMenu({
         )}
         <button
           type="button"
-          title="AIssistant Actions"
+          title="Demander a AIssistant"
           onClick={() => setShowCopilotMenu(!showCopilotMenu)}
           className={`aissistant-action-btn ${showCopilotMenu ? 'aissistant-action-btn--active' : ''}`}
         >

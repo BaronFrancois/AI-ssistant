@@ -12,6 +12,7 @@ import {
 } from '../lib/mentorActions';
 import MentorMessageExtras from './MentorMessageExtras';
 import MentorCodeSandbox from './MentorCodeSandbox';
+import { getMentorPresenceLine } from '../lib/mentorPresence';
 
 interface ChatMessage {
   id: string;
@@ -37,6 +38,11 @@ interface LineMentorPanelProps {
   scrollTop: number;
   activeCode: string;
   activeFile: string;
+  selectionContext?: {
+    text: string;
+    startLine: number;
+    endLine: number;
+  } | null;
   lastStdout: string;
   didacticLevel: DidacticLevel;
   onClose: () => void;
@@ -54,7 +60,12 @@ interface PanelPosition {
   left: number;
 }
 
-function buildLineContext(code: string, lineIndex: number, activeFile: string): string {
+function buildLineContext(
+  code: string,
+  lineIndex: number,
+  activeFile: string,
+  selectionContext?: LineMentorPanelProps['selectionContext']
+): string {
   const lines = code.split('\n');
   const current = lines[lineIndex] ?? '';
   const isEmpty = !current.trim();
@@ -63,17 +74,27 @@ function buildLineContext(code: string, lineIndex: number, activeFile: string): 
   const focus = isEmpty
     ? `>>> LIGNE VIDE ${lineIndex + 1} <<<`
     : `>>> LIGNE ${lineIndex + 1} : ${current.trim()} <<<`;
+  const selectedBlock = selectionContext?.text?.trim()
+    ? `
+Passage selectionne par l'eleve (lignes ${selectionContext.startLine + 1}-${selectionContext.endLine + 1}) :
+\`\`\`python
+${selectionContext.text.trim()}
+\`\`\`
+Priorite : repondre a la question de l'eleve sur ce passage. Si sa demande est floue, demande une precision courte au lieu d'imposer une option.`
+    : '';
 
-  return `Mode mentor — ligne cliquée (ligne ${lineIndex + 1} de ${activeFile}).
+  return `Mode mentor - ligne cliquee (ligne ${lineIndex + 1} de ${activeFile}).${selectedBlock}
 Contexte AVANT :
-${before || '(début du fichier)'}
+${before || '(debut du fichier)'}
 ${focus}
-Contexte APRÈS :
+Contexte APRES :
 ${after || '(fin du fichier)'}
 
-Réponds de façon concise. Propose 2–3 pistes au format :
+Reponds de facon concise. Commence par la demande exacte de l'eleve.
+Ne propose des pistes cliquables que si elles prolongent vraiment sa demande, jamais comme menu obligatoire.
+Si tu proposes des pistes, limite a 2 et utilise le format :
 1. **Titre (L'option "Nom")** : description.
-Guide l'élève sans écrire le code à sa place (sauf un fragment d'une ligne si vraiment bloqué).`;
+Guide l'eleve sans ecrire le code a sa place (sauf un fragment d'une ligne si vraiment bloque).`;
 }
 
 export default function LineMentorPanel({
@@ -81,6 +102,7 @@ export default function LineMentorPanel({
   scrollTop,
   activeCode,
   activeFile,
+  selectionContext,
   lastStdout,
   didacticLevel,
   onClose,
@@ -95,6 +117,7 @@ export default function LineMentorPanel({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [presenceLine, setPresenceLine] = useState('');
   const [pos, setPos] = useState<PanelPosition | null>(null);
   const [dragging, setDragging] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -155,20 +178,32 @@ export default function LineMentorPanel({
     setMessages((m) => [...m, { id: msgId, sender: 'assistant', text: '' }]);
 
     const userQuestion = isOpening
-      ? buildLineContext(activeCode, lineIndex, activeFile)
-      : `${buildLineContext(activeCode, lineIndex, activeFile)}\n\nRéponse de l'élève : ${userText}`;
+      ? buildLineContext(activeCode, lineIndex, activeFile, selectionContext)
+      : `${buildLineContext(activeCode, lineIndex, activeFile, selectionContext)}\n\nRéponse de l'élève : ${userText}`;
+
+    setPresenceLine(
+      getMentorPresenceLine({
+        code: activeCode,
+        question: userText,
+        concept: `Ligne ${lineIndex + 1}`,
+        mode: 'line',
+      })
+    );
 
     const localFallback = buildLineMentorFallback(
       activeCode,
       lineIndex,
       isOpening ? undefined : userText
     );
-
-    /** Ouverture : fallback local immédiat (évite phrase générique LLM + doublon intro). */
     if (isOpening) {
+      if (selectionContext?.text?.trim()) {
+        applyReply(
+          "J'ai attache ce passage a la discussion. Posez votre question librement : je peux expliquer le flux, un mot-cle, une erreur possible ou le role de ce morceau dans le fichier."
+        );
+        setLoading(false);
+        return;
+      }
       applyReply(localFallback);
-      setLoading(false);
-      return;
     }
 
     try {
@@ -183,6 +218,7 @@ export default function LineMentorPanel({
           conversationTurn: turn,
         },
         (delta) => {
+          if (delta) setPresenceLine('');
           setMessages((m) =>
             m.map((msg) =>
               msg.id === msgId ? { ...msg, text: stripStreamingMentorText(delta) } : msg
@@ -193,12 +229,13 @@ export default function LineMentorPanel({
       const reply =
         full && !isStaleLineMentorFallback(full) ? full : localFallback;
       const body = applyReply(reply, userText);
-      onExchange?.(userText, body);
+      if (!isOpening) onExchange?.(userText, body);
     } catch {
       const body = applyReply(localFallback, userText);
-      onExchange?.(userText, body);
+      if (!isOpening) onExchange?.(userText, body);
     } finally {
       setLoading(false);
+      setPresenceLine('');
       onLlmLogged?.();
     }
   };
@@ -317,8 +354,14 @@ export default function LineMentorPanel({
           </span>
           <span className="material-symbols-outlined text-purple-600 text-[20px] flex-shrink-0">psychology</span>
           <div className="min-w-0">
-            <span className="text-sm font-bold text-purple-900 block">Mentor · ligne {lineIndex + 1}</span>
-            <span className="text-[10px] text-purple-600">Glissez l'en-tête pour déplacer</span>
+            <span className="text-sm font-bold text-purple-900 block">
+              {selectionContext?.text ? 'Mentor - selection' : `Mentor - ligne ${lineIndex + 1}`}
+            </span>
+            <span className="text-[10px] text-purple-600">
+              {selectionContext?.text
+                ? `Lignes ${selectionContext.startLine + 1}-${selectionContext.endLine + 1} attachees`
+                : "Glissez l'en-tete pour deplacer"}
+            </span>
           </div>
         </div>
         <button
@@ -380,7 +423,7 @@ export default function LineMentorPanel({
         {loading && !messages.some((m) => m.sender === 'assistant' && m.text) && (
           <div className="text-[11px] text-purple-600 flex items-center gap-1">
             <span className="material-symbols-outlined text-sm animate-spin">autorenew</span>
-            Réflexion…
+            {presenceLine || 'Je regarde cette ligne dans son contexte.'}
           </div>
         )}
         <div ref={endRef} />
@@ -401,7 +444,7 @@ export default function LineMentorPanel({
           onChange={(e) => setInput(e.target.value)}
           disabled={loading}
           autoFocus
-          placeholder="Votre idée pour cette ligne…"
+          placeholder={selectionContext?.text ? 'Votre question sur ce passage...' : 'Votre idee pour cette ligne...'}
           className="flex-1 text-xs bg-white border border-purple-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-purple-500"
         />
         <button
