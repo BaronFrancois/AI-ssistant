@@ -659,6 +659,10 @@ export async function handleAnalyze(body: any, res: AnyRes) {
   const { code, level, mode, lineIndex, selection, selectionStartLine, selectionEndLine } = body || {};
   const targetLevel = Number(level) || 3;
   const analyzeMode = mode === 'flow' ? 'flow' : 'scan';
+  const fallbackLineIndex =
+    selection != null && selectionStartLine != null
+      ? Number(selectionStartLine) || 0
+      : Number(lineIndex) || 0;
 
   try {
     const provider = getLiveProvider();
@@ -668,7 +672,7 @@ export async function handleAnalyze(body: any, res: AnyRes) {
       if (analyzeMode === 'scan') {
         res.json({ result: offlineScanFallback(code || '') });
       } else {
-        res.json({ result: offlineFlowFallback(code || '', Number(lineIndex) || 0) });
+        res.json({ result: offlineFlowFallback(code || '', fallbackLineIndex) });
       }
       return;
     }
@@ -676,6 +680,7 @@ export async function handleAnalyze(body: any, res: AnyRes) {
     const levelDoc = getInstructionForLevel(targetLevel);
 
     let userQuestion = '';
+    let selectionContextForPrompt = '';
     if (analyzeMode === 'scan') {
       userQuestion = `Analyse TOUT ce script Python pour un débutant absolu.
 Réponds UNIQUEMENT en JSON valide, SANS markdown, avec ce format exact:
@@ -688,9 +693,29 @@ Règles:
 - lineSummaries: une entrée pour CHAQUE ligne non vide et non commentaire (#)
 - summary en français simple, 1 phrase max par ligne`;
     } else {
+      const codeLines = String(code || '').split('\n');
+      const startLine = Number(selectionStartLine) || 0;
+      const endLine = Number(selectionEndLine) || startLine;
+      const selectedLineBlock = selection
+        ? codeLines
+            .slice(Math.max(0, startLine - 2), Math.min(codeLines.length, endLine + 3))
+            .map((line, idx) => `${Math.max(0, startLine - 2) + idx}: ${line}`)
+            .join('\n')
+        : '';
       const target = selection
-        ? `la sélection « ${selection} » (lignes ${Number(selectionStartLine) + 1}-${Number(selectionEndLine) + 1})`
+        ? `la sélection « ${selection} » (lignes ${startLine + 1}-${endLine + 1})`
         : `la ligne ${Number(lineIndex) + 1}`;
+      const localContextNote = selectedLineBlock
+        ? `\nContexte local autour de la cible :\n\`\`\`python\n${selectedLineBlock}\n\`\`\`\n`
+        : '';
+      selectionContextForPrompt = selection
+        ? `${localContextNote}
+Regles de selection:
+- La selection peut etre un seul mot : ne l'analyse jamais seule.
+- Deduire son role depuis le fichier complet, la ligne cible, la fonction, les appels et les imports.
+- Si le meme identifiant apparait plusieurs fois, utiliser les lignes de selection comme ancre.
+`
+        : '';
       userQuestion = `Trace le flux d'exécution pas-à-pas en français simple pour ${target} dans le fichier complet.
 Réponds UNIQUEMENT en JSON valide, SANS markdown:
 {
@@ -710,7 +735,7 @@ Règles:
 
     const responseText = await generateLiveText(provider, {
       model: getLiveModel(provider),
-      contents: `\`\`\`python\n${code || '# empty'}\n\`\`\`\n\n${userQuestion}`,
+      contents: `\`\`\`python\n${code || '# empty'}\n\`\`\`\n${selectionContextForPrompt}\n${userQuestion}`,
       config: {
         systemInstruction: systemPrompt,
         temperature: 0.4,
@@ -725,14 +750,14 @@ Règles:
     } else if (analyzeMode === 'scan') {
       res.json({ result: offlineScanFallback(code || '') });
     } else {
-      res.json({ result: offlineFlowFallback(code || '', Number(lineIndex) || 0) });
+      res.json({ result: offlineFlowFallback(code || '', fallbackLineIndex) });
     }
   } catch (err: any) {
     setSource(res, 'fallback');
     if (analyzeMode === 'scan') {
       res.json({ result: offlineScanFallback(code || ''), error: err.message || 'Analysis failed' });
     } else {
-      res.json({ result: offlineFlowFallback(code || '', Number(lineIndex) || 0), error: err.message || 'Analysis failed' });
+      res.json({ result: offlineFlowFallback(code || '', fallbackLineIndex), error: err.message || 'Analysis failed' });
     }
   }
 }

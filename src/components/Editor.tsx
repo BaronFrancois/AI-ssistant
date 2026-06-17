@@ -165,6 +165,7 @@ export default function Editor({
     steps: FlowStep[];
     currentStep: number;
     snippet: string;
+    globalFlow?: string;
   } | null>(null);
   const flowAbortRef = useRef<AbortController | null>(null);
   const lastSelectionWordKey = useRef<string>('');
@@ -385,9 +386,12 @@ export default function Editor({
       setFlowTrace(null);
       lastFlowOpenKey.current = '';
       flowAbortRef.current?.abort();
+      const controller = new AbortController();
+      flowAbortRef.current = controller;
 
       const steps = buildWordBreakdownSteps(rawSelection, didacticLevel, {
         surroundingLine: lines[startLine],
+        lineIndex: startLine,
       });
       if (steps.length > 0) {
         setWordBreakdown({
@@ -397,6 +401,30 @@ export default function Editor({
           snippet: selectionLabel(code, start, end),
         });
       }
+
+      traceFlow(
+        code,
+        didacticLevel,
+        {
+          selection: rawSelection,
+          selectionStartLine: startLine,
+          selectionEndLine: endLine,
+        },
+        controller.signal
+      )
+        .then((result) => {
+          if (controller.signal.aborted || !result?.steps?.length) return;
+          setWordBreakdown({
+            anchorLine: startLine,
+            steps: result.steps,
+            currentStep: 0,
+            snippet: selectionLabel(code, start, end),
+            globalFlow: result.global_flow,
+          });
+        })
+        .catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+        });
     } else {
       setActiveSelection(null);
       lastSelectionWordKey.current = '';
@@ -810,7 +838,7 @@ export default function Editor({
                   lastSelectionWordKey.current = '';
                   setWordBreakdown(null);
                 }}
-                globalFlow={wordBreakdown.snippet}
+                globalFlow={wordBreakdown.globalFlow ?? wordBreakdown.snippet}
                 title="Mot à mot"
               />
             )}

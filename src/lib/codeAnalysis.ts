@@ -76,7 +76,7 @@ export function localScanCode(code: string): CodeScanResult {
 export function buildWordBreakdownSteps(
   selection: string,
   level: DidacticLevel,
-  options?: { surroundingLine?: string }
+  options?: { surroundingLine?: string; lineIndex?: number }
 ): FlowStep[] {
   const trimmed = selection.trim();
   if (!trimmed) return [];
@@ -84,7 +84,7 @@ export function buildWordBreakdownSteps(
   const tokens = tokenizeForBreakdown(trimmed);
 
   if (tokens.length === 0) {
-    return [{ line: 0, title: 'Sélection', explanation: trimmed }];
+    return [{ line: options?.lineIndex ?? 0, title: 'Sélection', explanation: trimmed }];
   }
 
   return tokens.map((token, i) => {
@@ -98,7 +98,7 @@ export function buildWordBreakdownSteps(
     });
 
     return {
-      line: 0,
+      line: options?.lineIndex ?? 0,
       token,
       title: `${i + 1}/${tokens.length} · ${token}`,
       explanation: text,
