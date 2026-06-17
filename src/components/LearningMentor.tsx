@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useCallback, useState, useRef, useEffect } from 'react';
 import { DidacticLevel } from '../types';
 import { fetchGeminiStream, MentorSource } from '../lib/geminiStream';
 import {
@@ -23,6 +23,42 @@ interface ChatMessage {
   allowShortGreeting?: boolean;
   parsed?: boolean;
   source?: MentorSource;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+interface SpeechRecognitionLike {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }>> & { [index: number]: { isFinal: boolean; [index: number]: { transcript: string } } } }) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  }
+}
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === 'undefined') return null;
+  return window.SpeechRecognition ?? window.webkitSpeechRecognition ?? null;
+}
+
+function cleanTextForSpeech(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, ' petit exemple de code affiche dans le chat. ')
+    .replace(/\n---\nQUETES:[\s\S]*$/i, '')
+    .replace(/[*_`>#-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 900);
 }
 
 /** Petit badge indiquant si la réponse vient du LLM en direct ou d'un script local. */
@@ -103,11 +139,62 @@ export default function LearningMentor({
     if (typeof window === 'undefined') return true;
     return localStorage.getItem('aissistant-presence-lines') !== '0';
   });
+  const [voiceSupported] = useState(() => Boolean(getSpeechRecognitionCtor()));
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceDraft, setVoiceDraft] = useState('');
+  const [voiceNotice, setVoiceNotice] = useState('');
+  const [spokenReplies, setSpokenReplies] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('aissistant-spoken-replies') === '1';
+  });
+  const [speaking, setSpeaking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const voiceTranscriptRef = useRef('');
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  const stopSpeaking = useCallback(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    setSpeaking(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort();
+      stopSpeaking();
+    };
+  }, [stopSpeaking]);
+
+  const speakAssistantText = useCallback(
+    (text: string) => {
+      if (!spokenReplies || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+      const spokenText = cleanTextForSpeech(text);
+      if (!spokenText) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(spokenText);
+      utterance.lang = 'fr-FR';
+      utterance.rate = 1.02;
+      utterance.pitch = 1;
+      utterance.onend = () => setSpeaking(false);
+      utterance.onerror = () => setSpeaking(false);
+      setSpeaking(true);
+      window.speechSynthesis.speak(utterance);
+    },
+    [spokenReplies]
+  );
+
+  const toggleSpokenReplies = () => {
+    setSpokenReplies((current) => {
+      const next = !current;
+      localStorage.setItem('aissistant-spoken-replies', next ? '1' : '0');
+      if (!next) stopSpeaking();
+      return next;
+    });
+  };
 
   const finalizeAssistant = (msgId: string, raw: string, allowShortGreeting: boolean) => {
     const parsed = parseMentorMessage(raw, { allowShortGreeting });
@@ -125,6 +212,7 @@ export default function LearningMentor({
           : msg
       )
     );
+    return parsed.body;
   };
 
   const handleChoice = (choice: MentorChoice) => {
@@ -199,7 +287,8 @@ export default function LearningMentor({
           )
         );
       } else {
-        finalizeAssistant(assistantId, full, allowShortGreeting);
+        const spokenBody = finalizeAssistant(assistantId, full, allowShortGreeting);
+        speakAssistantText(spokenBody);
       }
       onLlmLogged?.();
     } catch {
@@ -219,6 +308,77 @@ export default function LearningMentor({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     sendMessage(input);
+  };
+
+  const sendVoiceQuestion = (text: string) => {
+    sendMessage(
+      text,
+      "Mode vocal : reponds plus court qu'a l'ecrit. Garde 3 a 5 phrases maximum, commence par le blocage concret, et propose une seule prochaine action si possible."
+    );
+  };
+
+  const startVoiceInput = () => {
+    if (loading || voiceListening) return;
+    const Recognition = getSpeechRecognitionCtor();
+    if (!Recognition) {
+      setVoiceNotice("La dictee vocale n'est pas disponible dans ce navigateur.");
+      return;
+    }
+
+    stopSpeaking();
+    setVoiceDraft('');
+    setVoiceNotice('');
+    voiceTranscriptRef.current = '';
+
+    const recognition = new Recognition();
+    recognitionRef.current = recognition;
+    recognition.lang = 'fr-FR';
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      let nextTranscript = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        nextTranscript += event.results[i][0]?.transcript ?? '';
+      }
+      const cleaned = nextTranscript.trim();
+      if (cleaned) {
+        voiceTranscriptRef.current = cleaned;
+        setVoiceDraft(cleaned);
+        setInput(cleaned);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      setVoiceListening(false);
+      setVoiceNotice(
+        event.error === 'not-allowed'
+          ? 'Micro bloque par le navigateur.'
+          : "Je n'ai pas pu capter la question."
+      );
+    };
+
+    recognition.onend = () => {
+      setVoiceListening(false);
+      recognitionRef.current = null;
+      const finalText = voiceTranscriptRef.current.trim();
+      if (!finalText) return;
+      setVoiceDraft('');
+      sendVoiceQuestion(finalText);
+    };
+
+    try {
+      recognition.start();
+      setVoiceListening(true);
+    } catch {
+      setVoiceListening(false);
+      setVoiceNotice('Le micro est deja utilise ou indisponible.');
+    }
+  };
+
+  const stopVoiceInput = () => {
+    recognitionRef.current?.stop();
+    setVoiceListening(false);
   };
 
   const askAboutError = () => {
@@ -385,7 +545,31 @@ export default function LearningMentor({
         )}
       </div>
 
+      {(voiceListening || voiceDraft || voiceNotice || !voiceSupported) && (
+        <div className="voice-mentor-status mx-2 mb-2">
+          <span className={`material-symbols-outlined text-[13px] ${voiceListening ? 'animate-pulse text-cyan-300' : 'text-gray-500'}`}>
+            {voiceSupported ? 'graphic_eq' : 'mic_off'}
+          </span>
+          <span className="min-w-0 truncate">
+            {voiceListening
+              ? voiceDraft || "J'ecoute votre question..."
+              : voiceNotice || "Dictee vocale non disponible dans ce navigateur."}
+          </span>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="p-2 pt-0 flex gap-1 flex-shrink-0">
+        <button
+          type="button"
+          disabled={loading || !voiceSupported}
+          onClick={voiceListening ? stopVoiceInput : startVoiceInput}
+          title={voiceSupported ? (voiceListening ? 'Arreter la dictee' : 'Dicter une question') : 'Dictee non disponible'}
+          className={`voice-mentor-btn ${voiceListening ? 'voice-mentor-btn--listening' : ''}`}
+        >
+          <span className="material-symbols-outlined text-[16px]">
+            {voiceListening ? 'stop_circle' : 'mic'}
+          </span>
+        </button>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -393,6 +577,16 @@ export default function LearningMentor({
           placeholder="Votre question…"
           className="flex-1 text-[11px] bg-[#1e2025] border border-[#333] rounded-lg px-2 py-1.5 text-gray-200 focus:outline-none focus:border-[#4a8fd4] placeholder-gray-600"
         />
+        <button
+          type="button"
+          onClick={toggleSpokenReplies}
+          title={spokenReplies ? 'Desactiver les reponses lues' : 'Lire les prochaines reponses'}
+          className={`voice-mentor-btn ${spokenReplies ? 'voice-mentor-btn--speaker' : ''}`}
+        >
+          <span className="material-symbols-outlined text-[16px]">
+            {speaking ? 'stop_circle' : spokenReplies ? 'volume_up' : 'volume_off'}
+          </span>
+        </button>
         <button
           type="submit"
           disabled={loading || !input.trim()}
