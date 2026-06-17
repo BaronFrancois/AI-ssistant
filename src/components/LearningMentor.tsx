@@ -25,6 +25,12 @@ interface ChatMessage {
   source?: MentorSource;
 }
 
+type SendMessageOptions = {
+  systemContext?: string;
+  voice?: boolean;
+  resumeVoice?: boolean;
+};
+
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
 interface SpeechRecognitionLike {
@@ -143,18 +149,37 @@ export default function LearningMentor({
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceDraft, setVoiceDraft] = useState('');
   const [voiceNotice, setVoiceNotice] = useState('');
+  const [speechSupported] = useState(() => typeof window !== 'undefined' && 'speechSynthesis' in window);
   const [spokenReplies, setSpokenReplies] = useState(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('aissistant-spoken-replies') === '1';
+  });
+  const [voiceConversation, setVoiceConversation] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('aissistant-voice-conversation') === '1';
   });
   const [speaking, setSpeaking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceTranscriptRef = useRef('');
+  const voiceConversationRef = useRef(voiceConversation);
+  const voiceCancelledRef = useRef(false);
+  const voiceErrorRef = useRef(false);
+  const loadingRef = useRef(loading);
+  const activeAnswerControllerRef = useRef<AbortController | null>(null);
+  const startVoiceInputRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
+
+  useEffect(() => {
+    voiceConversationRef.current = voiceConversation;
+  }, [voiceConversation]);
 
   const stopSpeaking = useCallback(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -164,30 +189,54 @@ export default function LearningMentor({
 
   useEffect(() => {
     return () => {
+      activeAnswerControllerRef.current?.abort();
       recognitionRef.current?.abort();
       stopSpeaking();
     };
   }, [stopSpeaking]);
 
   const speakAssistantText = useCallback(
-    (text: string) => {
-      if (!spokenReplies || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    (
+      text: string,
+      options: { force?: boolean; resumeAfter?: boolean } = {}
+    ): boolean => {
+      if (
+        (!options.force && !spokenReplies) ||
+        typeof window === 'undefined' ||
+        !speechSupported
+      ) {
+        return false;
+      }
       const spokenText = cleanTextForSpeech(text);
-      if (!spokenText) return;
+      if (!spokenText) return false;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(spokenText);
       utterance.lang = 'fr-FR';
       utterance.rate = 1.02;
       utterance.pitch = 1;
-      utterance.onend = () => setSpeaking(false);
+      utterance.onend = () => {
+        setSpeaking(false);
+        if (options.resumeAfter && voiceConversationRef.current) {
+          window.setTimeout(() => startVoiceInputRef.current(), 220);
+        }
+      };
       utterance.onerror = () => setSpeaking(false);
       setSpeaking(true);
       window.speechSynthesis.speak(utterance);
+      return true;
     },
-    [spokenReplies]
+    [speechSupported, spokenReplies]
   );
 
   const toggleSpokenReplies = () => {
+    if (!speechSupported) {
+      setVoiceNotice('Lecture vocale indisponible dans ce navigateur.');
+      return;
+    }
+    if (speaking) {
+      stopSpeaking();
+      return;
+    }
     setSpokenReplies((current) => {
       const next = !current;
       localStorage.setItem('aissistant-spoken-replies', next ? '1' : '0');
@@ -220,6 +269,8 @@ export default function LearningMentor({
     sendMessage(choiceReplyText(choice));
   };
 
+  const isAbortError = (err: unknown) => err instanceof Error && err.name === 'AbortError';
+
   const buildContext = (question: string, extra?: string) => {
     const parts = [question];
     if (learnerContext) parts.unshift(learnerContext);
@@ -229,15 +280,23 @@ export default function LearningMentor({
     return parts.join('\n');
   };
 
-  const sendMessage = async (text: string, systemContext?: string) => {
+  const sendMessage = async (text: string, optionsOrContext?: string | SendMessageOptions) => {
     if (!text.trim() || loading) return;
+    const options =
+      typeof optionsOrContext === 'string'
+        ? { systemContext: optionsOrContext }
+        : optionsOrContext ?? {};
 
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, sender: 'user', text: text.trim() };
     setMessages((m) => [...m, userMsg]);
     setInput('');
     setLoading(true);
+    setVoiceNotice('');
 
     const assistantId = `a-${Date.now()}`;
+    const controller = new AbortController();
+    activeAnswerControllerRef.current?.abort();
+    activeAnswerControllerRef.current = controller;
     setMessages((m) => [...m, { id: assistantId, sender: 'assistant', text: '' }]);
 
     const conversationTurn = messages.filter((m) => m.sender === 'user').length + 1;
@@ -254,7 +313,7 @@ export default function LearningMentor({
 
     try {
       const question = buildContext(
-        systemContext ? `${systemContext}\n\nQuestion : ${text.trim()}` : text.trim()
+        options.systemContext ? `${options.systemContext}\n\nQuestion : ${text.trim()}` : text.trim()
       );
       const full = await fetchGeminiStream(
         '/api/gemini/explain',
@@ -278,7 +337,8 @@ export default function LearningMentor({
           setMessages((m) =>
             m.map((msg) => (msg.id === assistantId ? { ...msg, source } : msg))
           );
-        }
+        },
+        { signal: controller.signal }
       );
       if (!full) {
         setMessages((m) =>
@@ -288,10 +348,26 @@ export default function LearningMentor({
         );
       } else {
         const spokenBody = finalizeAssistant(assistantId, full, allowShortGreeting);
-        speakAssistantText(spokenBody);
+        const shouldResumeVoice = Boolean(options.resumeVoice || options.voice || voiceConversationRef.current);
+        const didSpeak = speakAssistantText(spokenBody, {
+          force: Boolean(options.voice || voiceConversationRef.current),
+          resumeAfter: shouldResumeVoice,
+        });
+        if (shouldResumeVoice && !didSpeak) {
+          setVoiceNotice('Lecture vocale indisponible. Cliquez sur le micro pour continuer.');
+        }
       }
       onLlmLogged?.();
-    } catch {
+    } catch (err) {
+      const aborted = isAbortError(err);
+      if (aborted) {
+        setMessages((m) =>
+          m.map((msg) =>
+            msg.id === assistantId ? { ...msg, text: 'Reponse interrompue.' } : msg
+          )
+        );
+        setVoiceNotice('Reponse interrompue.');
+      } else {
       setMessages((m) =>
         m.map((msg) =>
           msg.id === assistantId
@@ -299,8 +375,12 @@ export default function LearningMentor({
             : msg
         )
       );
+      }
     } finally {
       setLoading(false);
+      if (activeAnswerControllerRef.current === controller) {
+        activeAnswerControllerRef.current = null;
+      }
       setPresenceLine('');
     }
   };
@@ -310,15 +390,26 @@ export default function LearningMentor({
     sendMessage(input);
   };
 
+  const abortCurrentAnswer = () => {
+    activeAnswerControllerRef.current?.abort();
+    stopSpeaking();
+    setVoiceNotice('Reponse interrompue.');
+  };
+
   const sendVoiceQuestion = (text: string) => {
     sendMessage(
       text,
-      "Mode vocal : reponds plus court qu'a l'ecrit. Garde 3 a 5 phrases maximum, commence par le blocage concret, et propose une seule prochaine action si possible."
+      {
+        systemContext:
+          "Mode vocal : reponds plus court qu'a l'ecrit. Garde 3 a 5 phrases maximum, commence par le blocage concret, et propose une seule prochaine action si possible. Si l'eleve rale, garde uniquement l'information utile pour diagnostiquer le blocage.",
+        voice: true,
+        resumeVoice: voiceConversationRef.current,
+      }
     );
   };
 
   const startVoiceInput = () => {
-    if (loading || voiceListening) return;
+    if (loadingRef.current || recognitionRef.current) return;
     const Recognition = getSpeechRecognitionCtor();
     if (!Recognition) {
       setVoiceNotice("La dictee vocale n'est pas disponible dans ce navigateur.");
@@ -328,6 +419,8 @@ export default function LearningMentor({
     stopSpeaking();
     setVoiceDraft('');
     setVoiceNotice('');
+    voiceCancelledRef.current = false;
+    voiceErrorRef.current = false;
     voiceTranscriptRef.current = '';
 
     const recognition = new Recognition();
@@ -350,6 +443,7 @@ export default function LearningMentor({
     };
 
     recognition.onerror = (event) => {
+      voiceErrorRef.current = true;
       setVoiceListening(false);
       setVoiceNotice(
         event.error === 'not-allowed'
@@ -361,6 +455,11 @@ export default function LearningMentor({
     recognition.onend = () => {
       setVoiceListening(false);
       recognitionRef.current = null;
+      if (voiceCancelledRef.current || voiceErrorRef.current) {
+        voiceCancelledRef.current = false;
+        voiceErrorRef.current = false;
+        return;
+      }
       const finalText = voiceTranscriptRef.current.trim();
       if (!finalText) return;
       setVoiceDraft('');
@@ -371,6 +470,7 @@ export default function LearningMentor({
       recognition.start();
       setVoiceListening(true);
     } catch {
+      recognitionRef.current = null;
       setVoiceListening(false);
       setVoiceNotice('Le micro est deja utilise ou indisponible.');
     }
@@ -379,6 +479,36 @@ export default function LearningMentor({
   const stopVoiceInput = () => {
     recognitionRef.current?.stop();
     setVoiceListening(false);
+  };
+
+  const cancelVoiceInput = () => {
+    voiceCancelledRef.current = true;
+    recognitionRef.current?.abort();
+    recognitionRef.current = null;
+    setVoiceListening(false);
+    setVoiceDraft('');
+  };
+
+  startVoiceInputRef.current = startVoiceInput;
+
+  const toggleVoiceConversation = () => {
+    if (voiceConversation) {
+      localStorage.setItem('aissistant-voice-conversation', '0');
+      setVoiceConversation(false);
+      cancelVoiceInput();
+      stopSpeaking();
+      setVoiceNotice('Mode conversation arrete.');
+      return;
+    }
+
+    localStorage.setItem('aissistant-voice-conversation', '1');
+    setVoiceConversation(true);
+    if (speechSupported) {
+      localStorage.setItem('aissistant-spoken-replies', '1');
+      setSpokenReplies(true);
+    }
+    setVoiceNotice('Mode conversation actif.');
+    startVoiceInputRef.current();
   };
 
   const askAboutError = () => {
@@ -393,6 +523,32 @@ export default function LearningMentor({
     if (!errorHelpTrigger || !activeError) return;
     askAboutError();
   }, [errorHelpTrigger]);
+
+  const showVoiceStatus =
+    voiceConversation || speaking || voiceListening || voiceDraft || voiceNotice || !voiceSupported || !speechSupported;
+  const voiceStatusText = voiceListening
+    ? voiceDraft || "J'ecoute votre question..."
+    : voiceNotice ||
+      (speaking
+        ? 'Lecture de la reponse...'
+        : loading && voiceConversation
+          ? 'Reponse en cours...'
+          : voiceConversation
+            ? 'Mode conversation actif.'
+            : !voiceSupported
+              ? 'Dictee vocale non disponible dans ce navigateur.'
+              : !speechSupported
+                ? 'Lecture vocale non disponible dans ce navigateur.'
+                : '');
+  const voiceStatusIcon = voiceListening
+    ? 'graphic_eq'
+    : speaking
+      ? 'volume_up'
+      : voiceConversation
+        ? 'record_voice_over'
+        : voiceSupported
+          ? 'graphic_eq'
+          : 'mic_off';
 
   return (
     <section className={`ui-surface--dark flex flex-col rounded-xl border border-[#2d2d2d] bg-[#131415] overflow-hidden min-h-[220px] ${className}`}>
@@ -545,25 +701,34 @@ export default function LearningMentor({
         )}
       </div>
 
-      {(voiceListening || voiceDraft || voiceNotice || !voiceSupported) && (
+      {showVoiceStatus && (
         <div className="voice-mentor-status mx-2 mb-2">
           <span className={`material-symbols-outlined text-[13px] ${voiceListening ? 'animate-pulse text-cyan-300' : 'text-gray-500'}`}>
-            {voiceSupported ? 'graphic_eq' : 'mic_off'}
+            {voiceStatusIcon}
           </span>
           <span className="min-w-0 truncate">
-            {voiceListening
-              ? voiceDraft || "J'ecoute votre question..."
-              : voiceNotice || "Dictee vocale non disponible dans ce navigateur."}
+            {voiceStatusText}
           </span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="p-2 pt-0 flex gap-1 flex-shrink-0">
+      <form onSubmit={handleSubmit} className="voice-mentor-form p-2 pt-0 flex gap-1 flex-shrink-0 min-w-0">
+        <button
+          type="button"
+          disabled={!voiceSupported || !speechSupported}
+          onClick={toggleVoiceConversation}
+          title={voiceConversation ? 'Quitter le mode conversation' : 'Mode conversation vocale'}
+          aria-label={voiceConversation ? 'Quitter le mode conversation' : 'Mode conversation vocale'}
+          className={`voice-mentor-btn ${voiceConversation ? 'voice-mentor-btn--conversation' : ''}`}
+        >
+          <span className="material-symbols-outlined text-[16px]">record_voice_over</span>
+        </button>
         <button
           type="button"
           disabled={loading || !voiceSupported}
           onClick={voiceListening ? stopVoiceInput : startVoiceInput}
           title={voiceSupported ? (voiceListening ? 'Arreter la dictee' : 'Dicter une question') : 'Dictee non disponible'}
+          aria-label={voiceSupported ? (voiceListening ? 'Arreter la dictee' : 'Dicter une question') : 'Dictee non disponible'}
           className={`voice-mentor-btn ${voiceListening ? 'voice-mentor-btn--listening' : ''}`}
         >
           <span className="material-symbols-outlined text-[16px]">
@@ -575,12 +740,14 @@ export default function LearningMentor({
           onChange={(e) => setInput(e.target.value)}
           disabled={loading}
           placeholder="Votre question…"
-          className="flex-1 text-[11px] bg-[#1e2025] border border-[#333] rounded-lg px-2 py-1.5 text-gray-200 focus:outline-none focus:border-[#4a8fd4] placeholder-gray-600"
+          className="min-w-0 flex-1 text-[11px] bg-[#1e2025] border border-[#333] rounded-lg px-2 py-1.5 text-gray-200 focus:outline-none focus:border-[#4a8fd4] placeholder-gray-600"
         />
         <button
           type="button"
+          disabled={!speechSupported}
           onClick={toggleSpokenReplies}
-          title={spokenReplies ? 'Desactiver les reponses lues' : 'Lire les prochaines reponses'}
+          title={speaking ? 'Arreter la lecture' : spokenReplies ? 'Desactiver les reponses lues' : 'Lire les prochaines reponses'}
+          aria-label={speaking ? 'Arreter la lecture' : spokenReplies ? 'Desactiver les reponses lues' : 'Lire les prochaines reponses'}
           className={`voice-mentor-btn ${spokenReplies ? 'voice-mentor-btn--speaker' : ''}`}
         >
           <span className="material-symbols-outlined text-[16px]">
@@ -588,11 +755,14 @@ export default function LearningMentor({
           </span>
         </button>
         <button
-          type="submit"
-          disabled={loading || !input.trim()}
-          className="ui-skeuo-btn ui-skeuo-btn--sm px-3"
+          type={loading ? 'button' : 'submit'}
+          onClick={loading ? abortCurrentAnswer : undefined}
+          disabled={!loading && !input.trim()}
+          className="ui-skeuo-btn ui-skeuo-btn--sm px-3 flex-shrink-0"
+          title={loading ? 'Interrompre la reponse' : 'Envoyer'}
+          aria-label={loading ? 'Interrompre la reponse' : 'Envoyer'}
         >
-          <span className="material-symbols-outlined text-[16px]">send</span>
+          <span className="material-symbols-outlined text-[16px]">{loading ? 'stop' : 'send'}</span>
         </button>
       </form>
     </section>
