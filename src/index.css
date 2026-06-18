@@ -117,6 +117,153 @@
   box-shadow: 0 12px 32px rgba(124, 58, 237, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.9) inset;
 }
 
+.context-ai-line-active {
+  background: rgba(14, 165, 233, 0.1);
+  border-left: 2px solid rgba(14, 165, 233, 0.75);
+  margin-left: -4px;
+  padding-left: 4px;
+  border-radius: 4px;
+}
+
+.context-ai-bubble {
+  position: absolute;
+  z-index: 62;
+  width: min(320px, calc(100% - 24px));
+  max-height: min(320px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(14, 165, 233, 0.34);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 249, 255, 0.97) 100%);
+  box-shadow:
+    0 14px 34px rgba(15, 23, 42, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.84) inset;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  pointer-events: auto;
+}
+
+.context-ai-bubble__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(14, 165, 233, 0.16);
+}
+
+.context-ai-bubble__kicker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #0369a1;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.context-ai-bubble h4 {
+  margin: 1px 0 0;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.context-ai-bubble__header button,
+.context-ai-bubble__form button {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.context-ai-bubble__header button:hover,
+.context-ai-bubble__form button:hover:not(:disabled) {
+  color: #0f172a;
+}
+
+.context-ai-bubble__body {
+  min-height: 0;
+  overflow-y: auto;
+  color: #334155;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.context-ai-bubble__body p {
+  margin: 0;
+}
+
+.context-ai-bubble__loading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #0369a1;
+}
+
+.context-ai-bubble__message {
+  margin-top: 7px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.context-ai-bubble__message--user {
+  margin-left: 22px;
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.context-ai-bubble__message--assistant {
+  margin-right: 12px;
+  border: 1px solid rgba(14, 165, 233, 0.18);
+  background: rgba(255, 255, 255, 0.72);
+  color: #334155;
+}
+
+.context-ai-bubble__form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(14, 165, 233, 0.16);
+}
+
+.context-ai-bubble__form input {
+  min-width: 0;
+  flex: 1;
+  height: 30px;
+  border: 1px solid rgba(14, 165, 233, 0.22);
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 0 9px;
+  font-size: 11px;
+  outline: none;
+}
+
+.context-ai-bubble__form input:focus {
+  border-color: rgba(14, 165, 233, 0.72);
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.14);
+}
+
+.context-ai-bubble__form button {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.context-ai-bubble__form button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
 .mission-help-panel {
   background: linear-gradient(160deg, #fffbeb 0%, #ffffff 55%, #fef3c7 100%);
   border: 1px solid #fcd34d;

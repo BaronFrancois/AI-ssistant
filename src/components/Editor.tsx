@@ -18,9 +18,38 @@ import BlankPageHelper from './editor/BlankPageHelper';
 import CopilotMenu from './editor/CopilotMenu';
 import DidacticGuidePopup from './editor/DidacticGuidePopup';
 import HoverHintTooltip from './editor/HoverHintTooltip';
+import ContextualAiBubble, {
+  ContextualAiBubbleData,
+  ContextualAiBubbleMessage,
+} from './editor/ContextualAiBubble';
 import { MissionHelpController } from '../hooks/useMissionHelp';
 import { CoachAnnotation } from '../lib/coach/annotations';
 import { computeLearningHint } from '../lib/editorLearningHint';
+import { fetchGeminiStream } from '../lib/geminiStream';
+import { stripStreamingMentorText } from '../lib/mentorActions';
+
+function getContextBubbleTitle(line: string, lineIndex: number): string {
+  const trimmed = line.trim();
+  if (trimmed.startsWith('def ')) return 'Definition de fonction';
+  if (trimmed.startsWith('return')) return 'Valeur renvoyee';
+  if (trimmed.startsWith('print(')) return 'Affichage terminal';
+  if (/^[A-Za-z_]\w*\s*=/.test(trimmed)) return 'Variable creee';
+  if (trimmed.includes('(') && trimmed.includes(')')) return 'Appel ou action';
+  return `Ligne ${lineIndex + 1}`;
+}
+
+function cleanContextBubbleText(raw: string, maxLength = 520): string {
+  const cleaned = stripStreamingMentorText(raw)
+    .replace(/\n---\nQU[EÊ]TES?:[\s\S]*$/i, '')
+    .replace(/\nQU[EÊ]TES?:[\s\S]*$/i, '')
+    .replace(/```[\s\S]*?```/g, 'exemple de code')
+    .replace(/[*`>#]/g, '')
+    .replace(/\n{2,}/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+  if (cleaned.length <= maxLength) return cleaned;
+  return `${cleaned.slice(0, maxLength - 1).trim()}…`;
+}
 
 interface EditorProps {
   files: Record<string, string>;
@@ -106,6 +135,15 @@ export default function Editor({
     endLine: number;
   } | null>(null);
   const [guidePopupOpen, setGuidePopupOpen] = useState(false);
+  const [contextModeActive, setContextModeActive] = useState(false);
+  const [contextBubble, setContextBubble] = useState<ContextualAiBubbleData | null>(null);
+  const contextHoverTimer = useRef<NodeJS.Timeout | null>(null);
+  const contextAbortRef = useRef<AbortController | null>(null);
+  const contextRequestKeyRef = useRef('');
+  const lastContextHoverKey = useRef('');
+  const contextCacheRef = useRef<
+    Map<string, { title: string; text: string; source: 'llm' | 'fallback' }>
+  >(new Map());
 
   const wrapFlowToken = (
     rawL: string,
@@ -181,6 +219,20 @@ export default function Editor({
     lastHoverKey.current = '';
   }, []);
 
+  const clearContextHoverTimer = useCallback(() => {
+    if (contextHoverTimer.current) clearTimeout(contextHoverTimer.current);
+    contextHoverTimer.current = null;
+  }, []);
+
+  const closeContextBubble = useCallback(() => {
+    clearContextHoverTimer();
+    contextAbortRef.current?.abort();
+    contextAbortRef.current = null;
+    contextRequestKeyRef.current = '';
+    lastContextHoverKey.current = '';
+    setContextBubble(null);
+  }, [clearContextHoverTimer]);
+
   const openFlowTrace = useCallback(
     async (anchorLine: number, opts?: { selection?: string; startLine?: number; endLine?: number; title?: string }) => {
       const flowKey = opts?.selection
@@ -193,6 +245,7 @@ export default function Editor({
       lastFlowOpenKey.current = flowKey;
 
       setWordBreakdown(null);
+      closeContextBubble();
       setGuidePopupOpen(false);
       setLineMentorSelectionContext(null);
       onLineMentorClose?.();
@@ -258,7 +311,237 @@ export default function Editor({
         }
       }
     },
-    [code, didacticLevel, clearHoverHint, onLineMentorClose]
+    [code, didacticLevel, clearHoverHint, closeContextBubble, onLineMentorClose]
+  );
+
+  const getContextLocalText = useCallback(
+    (lineIndex: number): string => {
+      const line = lines[lineIndex] ?? '';
+      const lineSummary = getLineSummary(codeScan, lineIndex);
+      const token = line.match(/[A-Za-z_]\w*/)?.[0] ?? '';
+      const localHint = token ? getLocalHint(token, didacticLevel, line) : null;
+      return (
+        lineSummary ??
+        localHint ??
+        "Cette ligne a un role dans le script. L'IA regarde le fichier pour le preciser."
+      );
+    },
+    [codeScan, didacticLevel, lines]
+  );
+
+  const openContextBubbleForLine = useCallback(
+    (lineIndex: number, x: number, y: number) => {
+      if (!contextModeActive || missionHelp?.isOpen) return;
+      const line = lines[lineIndex] ?? '';
+      if (!line.trim() || !isHintableLine(line)) return;
+
+      const normalizedLine = line.trim();
+      const cacheKey = `${activeFile}:${didacticLevel}:${lineIndex}:${normalizedLine}:${code.length}`;
+      if (lastContextHoverKey.current === cacheKey) return;
+      lastContextHoverKey.current = cacheKey;
+      clearContextHoverTimer();
+
+      contextHoverTimer.current = setTimeout(async () => {
+        contextRequestKeyRef.current = cacheKey;
+        clearHoverHint();
+        setGuidePopupOpen(false);
+        setFlowTrace(null);
+        setWordBreakdown(null);
+        setLineMentorSelectionContext(null);
+        onLineMentorClose?.();
+
+        const cached = contextCacheRef.current.get(cacheKey);
+        if (cached) {
+          setContextBubble({
+            x,
+            y,
+            lineIndex,
+            title: cached.title,
+            text: cached.text,
+            source: cached.source,
+            messages: [],
+          });
+          return;
+        }
+
+        const title = getContextBubbleTitle(line, lineIndex);
+        const localText = getContextLocalText(lineIndex);
+        setContextBubble({
+          x,
+          y,
+          lineIndex,
+          title,
+          text: localText,
+          loading: true,
+          source: 'local',
+          messages: [],
+        });
+
+        contextAbortRef.current?.abort();
+        const controller = new AbortController();
+        contextAbortRef.current = controller;
+
+        const prompt = `Mode bulle IDE contextuelle.
+Fichier: ${activeFile}
+Ligne cible ${lineIndex + 1}: ${normalizedLine}
+
+Objectif: expliquer cette ligne a un debutant en tenant compte du fichier complet.
+Contraintes:
+- 2 phrases maximum.
+- Pas de markdown.
+- Pas de menu.
+- Ne donne pas de correction complete.
+- Termine par une question courte uniquement si elle aide vraiment.`;
+
+        try {
+          const full = await fetchGeminiStream(
+            '/api/gemini/explain',
+            {
+              code,
+              error: '',
+              level: didacticLevel,
+              userQuestion: prompt,
+              concept: `Bulle ligne ${lineIndex + 1}`,
+              conversationTurn: 2,
+            },
+            (delta) => {
+              if (controller.signal.aborted || contextRequestKeyRef.current !== cacheKey) return;
+              const text = cleanContextBubbleText(delta);
+              if (!text) return;
+              setContextBubble((bubble) =>
+                bubble && bubble.lineIndex === lineIndex
+                  ? { ...bubble, text, loading: false, source: 'llm' }
+                  : bubble
+              );
+            },
+            undefined,
+            { signal: controller.signal }
+          );
+          if (controller.signal.aborted || contextRequestKeyRef.current !== cacheKey) return;
+          const text = cleanContextBubbleText(full) || localText;
+          contextCacheRef.current.set(cacheKey, { title, text, source: 'llm' });
+          setContextBubble((bubble) =>
+            bubble && bubble.lineIndex === lineIndex
+              ? { ...bubble, title, text, loading: false, source: 'llm' }
+              : bubble
+          );
+          onLlmLogged?.();
+        } catch {
+          if (controller.signal.aborted || contextRequestKeyRef.current !== cacheKey) return;
+          contextCacheRef.current.set(cacheKey, { title, text: localText, source: 'fallback' });
+          setContextBubble((bubble) =>
+            bubble && bubble.lineIndex === lineIndex
+              ? { ...bubble, title, text: localText, loading: false, source: 'fallback' }
+              : bubble
+          );
+        }
+      }, 780);
+    },
+    [
+      activeFile,
+      clearContextHoverTimer,
+      clearHoverHint,
+      code,
+      contextModeActive,
+      didacticLevel,
+      getContextLocalText,
+      lines,
+      missionHelp?.isOpen,
+      onLineMentorClose,
+      onLlmLogged,
+    ]
+  );
+
+  const askContextBubble = useCallback(
+    async (question: string) => {
+      const active = contextBubble;
+      if (!active || active.loading) return;
+      const line = lines[active.lineIndex] ?? '';
+      const assistantId = `ctx-a-${Date.now()}`;
+      const nextMessages: ContextualAiBubbleMessage[] = [
+        ...(active.messages ?? []),
+        { id: `ctx-u-${Date.now()}`, sender: 'user', text: question },
+        { id: assistantId, sender: 'assistant', text: '', loading: true },
+      ];
+
+      setContextBubble({ ...active, messages: nextMessages });
+
+      contextAbortRef.current?.abort();
+      const controller = new AbortController();
+      contextAbortRef.current = controller;
+
+      const prompt = `Mode reponse dans une petite bulle IDE.
+Fichier: ${activeFile}
+Ligne cible ${active.lineIndex + 1}: ${line.trim()}
+Explication deja donnee: ${active.text}
+Question de l'eleve: ${question}
+
+Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le code complet.`;
+
+      try {
+        const full = await fetchGeminiStream(
+          '/api/gemini/explain',
+          {
+            code,
+            error: '',
+            level: didacticLevel,
+            userQuestion: prompt,
+            concept: `Question bulle ligne ${active.lineIndex + 1}`,
+            conversationTurn: 3,
+          },
+          (delta) => {
+            if (controller.signal.aborted) return;
+            const text = cleanContextBubbleText(delta, 760);
+            setContextBubble((bubble) =>
+              bubble && bubble.lineIndex === active.lineIndex
+                ? {
+                    ...bubble,
+                    messages: (bubble.messages ?? []).map((message) =>
+                      message.id === assistantId
+                        ? { ...message, text, loading: !text }
+                        : message
+                    ),
+                  }
+                : bubble
+            );
+          },
+          undefined,
+          { signal: controller.signal }
+        );
+        if (controller.signal.aborted) return;
+        const text = cleanContextBubbleText(full, 760) || "Je n'ai pas assez de contexte pour repondre ici.";
+        setContextBubble((bubble) =>
+          bubble && bubble.lineIndex === active.lineIndex
+            ? {
+                ...bubble,
+                messages: (bubble.messages ?? []).map((message) =>
+                  message.id === assistantId ? { ...message, text, loading: false } : message
+                ),
+              }
+            : bubble
+        );
+        onLlmLogged?.();
+      } catch {
+        if (controller.signal.aborted) return;
+        setContextBubble((bubble) =>
+          bubble && bubble.lineIndex === active.lineIndex
+            ? {
+                ...bubble,
+                messages: (bubble.messages ?? []).map((message) =>
+                  message.id === assistantId
+                    ? {
+                        ...message,
+                        text: "Je n'arrive pas a joindre l'IA. Gardez la ligne sous les yeux et reposez la question dans le mentor si besoin.",
+                        loading: false,
+                      }
+                    : message
+                ),
+              }
+            : bubble
+        );
+      }
+    },
+    [activeFile, code, contextBubble, didacticLevel, lines, onLlmLogged]
   );
 
   const handleCodeMouseMove = useCallback(
@@ -274,10 +557,27 @@ export default function Editor({
       const charIndex = Math.max(0, Math.floor(x / 8.4));
 
       if (lineIndex < 0 || lineIndex >= lines.length || !isHintableLine(lines[lineIndex])) {
-        clearHoverHint();
+        if (contextModeActive) {
+          clearContextHoverTimer();
+          lastContextHoverKey.current = '';
+          setHoveredLineIndex(null);
+        } else {
+          clearHoverHint();
+        }
         return;
       }
       setHoveredLineIndex(lineIndex);
+
+      if (contextModeActive) {
+        clearHoverHint();
+        const containerRect = container.getBoundingClientRect();
+        openContextBubbleForLine(
+          lineIndex,
+          e.clientX - containerRect.left + 12,
+          e.clientY - containerRect.top + 12
+        );
+        return;
+      }
 
       const line = lines[lineIndex];
       const token = extractTokenAt(line, charIndex);
@@ -312,13 +612,28 @@ export default function Editor({
         lineIndex,
       });
     },
-    [lines, didacticLevel, codeScan, clearHoverHint]
+    [
+      lines,
+      didacticLevel,
+      codeScan,
+      clearHoverHint,
+      clearContextHoverTimer,
+      contextModeActive,
+      openContextBubbleForLine,
+    ]
   );
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     onCodeChange(e.target.value);
     setCursorPos(e.target.selectionStart);
     if (textareaRef.current) setScrollTop(textareaRef.current.scrollTop);
+  };
+
+  const handleCodeMouseLeave = () => {
+    clearHoverHint();
+    clearContextHoverTimer();
+    lastContextHoverKey.current = '';
+    setHoveredLineIndex(null);
   };
 
   const maybeSelectEditSpot = (pos: number) => {
@@ -391,6 +706,7 @@ export default function Editor({
       setGuidePopupOpen(false);
       setLineMentorSelectionContext(null);
       onLineMentorClose?.();
+      closeContextBubble();
       setFlowTrace(null);
       lastFlowOpenKey.current = '';
       flowAbortRef.current?.abort();
@@ -444,6 +760,7 @@ export default function Editor({
     const lineIndex = code.substring(0, cursorPos).split('\n').length - 1;
     if (isHintableLine(lines[lineIndex] ?? '')) {
       setGuidePopupOpen(false);
+      closeContextBubble();
       setWordBreakdown(null);
       lastSelectionWordKey.current = '';
       openFlowTrace(lineIndex);
@@ -554,10 +871,24 @@ export default function Editor({
   }, [missionHelp?.isOpen]);
 
   useEffect(() => {
+    if (!contextModeActive) {
+      closeContextBubble();
+      return;
+    }
+    clearHoverHint();
+    setGuidePopupOpen(false);
+    setFlowTrace(null);
+    setWordBreakdown(null);
+    setLineMentorSelectionContext(null);
+    onLineMentorClose?.();
+  }, [clearHoverHint, closeContextBubble, contextModeActive, onLineMentorClose]);
+
+  useEffect(() => {
     if (!missionHelp?.isOpen) return;
     onLineMentorClose?.();
     setFlowTrace(null);
     setWordBreakdown(null);
+    closeContextBubble();
     lastFlowOpenKey.current = '';
     lastSelectionWordKey.current = '';
     flowAbortRef.current?.abort();
@@ -568,7 +899,7 @@ export default function Editor({
     const nextScroll = Math.max(0, lineTop - 66);
     textareaRef.current.scrollTop = nextScroll;
     setScrollTop(nextScroll);
-  }, [missionHelp?.isOpen, missionHelp?.anchorLine, clearHoverHint]);
+  }, [missionHelp?.isOpen, missionHelp?.anchorLine, clearHoverHint, closeContextBubble, onLineMentorClose]);
 
   useEffect(() => {
     if (!focusSpotRequest || !textareaRef.current) return;
@@ -620,6 +951,7 @@ export default function Editor({
   const openActionLineMentor = () => {
     if (actionLineIndex == null) return;
     setGuidePopupOpen(false);
+    closeContextBubble();
     setFlowTrace(null);
     setWordBreakdown(null);
     setLineMentorSelectionContext(null);
@@ -629,6 +961,7 @@ export default function Editor({
   const openActionFlow = () => {
     if (actionLineIndex == null) return;
     setGuidePopupOpen(false);
+    closeContextBubble();
     onLineMentorClose?.();
     openFlowTrace(actionLineIndex, { title: `Flux ligne ${actionLineIndex + 1}` });
   };
@@ -637,6 +970,7 @@ export default function Editor({
     if (!activeSelection) return;
     onSelectionQuestion?.();
     setGuidePopupOpen(false);
+    closeContextBubble();
     setFlowTrace(null);
     setWordBreakdown(null);
     setLineMentorSelectionContext(activeSelection);
@@ -727,11 +1061,17 @@ export default function Editor({
 
       const flowLineClass = getFlowLineClass(i, activeFlowPanel, 'flow');
       const wordLineClass = getFlowLineClass(i, activeWordPanel, 'words');
+      const contextLineActive =
+        contextModeActive &&
+        !missionHelp?.isOpen &&
+        (contextBubble?.lineIndex === i || hoveredLineIndex === i);
       const lineClass =
         missionHelpLine === i
           ? 'bg-amber-400/20 border-l-2 border-amber-500 pl-1 -ml-1 rounded-sm'
           : lineMentorHighlight === i
             ? 'bg-purple-400/15 border-l-2 border-purple-500 pl-1 -ml-1 rounded-sm border-dashed'
+          : contextLineActive
+            ? 'context-ai-line-active'
           : flowLineClass || wordLineClass || '';
 
       return (
@@ -789,6 +1129,7 @@ export default function Editor({
             if (nextOpen) {
               setFlowTrace(null);
               setWordBreakdown(null);
+              closeContextBubble();
               setLineMentorSelectionContext(null);
               onLineMentorClose?.();
               clearHoverHint();
@@ -815,7 +1156,7 @@ export default function Editor({
             ref={codeContainerRef}
             className="flex-1 relative min-h-full"
             onMouseMove={handleCodeMouseMove}
-            onMouseLeave={clearHoverHint}
+            onMouseLeave={handleCodeMouseLeave}
           >
             
             {/* Syntax background overlay */}
@@ -851,6 +1192,15 @@ export default function Editor({
                 hint={hoverHint}
                 levelLabel={getLevelLabel(didacticLevel)}
                 containerWidth={codeContainerRef.current?.clientWidth ?? 400}
+              />
+            )}
+
+            {contextBubble && contextModeActive && !missionHelp?.isOpen && (
+              <ContextualAiBubble
+                bubble={contextBubble}
+                containerWidth={codeContainerRef.current?.clientWidth ?? 400}
+                onClose={closeContextBubble}
+                onAsk={askContextBubble}
               />
             )}
 
@@ -1004,6 +1354,8 @@ export default function Editor({
           selectionLabel={actionSelectionLabel}
           canUseLine={actionLineIndex != null}
           canUseSelection={Boolean(activeSelection)}
+          contextModeActive={contextModeActive}
+          onToggleContextMode={() => setContextModeActive((active) => !active)}
           onExplainLine={openActionLineMentor}
           onTraceFlow={openActionFlow}
           onAskSelection={openSelectionQuestion}
