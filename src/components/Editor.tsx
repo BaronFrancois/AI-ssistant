@@ -105,6 +105,7 @@ export default function Editor({
     startLine: number;
     endLine: number;
   } | null>(null);
+  const [guidePopupOpen, setGuidePopupOpen] = useState(false);
 
   const wrapFlowToken = (
     rawL: string,
@@ -192,6 +193,9 @@ export default function Editor({
       lastFlowOpenKey.current = flowKey;
 
       setWordBreakdown(null);
+      setGuidePopupOpen(false);
+      setLineMentorSelectionContext(null);
+      onLineMentorClose?.();
       lastSelectionWordKey.current = '';
 
       flowAbortRef.current?.abort();
@@ -254,7 +258,7 @@ export default function Editor({
         }
       }
     },
-    [code, didacticLevel, clearHoverHint]
+    [code, didacticLevel, clearHoverHint, onLineMentorClose]
   );
 
   const handleCodeMouseMove = useCallback(
@@ -355,6 +359,7 @@ export default function Editor({
       if (lineMentorLine === lineIndex) {
         onLineMentorClose?.();
       } else {
+        setGuidePopupOpen(false);
         onLineMentorOpen?.(lineIndex);
       }
     }
@@ -383,6 +388,9 @@ export default function Editor({
       }
       lastSelectionWordKey.current = wordKey;
 
+      setGuidePopupOpen(false);
+      setLineMentorSelectionContext(null);
+      onLineMentorClose?.();
       setFlowTrace(null);
       lastFlowOpenKey.current = '';
       flowAbortRef.current?.abort();
@@ -435,6 +443,7 @@ export default function Editor({
   const handleLineDoubleClick = () => {
     const lineIndex = code.substring(0, cursorPos).split('\n').length - 1;
     if (isHintableLine(lines[lineIndex] ?? '')) {
+      setGuidePopupOpen(false);
       setWordBreakdown(null);
       lastSelectionWordKey.current = '';
       openFlowTrace(lineIndex);
@@ -541,6 +550,10 @@ export default function Editor({
   }, [lineMentorLine]);
 
   useEffect(() => {
+    if (missionHelp?.isOpen) setGuidePopupOpen(false);
+  }, [missionHelp?.isOpen]);
+
+  useEffect(() => {
     if (!missionHelp?.isOpen) return;
     onLineMentorClose?.();
     setFlowTrace(null);
@@ -606,6 +619,7 @@ export default function Editor({
 
   const openActionLineMentor = () => {
     if (actionLineIndex == null) return;
+    setGuidePopupOpen(false);
     setFlowTrace(null);
     setWordBreakdown(null);
     setLineMentorSelectionContext(null);
@@ -614,6 +628,7 @@ export default function Editor({
 
   const openActionFlow = () => {
     if (actionLineIndex == null) return;
+    setGuidePopupOpen(false);
     onLineMentorClose?.();
     openFlowTrace(actionLineIndex, { title: `Flux ligne ${actionLineIndex + 1}` });
   };
@@ -621,6 +636,7 @@ export default function Editor({
   const openSelectionQuestion = () => {
     if (!activeSelection) return;
     onSelectionQuestion?.();
+    setGuidePopupOpen(false);
     setFlowTrace(null);
     setWordBreakdown(null);
     setLineMentorSelectionContext(activeSelection);
@@ -767,7 +783,19 @@ export default function Editor({
               </span>
             </div>
           )}
-        <DidacticGuidePopup />
+        <DidacticGuidePopup
+          open={guidePopupOpen}
+          onOpenChange={(nextOpen) => {
+            if (nextOpen) {
+              setFlowTrace(null);
+              setWordBreakdown(null);
+              setLineMentorSelectionContext(null);
+              onLineMentorClose?.();
+              clearHoverHint();
+            }
+            setGuidePopupOpen(nextOpen);
+          }}
+        />
         </div>
       </div>
 

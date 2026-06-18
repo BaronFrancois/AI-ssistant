@@ -57,9 +57,23 @@ declare global {
   }
 }
 
+const SPOKEN_REPLIES_KEY = 'aissistant-spoken-replies-v2';
+const VOICE_CONVERSATION_KEY = 'aissistant-voice-conversation-v2';
+
 function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null;
   return window.SpeechRecognition ?? window.webkitSpeechRecognition ?? null;
+}
+
+function getPreferredFrenchVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  const frenchVoices = voices.filter((voice) => /^fr(-|_)?/i.test(voice.lang));
+  if (!frenchVoices.length) return null;
+  const preferred = frenchVoices.find((voice) =>
+    /google|microsoft|denise|henri|thomas|audrey|amelie/i.test(voice.name)
+  );
+  return preferred ?? frenchVoices[0] ?? null;
 }
 
 function cleanTextForSpeech(text: string): string {
@@ -159,11 +173,11 @@ export default function LearningMentor({
   const [speechSupported] = useState(() => typeof window !== 'undefined' && 'speechSynthesis' in window);
   const [spokenReplies, setSpokenReplies] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return localStorage.getItem('aissistant-spoken-replies') === '1';
+    return localStorage.getItem(SPOKEN_REPLIES_KEY) === '1';
   });
   const [voiceConversation, setVoiceConversation] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return localStorage.getItem('aissistant-voice-conversation') === '1';
+    return localStorage.getItem(VOICE_CONVERSATION_KEY) === '1';
   });
   const [speaking, setSpeaking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -223,9 +237,11 @@ export default function LearningMentor({
       if (!spokenText) return false;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(spokenText);
+      const voice = getPreferredFrenchVoice();
+      if (voice) utterance.voice = voice;
       utterance.lang = 'fr-FR';
-      utterance.rate = 1.02;
-      utterance.pitch = 1;
+      utterance.rate = 0.94;
+      utterance.pitch = 0.92;
       utterance.onend = () => {
         setSpeaking(false);
         if (options.resumeAfter && voiceConversationRef.current) {
@@ -251,8 +267,10 @@ export default function LearningMentor({
     }
     setSpokenReplies((current) => {
       const next = !current;
-      localStorage.setItem('aissistant-spoken-replies', next ? '1' : '0');
+      localStorage.setItem(SPOKEN_REPLIES_KEY, next ? '1' : '0');
       if (!next) stopSpeaking();
+      if (next) setVoiceNotice('Lecture vocale active pour les prochaines reponses.');
+      if (!next) setVoiceNotice('Lecture vocale coupee.');
       return next;
     });
   };
@@ -360,9 +378,9 @@ export default function LearningMentor({
         );
       } else {
         const spokenBody = finalizeAssistant(assistantId, full, allowShortGreeting);
-        const shouldResumeVoice = Boolean(options.resumeVoice || options.voice || voiceConversationRef.current);
+        const shouldResumeVoice = Boolean((options.resumeVoice || options.voice) && voiceConversationRef.current);
         const didSpeak = speakAssistantText(spokenBody, {
-          force: Boolean(options.voice || voiceConversationRef.current),
+          force: Boolean(options.voice),
           resumeAfter: shouldResumeVoice,
         });
         if (shouldResumeVoice && !didSpeak) {
@@ -414,8 +432,8 @@ export default function LearningMentor({
       {
         systemContext:
           "Mode vocal : reponds plus court qu'a l'ecrit. Garde 3 a 5 phrases maximum, commence par le blocage concret, et propose une seule prochaine action si possible. Si l'eleve rale, garde uniquement l'information utile pour diagnostiquer le blocage.",
-        voice: true,
-        resumeVoice: voiceConversationRef.current,
+        voice: false,
+        resumeVoice: false,
       }
     );
   };
@@ -594,7 +612,7 @@ export default function LearningMentor({
 
   const toggleVoiceConversation = () => {
     if (voiceConversation) {
-      localStorage.setItem('aissistant-voice-conversation', '0');
+      localStorage.setItem(VOICE_CONVERSATION_KEY, '0');
       setVoiceConversation(false);
       cancelVoiceInput();
       stopSpeaking();
@@ -603,13 +621,9 @@ export default function LearningMentor({
     }
 
     if (passiveListeningRef.current) stopPassiveListening();
-    localStorage.setItem('aissistant-voice-conversation', '1');
+    localStorage.setItem(VOICE_CONVERSATION_KEY, '1');
     setVoiceConversation(true);
-    if (speechSupported) {
-      localStorage.setItem('aissistant-spoken-replies', '1');
-      setSpokenReplies(true);
-    }
-    setVoiceNotice('Mode conversation actif.');
+    setVoiceNotice('Mode micro actif. Les reponses restent ecrites.');
     startVoiceInputRef.current();
   };
 
@@ -620,7 +634,7 @@ export default function LearningMentor({
       return;
     }
     if (voiceConversation) {
-      localStorage.setItem('aissistant-voice-conversation', '0');
+      localStorage.setItem(VOICE_CONVERSATION_KEY, '0');
       setVoiceConversation(false);
     }
     startPassiveListening();
@@ -655,9 +669,7 @@ export default function LearningMentor({
     speaking ||
     voiceListening ||
     voiceDraft ||
-    voiceNotice ||
-    !voiceSupported ||
-    !speechSupported;
+    voiceNotice;
   const voiceStatusText = voiceListening
     ? voiceDraft || "J'ecoute votre question..."
     : passiveListening
@@ -669,11 +681,11 @@ export default function LearningMentor({
         ? 'Lecture de la reponse...'
         : loading && voiceConversation
           ? 'Reponse en cours...'
-          : voiceConversation
-            ? 'Mode conversation actif.'
-            : !voiceSupported
-              ? 'Dictee vocale non disponible dans ce navigateur.'
-              : !speechSupported
+            : voiceConversation
+              ? 'Mode micro actif. Reponses ecrites.'
+              : !voiceSupported
+                ? 'Dictee vocale non disponible dans ce navigateur.'
+                : !speechSupported
                 ? 'Lecture vocale non disponible dans ce navigateur.'
                 : '');
   const voiceStatusIcon = voiceListening
@@ -890,10 +902,10 @@ export default function LearningMentor({
         </button>
         <button
           type="button"
-          disabled={!voiceSupported || !speechSupported || passiveListening}
+          disabled={!voiceSupported || passiveListening}
           onClick={toggleVoiceConversation}
-          title={voiceConversation ? 'Quitter le mode conversation' : 'Mode conversation vocale'}
-          aria-label={voiceConversation ? 'Quitter le mode conversation' : 'Mode conversation vocale'}
+          title={voiceConversation ? 'Quitter le mode micro continu' : 'Mode micro continu sans lecture vocale'}
+          aria-label={voiceConversation ? 'Quitter le mode micro continu' : 'Mode micro continu sans lecture vocale'}
           className={`voice-mentor-btn ${voiceConversation ? 'voice-mentor-btn--conversation' : ''}`}
         >
           <span className="material-symbols-outlined text-[16px]">record_voice_over</span>

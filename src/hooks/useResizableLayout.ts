@@ -49,14 +49,14 @@ export interface LayoutController extends LayoutState {
 
 const MIN_WIDTH = 180;
 const MAX_WIDTH = 560;
-const MIN_TERMINAL = 120;
-const MAX_TERMINAL = 640;
-const STORAGE_KEY = 'aissistant-layout-v2';
+const MIN_TERMINAL = 96;
+const MAX_TERMINAL = 280;
+const STORAGE_KEY = 'aissistant-layout-v3';
 
 const DEFAULT_STATE: LayoutState = {
   left: { width: 320, collapsed: false },
   right: { width: 300, collapsed: false },
-  terminal: { height: 288, collapsed: false },
+  terminal: { height: 156, collapsed: true },
 };
 
 /** Borne une largeur dans l'intervalle autorisé. */
@@ -76,9 +76,21 @@ function loadState(): LayoutState {
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw) as Partial<LayoutState>;
     return {
-      left: { ...DEFAULT_STATE.left, ...parsed.left },
-      right: { ...DEFAULT_STATE.right, ...parsed.right },
-      terminal: { ...DEFAULT_STATE.terminal, ...parsed.terminal },
+      left: {
+        ...DEFAULT_STATE.left,
+        ...parsed.left,
+        width: clampWidth(parsed.left?.width ?? DEFAULT_STATE.left.width),
+      },
+      right: {
+        ...DEFAULT_STATE.right,
+        ...parsed.right,
+        width: clampWidth(parsed.right?.width ?? DEFAULT_STATE.right.width),
+      },
+      terminal: {
+        ...DEFAULT_STATE.terminal,
+        ...parsed.terminal,
+        height: clampTerminal(parsed.terminal?.height ?? DEFAULT_STATE.terminal.height),
+      },
     };
   } catch {
     return DEFAULT_STATE;

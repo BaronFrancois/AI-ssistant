@@ -13,6 +13,7 @@ interface TerminalProps {
   variables: Record<string, any>;
   onCommandSubmit: (cmd: string) => void;
   currentPath: string;
+  onCollapse?: () => void;
 }
 
 export default function Terminal({
@@ -26,7 +27,8 @@ export default function Terminal({
   setActiveTab,
   variables,
   onCommandSubmit,
-  currentPath
+  currentPath,
+  onCollapse,
 }: TerminalProps) {
   const [terminalInput, setTerminalInput] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -45,6 +47,11 @@ export default function Terminal({
   const getProblemsCount = () => {
     return activeError ? 1 : 0;
   };
+  const terminalTabs = [
+    { key: 'problems', label: 'PROBLEMES' },
+    { key: 'output', label: 'SORTIE' },
+    { key: 'terminal', label: 'TERMINAL' },
+  ];
 
   return (
     <div className="h-full bg-[#1e1e1e] text-[#cccccc] font-sans rounded-none overflow-hidden border-t border-[#2d2d2d] flex flex-col select-none">
@@ -52,8 +59,8 @@ export default function Terminal({
       {/* Log Tab Control Headers */}
       <div className="h-9 flex items-center justify-between flex-shrink-0 px-4 overflow-x-hidden border-b border-[#2d2d2d] bg-[#1e1e1e]">
          <div className="flex gap-4 text-[11px] h-full items-end">
-            {['PROBLEMS', 'OUTPUT', 'DEBUG CONSOLE', 'TERMINAL', 'PORTS'].map(tabStr => {
-               const tabKey = tabStr.toLowerCase().split(' ')[0]; // 'problems', 'output', 'debug', 'terminal', 'ports'
+            {terminalTabs.map((tab) => {
+               const tabKey = tab.key;
                const isActive = activeTab === tabKey;
                return (
                  <button
@@ -63,14 +70,11 @@ export default function Terminal({
                     isActive ? 'text-white border-b border-[#007acc]' : 'text-[#888888] hover:text-[#cccccc]'
                    }`}
                  >
-                    {tabStr}
+                    {tab.label}
                     {tabKey === 'problems' && getProblemsCount() > 0 && (
                       <span className="px-1.5 py-0.5 bg-[#4d1f1f] text-[#f48771] rounded-full text-[9px] font-bold">
                         {getProblemsCount()}
                       </span>
-                    )}
-                    {tabKey === 'debug' && Object.keys(variables).length > 0 && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#007acc]"></span>
                     )}
                  </button>
                );
@@ -88,15 +92,24 @@ export default function Terminal({
                <span className="material-symbols-outlined text-[14px]">play_arrow</span> Run
             </button>
             <div className="w-px h-3 bg-[#444444] mx-1"></div>
-            <span className="flex items-center text-[11px] gap-0.5 hover:bg-[#333333] px-1.5 py-0.5 rounded cursor-pointer">
-               powershell <span className="material-symbols-outlined text-[13px]">keyboard_arrow_down</span>
-            </span>
-            <span className="material-symbols-outlined text-[15px] hover:bg-[#333333] p-0.5 flex justify-center items-center rounded cursor-pointer">add</span>
-            {/* Rotate for standard split view icon */}
-            <span className="material-symbols-outlined text-[15px] hover:bg-[#333333] p-0.5 rounded flex justify-center items-center cursor-pointer" style={{ transform: "rotate(90deg)" }}>vertical_split</span>
-            <span className="material-symbols-outlined text-[15px] hover:bg-[#333333] p-0.5 rounded flex justify-center items-center cursor-pointer" onClick={onClear}>delete</span>
-            <span className="material-symbols-outlined text-[15px] hover:bg-[#333333] p-0.5 rounded flex justify-center items-center cursor-pointer">more_horiz</span>
-            <span className="material-symbols-outlined text-[15px] hover:bg-[#333333] p-0.5 rounded flex justify-center items-center cursor-pointer">close</span>
+            <button
+              type="button"
+              className="material-symbols-outlined text-[15px] hover:bg-[#333333] p-0.5 rounded flex justify-center items-center cursor-pointer bg-transparent border-none text-[#cccccc]"
+              onClick={onClear}
+              title="Vider"
+              aria-label="Vider le terminal"
+            >
+              delete
+            </button>
+            <button
+              type="button"
+              className="material-symbols-outlined text-[15px] hover:bg-[#333333] p-0.5 rounded flex justify-center items-center cursor-pointer bg-transparent border-none text-[#cccccc]"
+              onClick={onCollapse}
+              title="Masquer le terminal"
+              aria-label="Masquer le terminal"
+            >
+              close
+            </button>
          </div>
       </div>
 
@@ -150,6 +163,27 @@ export default function Terminal({
             </form>
             <div ref={endRef} className="h-1 flex-shrink-0" />
           </>
+        )}
+
+        {activeTab === 'output' && (
+          <div className="p-1 font-sans">
+            {outputs.some((out) => out.type !== 'command') ? (
+              <div className="flex flex-col gap-1 font-mono text-xs">
+                {outputs
+                  .filter((out) => out.type !== 'command')
+                  .map((out) => (
+                    <div
+                      key={out.id}
+                      className={out.type === 'stderr' ? 'text-[#f48771] whitespace-pre-wrap' : 'text-[#cccccc] whitespace-pre-wrap'}
+                    >
+                      {out.text}
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <p className="text-[#888888] text-xs">Aucune sortie pour le moment. Cliquez sur Run.</p>
+            )}
+          </div>
         )}
 
         {activeTab === 'debug' && (

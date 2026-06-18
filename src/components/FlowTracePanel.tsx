@@ -38,11 +38,11 @@ export default function FlowTracePanel({
 
   return (
     <div
-      className={`absolute z-[60] w-[min(320px,calc(100%-24px))] ${panelClass} animate-fade-in pointer-events-auto font-sans`}
+      className={`absolute z-[60] w-[min(300px,calc(100%-24px))] ${panelClass} animate-fade-in pointer-events-auto font-sans`}
       style={{
         top,
         right: 8,
-        maxHeight: `calc(100% - ${top}px - 16px)`,
+        maxHeight: `min(300px, calc(100% - ${top}px - 16px))`,
       }}
     >
       <div className={`flex items-center justify-between gap-2 mb-2 pb-2 border-b ${isWords ? 'border-purple-200/60' : 'border-emerald-200/60'}`}>

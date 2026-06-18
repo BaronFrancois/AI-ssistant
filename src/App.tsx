@@ -425,6 +425,12 @@ dire_bonjour("Développeur")
     learner.recordRun();
     clearRunHighlight();
     demoRecorder.recordRun();
+    if (layout.terminal.collapsed) {
+      layout.setTerminalHeight(156);
+      layout.expand('terminal');
+    } else if (layout.terminal.height > 220) {
+      layout.setTerminalHeight(180);
+    }
     setTerminalTab('terminal');
     const code = files[activeFile] || '';
 
@@ -750,7 +756,7 @@ dire_bonjour("Développeur")
             />
 
             {layout.terminal.collapsed ? (
-              <CollapsedBar label="Terminal" onExpand={() => layout.expand('terminal')} />
+              <CollapsedBar label="Run / Terminal" onExpand={() => layout.expand('terminal')} />
             ) : (
             <div
               data-tour="terminal"
@@ -795,6 +801,7 @@ dire_bonjour("Développeur")
                 variables={evaluatedVariables}
                 onCommandSubmit={onCommandSubmit}
                 currentPath={currentPath}
+                onCollapse={() => layout.collapse('terminal')}
               />
             </div>
             )}
@@ -884,9 +891,6 @@ dire_bonjour("Développeur")
           onSkip={() => {
             setShowOnboarding(false);
             sessionStorage.setItem('aissistant-onboarded', '1');
-            // Le parcours par défaut lance directement la démonstration guidée
-            // (le « tuto d'accueil » façon jeu vidéo) sur l'étape en cours.
-            startGuide();
           }}
         />
       )}

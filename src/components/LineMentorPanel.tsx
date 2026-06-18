@@ -330,15 +330,15 @@ export default function LineMentorPanel({
   return (
     <div
       ref={panelRef}
-      className={`absolute z-[68] w-[min(440px,calc(100%-24px))] line-mentor-panel ui-surface--light animate-fade-in pointer-events-auto font-sans flex flex-col ${
+      className={`absolute z-[68] w-[min(380px,calc(100%-24px))] line-mentor-panel ui-surface--light animate-fade-in pointer-events-auto font-sans flex flex-col ${
         dragging ? 'line-mentor-panel--dragging' : ''
       }`}
       style={{
         top: panelTop,
         left: pos ? panelLeft : undefined,
         right: pos ? undefined : 8,
-        maxHeight: `calc(100% - ${panelTop}px - 12px)`,
-        minHeight: 280,
+        maxHeight: `min(340px, calc(100% - ${panelTop}px - 12px))`,
+        minHeight: 220,
       }}
     >
       <div
@@ -373,7 +373,7 @@ export default function LineMentorPanel({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto flex flex-col gap-2 min-h-[160px] max-h-[min(320px,45vh)] mb-3 px-0.5">
+      <div className="flex-1 overflow-y-auto flex flex-col gap-2 min-h-[120px] max-h-[min(260px,38vh)] mb-3 px-0.5">
         {messages.map((msg, idx) => {
           const isLastAssistant =
             msg.sender === 'assistant' &&
