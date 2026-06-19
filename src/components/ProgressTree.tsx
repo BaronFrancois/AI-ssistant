@@ -7,6 +7,7 @@ import {
   getModuleMasteryPercent,
   HELP_CREDIT,
 } from '../lib/curriculum/skillTree';
+import { GLOBAL_OBJECTIVES } from '../lib/curriculum/objectives';
 
 interface ProgressTreeProps {
   concepts: MasteryConcept[];
@@ -22,6 +23,15 @@ export default function ProgressTree({
   onToggleConcept,
 }: ProgressTreeProps) {
   const progressPercent = getGlobalMasteryPercent(stepProgress);
+  const stepById = React.useMemo(
+    () =>
+      new Map(
+        GLOBAL_OBJECTIVES.flatMap((objective) =>
+          objective.steps.map((step) => [step.id, step] as const)
+        )
+      ),
+    []
+  );
 
   const modules = PYTHON_SKILL_MODULES.map((mod) => {
     const { credited, max, ratio } = getModuleMasteryPercent(mod.id, stepProgress);
@@ -141,6 +151,22 @@ export default function ProgressTree({
               <p className="text-xs text-slate-400 leading-relaxed mt-2">{m.description}</p>
 
               <div className="mt-3">
+                <span className="text-[10px] text-slate-500 font-bold uppercase block mb-1.5">
+                  Notions couvertes
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {m.lessons.map((lesson) => (
+                    <span
+                      key={lesson}
+                      className="text-[10px] px-2 py-1 rounded-md bg-slate-900 text-slate-300 border border-slate-800"
+                    >
+                      {lesson}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-3">
                 <div className="flex justify-between text-[10px] text-slate-500 mb-1">
                   <span>Crédit obtenu</span>
                   <span>
@@ -163,12 +189,14 @@ export default function ProgressTree({
                   {m.stepIds.length > 0 ? (
                     m.stepIds.map((stepId) => {
                       const rec = stepProgress.find((r) => r.stepId === stepId);
+                      const step = stepById.get(stepId);
                       const label = rec
-                        ? `${stepId} (${Math.round(HELP_CREDIT[rec.helpLevel] * 100)}%)`
-                        : stepId;
+                        ? `${step?.title ?? stepId} (${Math.round(HELP_CREDIT[rec.helpLevel] * 100)}%)`
+                        : (step?.title ?? stepId);
                       return (
                         <span
                           key={stepId}
+                          title={step?.instruction ?? stepId}
                           className={`text-[10px] px-2 py-1 rounded-md border ${
                             rec
                               ? 'bg-indigo-950/40 text-indigo-200 border-indigo-800'

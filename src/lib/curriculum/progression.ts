@@ -29,14 +29,12 @@ export function getCurrentMission(
       if (completedStepIds.includes(step.id)) continue;
 
       const passed = step.verify ? step.verify(code, lastStdout) : false;
-      if (passed) continue;
-
       return {
         objective,
         step,
         stepIndex: i + 1,
         totalSteps: relevantSteps.length,
-        completed: false,
+        completed: passed,
       };
     }
   }

@@ -298,10 +298,16 @@ dire_bonjour("Développeur")
   }, [currentMission, skillMastery]);
 
   const finishGuide = React.useCallback(() => {
+    if (
+      guideStep &&
+      (!guideStep.verify || guideStep.verify(activeCodeRef.current, lastStdoutRef.current))
+    ) {
+      completeStepWithCredit(guideStep.id, 'guided');
+    }
     setShowTour(false);
     setGuideStep(null);
     setRecordedDemo(null);
-  }, []);
+  }, [guideStep]);
 
   const clearRunHighlight = () => setHighlightRun(false);
 
@@ -503,8 +509,9 @@ dire_bonjour("Développeur")
       onRunScript();
     } else if (ann.action === 'validate' && currentMission) {
       if (currentMission.step.verify?.(activeCode, lastStdout)) {
-        setCompletedStepIds((prev) =>
-          prev.includes(currentMission.step.id) ? prev : [...prev, currentMission.step.id]
+        completeStepWithCredit(
+          currentMission.step.id,
+          missionHelp.phase === 'revealed' ? 'heavy' : missionHelp.isOpen ? 'guided' : 'solo'
         );
       }
     }
