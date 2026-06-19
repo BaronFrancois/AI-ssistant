@@ -53,6 +53,7 @@ interface LineMentorPanelProps {
   onApplySandbox?: (snippet: string) => void;
   onTaskVerified?: (result: TaskVerificationResult) => void;
   onLlmLogged?: () => void;
+  initialQuestion?: string;
 }
 
 interface PanelPosition {
@@ -113,6 +114,7 @@ export default function LineMentorPanel({
   onApplySandbox,
   onTaskVerified,
   onLlmLogged,
+  initialQuestion,
 }: LineMentorPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -243,6 +245,12 @@ export default function LineMentorPanel({
   useEffect(() => {
     if (openedRef.current) return;
     openedRef.current = true;
+    const firstQuestion = initialQuestion?.trim();
+    if (firstQuestion) {
+      setMessages([{ id: `u-${Date.now()}`, sender: 'user', text: firstQuestion }]);
+      askMentor(firstQuestion, false, 1);
+      return;
+    }
     askMentor('', true);
   }, [lineIndex]);
 

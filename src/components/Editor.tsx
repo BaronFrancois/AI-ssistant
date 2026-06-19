@@ -18,6 +18,7 @@ import BlankPageHelper from './editor/BlankPageHelper';
 import CopilotMenu from './editor/CopilotMenu';
 import DidacticGuidePopup from './editor/DidacticGuidePopup';
 import HoverHintTooltip from './editor/HoverHintTooltip';
+import IdleIntentBubble from './editor/IdleIntentBubble';
 import ContextualAiBubble, {
   ContextualAiBubbleData,
   ContextualAiBubbleMessage,
@@ -137,7 +138,18 @@ export default function Editor({
   const [guidePopupOpen, setGuidePopupOpen] = useState(false);
   const [contextModeActive, setContextModeActive] = useState(false);
   const [contextBubble, setContextBubble] = useState<ContextualAiBubbleData | null>(null);
+  const [idleIntentBubble, setIdleIntentBubble] = useState<{
+    x: number;
+    y: number;
+    lineIndex: number;
+  } | null>(null);
+  const [lineMentorInitialQuestion, setLineMentorInitialQuestion] = useState<{
+    key: number;
+    lineIndex: number;
+    question: string;
+  } | null>(null);
   const contextHoverTimer = useRef<NodeJS.Timeout | null>(null);
+  const idleIntentTimer = useRef<NodeJS.Timeout | null>(null);
   const contextAbortRef = useRef<AbortController | null>(null);
   const contextRequestKeyRef = useRef('');
   const lastContextHoverKey = useRef('');
@@ -224,6 +236,12 @@ export default function Editor({
     contextHoverTimer.current = null;
   }, []);
 
+  const clearIdleIntent = useCallback(() => {
+    if (idleIntentTimer.current) clearTimeout(idleIntentTimer.current);
+    idleIntentTimer.current = null;
+    setIdleIntentBubble(null);
+  }, []);
+
   const closeContextBubble = useCallback(() => {
     clearContextHoverTimer();
     contextAbortRef.current?.abort();
@@ -232,6 +250,33 @@ export default function Editor({
     lastContextHoverKey.current = '';
     setContextBubble(null);
   }, [clearContextHoverTimer]);
+
+  useEffect(() => {
+    return () => {
+      if (idleIntentTimer.current) clearTimeout(idleIntentTimer.current);
+    };
+  }, []);
+
+  const scheduleIdleIntent = useCallback(
+    (lineIndex: number, x: number, y: number) => {
+      clearIdleIntent();
+      if (
+        didacticLevel !== 3 ||
+        missionHelp?.isOpen ||
+        contextModeActive ||
+        flowTraceRef.current ||
+        wordBreakdown ||
+        lineMentorLine != null
+      ) {
+        return;
+      }
+
+      idleIntentTimer.current = setTimeout(() => {
+        setIdleIntentBubble({ lineIndex, x, y });
+      }, 5000);
+    },
+    [clearIdleIntent, contextModeActive, didacticLevel, lineMentorLine, missionHelp?.isOpen, wordBreakdown]
+  );
 
   const openFlowTrace = useCallback(
     async (anchorLine: number, opts?: { selection?: string; startLine?: number; endLine?: number; title?: string }) => {
@@ -246,6 +291,7 @@ export default function Editor({
 
       setWordBreakdown(null);
       closeContextBubble();
+      clearIdleIntent();
       setGuidePopupOpen(false);
       setLineMentorSelectionContext(null);
       onLineMentorClose?.();
@@ -311,7 +357,7 @@ export default function Editor({
         }
       }
     },
-    [code, didacticLevel, clearHoverHint, closeContextBubble, onLineMentorClose]
+    [code, didacticLevel, clearHoverHint, clearIdleIntent, closeContextBubble, onLineMentorClose]
   );
 
   const getContextLocalText = useCallback(
@@ -344,6 +390,7 @@ export default function Editor({
       contextHoverTimer.current = setTimeout(async () => {
         contextRequestKeyRef.current = cacheKey;
         clearHoverHint();
+        clearIdleIntent();
         setGuidePopupOpen(false);
         setFlowTrace(null);
         setWordBreakdown(null);
@@ -441,6 +488,7 @@ Contraintes:
       activeFile,
       clearContextHoverTimer,
       clearHoverHint,
+      clearIdleIntent,
       code,
       contextModeActive,
       didacticLevel,
@@ -624,6 +672,8 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
   );
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    clearIdleIntent();
+    setLineMentorInitialQuestion(null);
     onCodeChange(e.target.value);
     setCursorPos(e.target.selectionStart);
     if (textareaRef.current) setScrollTop(textareaRef.current.scrollTop);
@@ -662,7 +712,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
       maybeSelectEditSpot(pos);
     }
 
-    const mentorClick = e.ctrlKey || e.metaKey || line.trim() === '';
+    const mentorClick = e.ctrlKey || e.metaKey;
 
     if (
       didacticLevel === 3 &&
@@ -673,9 +723,25 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
     ) {
       if (lineMentorLine === lineIndex) {
         onLineMentorClose?.();
+        setLineMentorInitialQuestion(null);
       } else {
         setGuidePopupOpen(false);
+        setLineMentorInitialQuestion(null);
         onLineMentorOpen?.(lineIndex);
+      }
+      clearIdleIntent();
+      return;
+    }
+
+    if (!e.shiftKey && !e.altKey && !missionHelp?.isOpen) {
+      const container = codeContainerRef.current;
+      if (container) {
+        const containerRect = container.getBoundingClientRect();
+        scheduleIdleIntent(
+          lineIndex,
+          e.clientX - containerRect.left + 12,
+          Math.max(18, lineIndex * 22 + 18 - scrollTop)
+        );
       }
     }
   };
@@ -688,6 +754,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
     maybeSelectEditSpot(start);
 
     if (start !== end && end - start >= 1) {
+      clearIdleIntent();
       const rawSelection = code.substring(start, end);
       const startLine = lineFromOffset(code, start);
       const endLine = lineFromOffset(code, end);
@@ -759,6 +826,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
   const handleLineDoubleClick = () => {
     const lineIndex = code.substring(0, cursorPos).split('\n').length - 1;
     if (isHintableLine(lines[lineIndex] ?? '')) {
+      clearIdleIntent();
       setGuidePopupOpen(false);
       closeContextBubble();
       setWordBreakdown(null);
@@ -768,6 +836,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
   };
 
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
+    clearIdleIntent();
     setScrollTop(e.currentTarget.scrollTop);
   };
 
@@ -790,6 +859,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    clearIdleIntent();
     if (e.key !== 'Tab') return;
     const ta = textareaRef.current;
     if (!ta) return;
@@ -863,7 +933,10 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
   }, [lineMentorLine]);
 
   useEffect(() => {
-    if (lineMentorLine == null) setLineMentorSelectionContext(null);
+    if (lineMentorLine == null) {
+      setLineMentorSelectionContext(null);
+      setLineMentorInitialQuestion(null);
+    }
   }, [lineMentorLine]);
 
   useEffect(() => {
@@ -880,6 +953,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
     setFlowTrace(null);
     setWordBreakdown(null);
     setLineMentorSelectionContext(null);
+    setLineMentorInitialQuestion(null);
     onLineMentorClose?.();
   }, [clearHoverHint, closeContextBubble, contextModeActive, onLineMentorClose]);
 
@@ -948,8 +1022,25 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
       : `selection lignes ${activeSelection.startLine + 1}-${activeSelection.endLine + 1}`
     : null;
 
+  const openLineMentorWithQuestion = (lineIndex: number, question: string) => {
+    clearIdleIntent();
+    setGuidePopupOpen(false);
+    closeContextBubble();
+    setFlowTrace(null);
+    setWordBreakdown(null);
+    setLineMentorSelectionContext(null);
+    setLineMentorInitialQuestion({
+      key: Date.now(),
+      lineIndex,
+      question,
+    });
+    onLineMentorOpen?.(lineIndex);
+  };
+
   const openActionLineMentor = () => {
     if (actionLineIndex == null) return;
+    clearIdleIntent();
+    setLineMentorInitialQuestion(null);
     setGuidePopupOpen(false);
     closeContextBubble();
     setFlowTrace(null);
@@ -960,6 +1051,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
 
   const openActionFlow = () => {
     if (actionLineIndex == null) return;
+    clearIdleIntent();
     setGuidePopupOpen(false);
     closeContextBubble();
     onLineMentorClose?.();
@@ -968,6 +1060,8 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
 
   const openSelectionQuestion = () => {
     if (!activeSelection) return;
+    clearIdleIntent();
+    setLineMentorInitialQuestion(null);
     onSelectionQuestion?.();
     setGuidePopupOpen(false);
     closeContextBubble();
@@ -1204,6 +1298,30 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
               />
             )}
 
+            {idleIntentBubble &&
+              !missionHelp?.isOpen &&
+              lineMentorLine == null &&
+              !flowTrace &&
+              !wordBreakdown &&
+              !contextBubble && (
+                <IdleIntentBubble
+                  x={idleIntentBubble.x}
+                  y={idleIntentBubble.y}
+                  lineIndex={idleIntentBubble.lineIndex}
+                  lineText={lines[idleIntentBubble.lineIndex] ?? ''}
+                  containerWidth={codeContainerRef.current?.clientWidth ?? 400}
+                  onClose={clearIdleIntent}
+                  onAsk={(question) =>
+                    openLineMentorWithQuestion(idleIntentBubble.lineIndex, question)
+                  }
+                  onTraceFlow={() => {
+                    const line = idleIntentBubble.lineIndex;
+                    clearIdleIntent();
+                    openFlowTrace(line, { title: `Flux ligne ${line + 1}` });
+                  }}
+                />
+              )}
+
             {wordBreakdown && !missionHelp?.isOpen && (
               <FlowTracePanel
                 variant="words"
@@ -1285,7 +1403,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
 
             {lineMentorLine != null && !missionHelp?.isOpen && (
               <LineMentorPanel
-                key={`${lineMentorLine}:${lineMentorSelectionContext ? 'selection' : 'line'}`}
+                key={`${lineMentorLine}:${lineMentorSelectionContext ? 'selection' : 'line'}:${lineMentorInitialQuestion?.key ?? 'manual'}`}
                 lineIndex={lineMentorLine}
                 scrollTop={scrollTop}
                 activeCode={code}
@@ -1306,6 +1424,11 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
                 onApplySandbox={onLineMentorApplySandbox}
                 onTaskVerified={onLineMentorTaskVerified}
                 onLlmLogged={onLlmLogged}
+                initialQuestion={
+                  lineMentorInitialQuestion?.lineIndex === lineMentorLine
+                    ? lineMentorInitialQuestion.question
+                    : undefined
+                }
               />
             )}
 
