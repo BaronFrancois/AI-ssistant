@@ -96,7 +96,7 @@ dire_bonjour("Développeur")
   const [showProgressTree, setShowProgressTree] = React.useState(false);
   const [completedStepIds, setCompletedStepIds] = React.useState<string[]>([]);
   const [stepProgress, setStepProgress] = React.useState(() => loadStepProgress());
-  const lineMentorHelpRef = React.useRef(false);
+  const mentorHelpRef = React.useRef(false);
   const [lastStdout, setLastStdout] = React.useState(
     'Bonjour, Développeur ! Bienvenue dans l\'espace de travail AIssistant.'
   );
@@ -172,7 +172,7 @@ dire_bonjour("Développeur")
 
   const handleTaskVerified = (check: TaskVerificationResult) => {
     if (!check.linkedStepId || !check.passed) return;
-    completeStepWithCredit(check.linkedStepId, lineMentorHelpRef.current ? 'guided' : 'solo');
+    completeStepWithCredit(check.linkedStepId, mentorHelpRef.current ? 'guided' : 'solo');
   };
 
   const activeCode = files[activeFile] || '';
@@ -221,13 +221,10 @@ dire_bonjour("Développeur")
     highlightText: string;
   } | null>(null);
 
-  const [lineMentorLine, setLineMentorLine] = React.useState<number | null>(null);
-  const [lineExchangeKey, setLineExchangeKey] = React.useState(0);
-  const [lineExchange, setLineExchange] = React.useState<{
-    key: number;
-    line: number;
-    user: string;
-    assistant: string;
+  const [rightMentorRequest, setRightMentorRequest] = React.useState<{
+    id: number;
+    text: string;
+    systemContext?: string;
   } | null>(null);
   const [microQuest, setMicroQuest] = React.useState<{
     label: string;
@@ -318,6 +315,20 @@ dire_bonjour("Développeur")
 
   const bumpLlmLog = () => setLlmLogRefreshKey((k) => k + 1);
 
+  const sendToRightMentor = React.useCallback(
+    (request: { text: string; systemContext?: string }) => {
+      mentorHelpRef.current = true;
+      learner.recordMentorOpen();
+      layout.expand('right');
+      setRightMentorRequest({
+        id: Date.now(),
+        text: request.text,
+        systemContext: request.systemContext,
+      });
+    },
+    [layout, learner]
+  );
+
   React.useEffect(() => {
     setMicroQuest(null);
   }, [currentMission?.step.id]);
@@ -356,7 +367,7 @@ dire_bonjour("Développeur")
     const mission = getCurrentMission(didacticLevel, concepts, code, stdout, completedStepIds);
     if (mission?.step.verify?.(code, stdout)) {
       const baseHelp =
-        lineMentorHelpRef.current || missionHelp.phase === 'revealed'
+        mentorHelpRef.current || missionHelp.phase === 'revealed'
           ? missionHelp.phase === 'revealed'
             ? 'heavy'
             : 'guided'
@@ -727,39 +738,8 @@ dire_bonjour("Développeur")
               focusSpotRequest={
                 focusSpot ? { ...focusSpot, key: focusSpotKey } : null
               }
-              lineMentorLine={lineMentorLine}
-              onLineMentorOpen={(line) => {
-                lineMentorHelpRef.current = true;
-                learner.recordMentorOpen();
-                setLineMentorLine(line);
-              }}
-              onLineMentorClose={() => setLineMentorLine(null)}
-              onLineMentorExchange={(line, user, assistant) => {
-                const key = lineExchangeKey + 1;
-                setLineExchangeKey(key);
-                setLineExchange({ key, line, user, assistant });
-              }}
-              onLineMentorQuest={(label, task, intent) =>
-                setMicroQuest({ label, task, intent })
-              }
-              lastStdout={lastStdout}
-              onLineMentorHighlight={(lineIndex, highlightText) => {
-                setFocusSpot({ lineIndex, highlightText });
-                setFocusSpotKey((k) => k + 1);
-              }}
-              onLineMentorHighlightRun={() =>
-                showRunHighlight('Modifiez le code si besoin, puis cliquez Run Script')
-              }
-              onLineMentorApplySandbox={(snippet) => {
-                if (lineMentorLine != null) {
-                  applyCodeFromMentor(snippet, lineMentorLine);
-                } else {
-                  applyCodeFromMentor(snippet);
-                }
-              }}
-              onLineMentorTaskVerified={handleTaskVerified}
-              onLlmLogged={bumpLlmLog}
               onSelectionQuestion={learner.recordSelectionQuestion}
+              onAskMentor={sendToRightMentor}
             />
 
             {layout.terminal.collapsed ? (
@@ -841,6 +821,7 @@ dire_bonjour("Développeur")
               onApplySandbox={(snippet) => applyCodeFromMentor(snippet)}
               errorHelpTrigger={errorHelpTrigger}
               onLlmLogged={bumpLlmLog}
+              externalRequest={rightMentorRequest}
             />
             <CollapseButton side="right" onCollapse={() => layout.collapse('right')} />
           </div>

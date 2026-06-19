@@ -1,4 +1,4 @@
-import LearningMentor from './LearningMentor';
+import LearningMentor, { MentorExternalRequest } from './LearningMentor';
 import { DidacticLevel } from '../types';
 import { ComprehensionQuest } from '../hooks/useLearnerProfile';
 
@@ -16,6 +16,7 @@ interface RightSidebarProps {
   onApplySandbox?: (snippet: string) => void;
   errorHelpTrigger?: number;
   onLlmLogged?: () => void;
+  externalRequest?: MentorExternalRequest | null;
 }
 
 export default function RightSidebar({
@@ -32,6 +33,7 @@ export default function RightSidebar({
   onApplySandbox,
   errorHelpTrigger = 0,
   onLlmLogged,
+  externalRequest,
 }: RightSidebarProps) {
   return (
     <aside className="w-full h-full bg-[#17181c] border-l border-[#2d2d2d] flex flex-col overflow-hidden select-none">
@@ -71,6 +73,7 @@ export default function RightSidebar({
           onApplySandbox={onApplySandbox}
           errorHelpTrigger={errorHelpTrigger}
           onLlmLogged={onLlmLogged}
+          externalRequest={externalRequest}
           className="h-full max-h-none min-h-0"
           showHeader={false}
         />

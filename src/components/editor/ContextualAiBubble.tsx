@@ -52,7 +52,7 @@ export default function ContextualAiBubble({
         <div className="min-w-0">
           <div className="context-ai-bubble__kicker">
             <span className="material-symbols-outlined text-[13px]">auto_awesome</span>
-            Mode IA · ligne {bubble.lineIndex + 1}
+            Indice local - ligne {bubble.lineIndex + 1}
           </div>
           <h4>{bubble.title}</h4>
         </div>
@@ -97,7 +97,7 @@ export default function ContextualAiBubble({
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           disabled={bubble.loading}
-          placeholder="Demander pourquoi..."
+          placeholder="Demander au mentor..."
         />
         <button type="submit" disabled={bubble.loading || !question.trim()} aria-label="Envoyer">
           <span className="material-symbols-outlined text-[15px]">send</span>

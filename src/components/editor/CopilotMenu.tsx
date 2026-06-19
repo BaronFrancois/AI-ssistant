@@ -41,7 +41,7 @@ export default function CopilotMenu({
         <div className="bg-sky-950/95 border border-sky-500/40 shadow-xl rounded-xl px-3 py-2 text-[11px] text-sky-100 font-sans animate-fade-in max-w-[260px]">
           <div className="flex items-center gap-1.5 font-bold">
             <span className="material-symbols-outlined text-[14px] text-sky-300">auto_awesome</span>
-            Mode IA actif
+            Mode contexte actif
           </div>
           <p className="mt-0.5 text-sky-200/80 leading-snug">
             Survolez une ligne pour ouvrir une bulle. Une seule bulle reste active.
@@ -79,8 +79,8 @@ export default function CopilotMenu({
                 {contextModeActive ? 'toggle_on' : 'toggle_off'}
               </span>
               <div>
-                <div className="text-xs font-semibold">Mode IA contextuel</div>
-                <div className="text-[10px] text-gray-500">Survol stable = bulle courte avec question possible</div>
+                <div className="text-xs font-semibold">Mode contexte local</div>
+                <div className="text-[10px] text-gray-500">Survol stable = indice court, question a droite</div>
               </div>
             </button>
 
@@ -129,12 +129,12 @@ export default function CopilotMenu({
       <div className="group flex justify-end gap-2 relative">
         {!contextModeActive && !showCopilotMenu && (
           <div className="bg-[#1e1e1e] border border-[#3e3e42] shadow-xl rounded-lg p-2.5 flex invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all absolute bottom-3 right-24 w-52 text-[11px] text-gray-300 pointer-events-none whitespace-normal text-center">
-            Activer le mode IA survol
+            Activer les indices au survol
           </div>
         )}
         <button
           type="button"
-          title={contextModeActive ? 'Desactiver le mode IA' : 'Activer le mode IA contextuel'}
+          title={contextModeActive ? 'Desactiver les indices au survol' : 'Activer les indices au survol'}
           onClick={onToggleContextMode}
           className={`aissistant-action-btn ${contextModeActive ? 'aissistant-action-btn--active' : ''}`}
         >

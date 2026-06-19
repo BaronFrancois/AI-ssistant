@@ -13,7 +13,6 @@ import {
 } from '../lib/codeAnalysis';
 import FlowTracePanel from './FlowTracePanel';
 import MissionHelpPanel from './MissionHelpPanel';
-import LineMentorPanel from './LineMentorPanel';
 import BlankPageHelper from './editor/BlankPageHelper';
 import CopilotMenu from './editor/CopilotMenu';
 import DidacticGuidePopup from './editor/DidacticGuidePopup';
@@ -21,13 +20,10 @@ import HoverHintTooltip from './editor/HoverHintTooltip';
 import IdleIntentBubble from './editor/IdleIntentBubble';
 import ContextualAiBubble, {
   ContextualAiBubbleData,
-  ContextualAiBubbleMessage,
 } from './editor/ContextualAiBubble';
 import { MissionHelpController } from '../hooks/useMissionHelp';
 import { CoachAnnotation } from '../lib/coach/annotations';
 import { computeLearningHint } from '../lib/editorLearningHint';
-import { fetchGeminiStream } from '../lib/geminiStream';
-import { stripStreamingMentorText } from '../lib/mentorActions';
 
 function getContextBubbleTitle(line: string, lineIndex: number): string {
   const trimmed = line.trim();
@@ -40,7 +36,7 @@ function getContextBubbleTitle(line: string, lineIndex: number): string {
 }
 
 function cleanContextBubbleText(raw: string, maxLength = 520): string {
-  const cleaned = stripStreamingMentorText(raw)
+  const cleaned = raw
     .replace(/\n---\nQU[EÊ]TES?:[\s\S]*$/i, '')
     .replace(/\nQU[EÊ]TES?:[\s\S]*$/i, '')
     .replace(/```[\s\S]*?```/g, 'exemple de code')
@@ -64,18 +60,8 @@ interface EditorProps {
   activeCodeCoach?: CoachAnnotation | null;
   onCodeSpotClick?: (lineIndex: number, highlightText: string) => void;
   focusSpotRequest?: { lineIndex: number; highlightText: string; key: number } | null;
-  lineMentorLine?: number | null;
-  onLineMentorOpen?: (lineIndex: number) => void;
-  onLineMentorClose?: () => void;
-  onLineMentorExchange?: (lineIndex: number, user: string, assistant: string) => void;
-  onLineMentorQuest?: (label: string, task: string, intent?: string) => void;
-  lastStdout?: string;
-  onLineMentorHighlight?: (lineIndex: number, highlightText: string) => void;
-  onLineMentorHighlightRun?: () => void;
-  onLineMentorApplySandbox?: (snippet: string) => void;
-  onLineMentorTaskVerified?: (result: import('../lib/curriculum/taskVerification').TaskVerificationResult) => void;
-  onLlmLogged?: () => void;
   onSelectionQuestion?: () => void;
+  onAskMentor?: (request: { text: string; systemContext?: string }) => void;
 }
 
 export default function Editor({
@@ -90,18 +76,8 @@ export default function Editor({
   activeCodeCoach,
   onCodeSpotClick,
   focusSpotRequest,
-  lineMentorLine,
-  onLineMentorOpen,
-  onLineMentorClose,
-  onLineMentorExchange,
-  onLineMentorQuest,
-  onLlmLogged,
-  lastStdout = '',
-  onLineMentorHighlight,
-  onLineMentorHighlightRun,
-  onLineMentorApplySandbox,
-  onLineMentorTaskVerified,
   onSelectionQuestion,
+  onAskMentor,
 }: EditorProps) {
   const code = files[activeFile] || '';
   const lines = code.split('\n');
@@ -130,11 +106,6 @@ export default function Editor({
     startLine: number;
     endLine: number;
   } | null>(null);
-  const [lineMentorSelectionContext, setLineMentorSelectionContext] = useState<{
-    text: string;
-    startLine: number;
-    endLine: number;
-  } | null>(null);
   const [guidePopupOpen, setGuidePopupOpen] = useState(false);
   const [contextModeActive, setContextModeActive] = useState(false);
   const [contextBubble, setContextBubble] = useState<ContextualAiBubbleData | null>(null);
@@ -143,15 +114,8 @@ export default function Editor({
     y: number;
     lineIndex: number;
   } | null>(null);
-  const [lineMentorInitialQuestion, setLineMentorInitialQuestion] = useState<{
-    key: number;
-    lineIndex: number;
-    question: string;
-  } | null>(null);
   const contextHoverTimer = useRef<NodeJS.Timeout | null>(null);
   const idleIntentTimer = useRef<NodeJS.Timeout | null>(null);
-  const contextAbortRef = useRef<AbortController | null>(null);
-  const contextRequestKeyRef = useRef('');
   const lastContextHoverKey = useRef('');
   const contextCacheRef = useRef<
     Map<string, { title: string; text: string; source: 'llm' | 'fallback' }>
@@ -244,9 +208,6 @@ export default function Editor({
 
   const closeContextBubble = useCallback(() => {
     clearContextHoverTimer();
-    contextAbortRef.current?.abort();
-    contextAbortRef.current = null;
-    contextRequestKeyRef.current = '';
     lastContextHoverKey.current = '';
     setContextBubble(null);
   }, [clearContextHoverTimer]);
@@ -265,8 +226,7 @@ export default function Editor({
         missionHelp?.isOpen ||
         contextModeActive ||
         flowTraceRef.current ||
-        wordBreakdown ||
-        lineMentorLine != null
+        wordBreakdown
       ) {
         return;
       }
@@ -275,7 +235,7 @@ export default function Editor({
         setIdleIntentBubble({ lineIndex, x, y });
       }, 5000);
     },
-    [clearIdleIntent, contextModeActive, didacticLevel, lineMentorLine, missionHelp?.isOpen, wordBreakdown]
+    [clearIdleIntent, contextModeActive, didacticLevel, missionHelp?.isOpen, wordBreakdown]
   );
 
   const openFlowTrace = useCallback(
@@ -293,8 +253,6 @@ export default function Editor({
       closeContextBubble();
       clearIdleIntent();
       setGuidePopupOpen(false);
-      setLineMentorSelectionContext(null);
-      onLineMentorClose?.();
       lastSelectionWordKey.current = '';
 
       flowAbortRef.current?.abort();
@@ -357,7 +315,7 @@ export default function Editor({
         }
       }
     },
-    [code, didacticLevel, clearHoverHint, clearIdleIntent, closeContextBubble, onLineMentorClose]
+    [code, didacticLevel, clearHoverHint, clearIdleIntent, closeContextBubble]
   );
 
   const getContextLocalText = useCallback(
@@ -388,14 +346,11 @@ export default function Editor({
       clearContextHoverTimer();
 
       contextHoverTimer.current = setTimeout(async () => {
-        contextRequestKeyRef.current = cacheKey;
         clearHoverHint();
         clearIdleIntent();
         setGuidePopupOpen(false);
         setFlowTrace(null);
         setWordBreakdown(null);
-        setLineMentorSelectionContext(null);
-        onLineMentorClose?.();
 
         const cached = contextCacheRef.current.get(cacheKey);
         if (cached) {
@@ -413,75 +368,17 @@ export default function Editor({
 
         const title = getContextBubbleTitle(line, lineIndex);
         const localText = getContextLocalText(lineIndex);
+        contextCacheRef.current.set(cacheKey, { title, text: localText, source: 'fallback' });
         setContextBubble({
           x,
           y,
           lineIndex,
           title,
           text: localText,
-          loading: true,
+          loading: false,
           source: 'local',
           messages: [],
         });
-
-        contextAbortRef.current?.abort();
-        const controller = new AbortController();
-        contextAbortRef.current = controller;
-
-        const prompt = `Mode bulle IDE contextuelle.
-Fichier: ${activeFile}
-Ligne cible ${lineIndex + 1}: ${normalizedLine}
-
-Objectif: expliquer cette ligne a un debutant en tenant compte du fichier complet.
-Contraintes:
-- 2 phrases maximum.
-- Pas de markdown.
-- Pas de menu.
-- Ne donne pas de correction complete.
-- Termine par une question courte uniquement si elle aide vraiment.`;
-
-        try {
-          const full = await fetchGeminiStream(
-            '/api/gemini/explain',
-            {
-              code,
-              error: '',
-              level: didacticLevel,
-              userQuestion: prompt,
-              concept: `Bulle ligne ${lineIndex + 1}`,
-              conversationTurn: 2,
-            },
-            (delta) => {
-              if (controller.signal.aborted || contextRequestKeyRef.current !== cacheKey) return;
-              const text = cleanContextBubbleText(delta);
-              if (!text) return;
-              setContextBubble((bubble) =>
-                bubble && bubble.lineIndex === lineIndex
-                  ? { ...bubble, text, loading: false, source: 'llm' }
-                  : bubble
-              );
-            },
-            undefined,
-            { signal: controller.signal }
-          );
-          if (controller.signal.aborted || contextRequestKeyRef.current !== cacheKey) return;
-          const text = cleanContextBubbleText(full) || localText;
-          contextCacheRef.current.set(cacheKey, { title, text, source: 'llm' });
-          setContextBubble((bubble) =>
-            bubble && bubble.lineIndex === lineIndex
-              ? { ...bubble, title, text, loading: false, source: 'llm' }
-              : bubble
-          );
-          onLlmLogged?.();
-        } catch {
-          if (controller.signal.aborted || contextRequestKeyRef.current !== cacheKey) return;
-          contextCacheRef.current.set(cacheKey, { title, text: localText, source: 'fallback' });
-          setContextBubble((bubble) =>
-            bubble && bubble.lineIndex === lineIndex
-              ? { ...bubble, title, text: localText, loading: false, source: 'fallback' }
-              : bubble
-          );
-        }
       }, 780);
     },
     [
@@ -495,101 +392,26 @@ Contraintes:
       getContextLocalText,
       lines,
       missionHelp?.isOpen,
-      onLineMentorClose,
-      onLlmLogged,
     ]
   );
 
   const askContextBubble = useCallback(
-    async (question: string) => {
+    (question: string) => {
       const active = contextBubble;
       if (!active || active.loading) return;
       const line = lines[active.lineIndex] ?? '';
-      const assistantId = `ctx-a-${Date.now()}`;
-      const nextMessages: ContextualAiBubbleMessage[] = [
-        ...(active.messages ?? []),
-        { id: `ctx-u-${Date.now()}`, sender: 'user', text: question },
-        { id: assistantId, sender: 'assistant', text: '', loading: true },
-      ];
-
-      setContextBubble({ ...active, messages: nextMessages });
-
-      contextAbortRef.current?.abort();
-      const controller = new AbortController();
-      contextAbortRef.current = controller;
-
-      const prompt = `Mode reponse dans une petite bulle IDE.
+      onAskMentor?.({
+        text: question,
+        systemContext: `Question depuis une bulle contextuelle de l'editeur.
 Fichier: ${activeFile}
-Ligne cible ${active.lineIndex + 1}: ${line.trim()}
-Explication deja donnee: ${active.text}
-Question de l'eleve: ${question}
+Ligne ${active.lineIndex + 1}: ${line.trim() || '(ligne vide)'}
+Indice local affiche: ${active.text}
 
-Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le code complet.`;
-
-      try {
-        const full = await fetchGeminiStream(
-          '/api/gemini/explain',
-          {
-            code,
-            error: '',
-            level: didacticLevel,
-            userQuestion: prompt,
-            concept: `Question bulle ligne ${active.lineIndex + 1}`,
-            conversationTurn: 3,
-          },
-          (delta) => {
-            if (controller.signal.aborted) return;
-            const text = cleanContextBubbleText(delta, 760);
-            setContextBubble((bubble) =>
-              bubble && bubble.lineIndex === active.lineIndex
-                ? {
-                    ...bubble,
-                    messages: (bubble.messages ?? []).map((message) =>
-                      message.id === assistantId
-                        ? { ...message, text, loading: !text }
-                        : message
-                    ),
-                  }
-                : bubble
-            );
-          },
-          undefined,
-          { signal: controller.signal }
-        );
-        if (controller.signal.aborted) return;
-        const text = cleanContextBubbleText(full, 760) || "Je n'ai pas assez de contexte pour repondre ici.";
-        setContextBubble((bubble) =>
-          bubble && bubble.lineIndex === active.lineIndex
-            ? {
-                ...bubble,
-                messages: (bubble.messages ?? []).map((message) =>
-                  message.id === assistantId ? { ...message, text, loading: false } : message
-                ),
-              }
-            : bubble
-        );
-        onLlmLogged?.();
-      } catch {
-        if (controller.signal.aborted) return;
-        setContextBubble((bubble) =>
-          bubble && bubble.lineIndex === active.lineIndex
-            ? {
-                ...bubble,
-                messages: (bubble.messages ?? []).map((message) =>
-                  message.id === assistantId
-                    ? {
-                        ...message,
-                        text: "Je n'arrive pas a joindre l'IA. Gardez la ligne sous les yeux et reposez la question dans le mentor si besoin.",
-                        loading: false,
-                      }
-                    : message
-                ),
-              }
-            : bubble
-        );
-      }
+Reponds dans le mentor de droite. Reste ancre dans le code complet, avec une prochaine action claire.`,
+      });
+      closeContextBubble();
     },
-    [activeFile, code, contextBubble, didacticLevel, lines, onLlmLogged]
+    [activeFile, closeContextBubble, contextBubble, lines, onAskMentor]
   );
 
   const handleCodeMouseMove = useCallback(
@@ -673,7 +495,6 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     clearIdleIntent();
-    setLineMentorInitialQuestion(null);
     onCodeChange(e.target.value);
     setCursorPos(e.target.selectionStart);
     if (textareaRef.current) setScrollTop(textareaRef.current.scrollTop);
@@ -703,10 +524,43 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
     setCursorPos(start);
   };
 
+  const sendLineQuestionToRightMentor = useCallback(
+    (
+      lineIndex: number,
+      question: string,
+      selection?: { text: string; startLine: number; endLine: number } | null
+    ) => {
+      const line = lines[lineIndex] ?? '';
+      clearIdleIntent();
+      setGuidePopupOpen(false);
+      closeContextBubble();
+      setFlowTrace(null);
+      setWordBreakdown(null);
+
+      const selectedText = selection?.text.trim();
+      const selectionContext = selectedText
+        ? `Selection lignes ${selection.startLine + 1}-${selection.endLine + 1}:
+\`\`\`python
+${selectedText}
+\`\`\``
+        : '';
+
+      onAskMentor?.({
+        text: question,
+        systemContext: `Demande depuis l'editeur.
+Fichier: ${activeFile}
+Ligne cible ${lineIndex + 1}: ${line.trim() || '(ligne vide)'}
+${selectionContext}
+
+Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et propose une prochaine action claire.`,
+      });
+    },
+    [activeFile, clearIdleIntent, closeContextBubble, lines, onAskMentor]
+  );
+
   const handleTextareaClick = (e: React.MouseEvent<HTMLTextAreaElement>) => {
     const pos = e.currentTarget.selectionStart;
     const lineIndex = code.substring(0, pos).split('\n').length - 1;
-    const line = lines[lineIndex] ?? '';
 
     if (missionHelp?.editTarget) {
       maybeSelectEditSpot(pos);
@@ -721,15 +575,10 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
       !flowTrace &&
       !wordBreakdown
     ) {
-      if (lineMentorLine === lineIndex) {
-        onLineMentorClose?.();
-        setLineMentorInitialQuestion(null);
-      } else {
-        setGuidePopupOpen(false);
-        setLineMentorInitialQuestion(null);
-        onLineMentorOpen?.(lineIndex);
-      }
-      clearIdleIntent();
+      sendLineQuestionToRightMentor(
+        lineIndex,
+        'Explique cette ligne et aide-moi a choisir quoi faire ensuite.'
+      );
       return;
     }
 
@@ -771,8 +620,6 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
       lastSelectionWordKey.current = wordKey;
 
       setGuidePopupOpen(false);
-      setLineMentorSelectionContext(null);
-      onLineMentorClose?.();
       closeContextBubble();
       setFlowTrace(null);
       lastFlowOpenKey.current = '';
@@ -926,20 +773,6 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
   ]);
 
   useEffect(() => {
-    if (lineMentorLine == null || !textareaRef.current) return;
-    const lineTop = lineMentorLine * 22;
-    textareaRef.current.scrollTop = Math.max(0, lineTop - 66);
-    setScrollTop(textareaRef.current.scrollTop);
-  }, [lineMentorLine]);
-
-  useEffect(() => {
-    if (lineMentorLine == null) {
-      setLineMentorSelectionContext(null);
-      setLineMentorInitialQuestion(null);
-    }
-  }, [lineMentorLine]);
-
-  useEffect(() => {
     if (missionHelp?.isOpen) setGuidePopupOpen(false);
   }, [missionHelp?.isOpen]);
 
@@ -952,14 +785,10 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
     setGuidePopupOpen(false);
     setFlowTrace(null);
     setWordBreakdown(null);
-    setLineMentorSelectionContext(null);
-    setLineMentorInitialQuestion(null);
-    onLineMentorClose?.();
-  }, [clearHoverHint, closeContextBubble, contextModeActive, onLineMentorClose]);
+  }, [clearHoverHint, closeContextBubble, contextModeActive]);
 
   useEffect(() => {
     if (!missionHelp?.isOpen) return;
-    onLineMentorClose?.();
     setFlowTrace(null);
     setWordBreakdown(null);
     closeContextBubble();
@@ -973,7 +802,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
     const nextScroll = Math.max(0, lineTop - 66);
     textareaRef.current.scrollTop = nextScroll;
     setScrollTop(nextScroll);
-  }, [missionHelp?.isOpen, missionHelp?.anchorLine, clearHoverHint, closeContextBubble, onLineMentorClose]);
+  }, [missionHelp?.isOpen, missionHelp?.anchorLine, clearHoverHint, closeContextBubble]);
 
   useEffect(() => {
     if (!focusSpotRequest || !textareaRef.current) return;
@@ -1006,7 +835,6 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
   const flowPanelAnchorLine = activeFlowStep?.line ?? flowTrace?.anchorLine ?? 0;
   const wordPanelAnchorLine = activeWordStep?.line ?? wordBreakdown?.anchorLine ?? 0;
   const missionHelpLine = missionHelp?.isOpen ? missionHelp.anchorLine : undefined;
-  const lineMentorHighlight = lineMentorLine != null ? lineMentorLine : undefined;
   const missionEditTarget = missionHelp?.editTarget ?? null;
   const cursorLineIndex = code.substring(0, cursorPos).split('\n').length - 1;
   const actionLineIndex =
@@ -1022,31 +850,16 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
       : `selection lignes ${activeSelection.startLine + 1}-${activeSelection.endLine + 1}`
     : null;
 
-  const openLineMentorWithQuestion = (lineIndex: number, question: string) => {
-    clearIdleIntent();
-    setGuidePopupOpen(false);
-    closeContextBubble();
-    setFlowTrace(null);
-    setWordBreakdown(null);
-    setLineMentorSelectionContext(null);
-    setLineMentorInitialQuestion({
-      key: Date.now(),
-      lineIndex,
-      question,
-    });
-    onLineMentorOpen?.(lineIndex);
+  const sendIdleQuestionToMentor = (lineIndex: number, question: string) => {
+    sendLineQuestionToRightMentor(lineIndex, question);
   };
 
-  const openActionLineMentor = () => {
+  const askMentorAboutActionLine = () => {
     if (actionLineIndex == null) return;
-    clearIdleIntent();
-    setLineMentorInitialQuestion(null);
-    setGuidePopupOpen(false);
-    closeContextBubble();
-    setFlowTrace(null);
-    setWordBreakdown(null);
-    setLineMentorSelectionContext(null);
-    onLineMentorOpen?.(actionLineIndex);
+    sendLineQuestionToRightMentor(
+      actionLineIndex,
+      'Explique cette ligne et aide-moi a choisir quoi faire ensuite.'
+    );
   };
 
   const openActionFlow = () => {
@@ -1054,21 +867,17 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
     clearIdleIntent();
     setGuidePopupOpen(false);
     closeContextBubble();
-    onLineMentorClose?.();
     openFlowTrace(actionLineIndex, { title: `Flux ligne ${actionLineIndex + 1}` });
   };
 
   const openSelectionQuestion = () => {
     if (!activeSelection) return;
-    clearIdleIntent();
-    setLineMentorInitialQuestion(null);
     onSelectionQuestion?.();
-    setGuidePopupOpen(false);
-    closeContextBubble();
-    setFlowTrace(null);
-    setWordBreakdown(null);
-    setLineMentorSelectionContext(activeSelection);
-    onLineMentorOpen?.(activeSelection.startLine);
+    sendLineQuestionToRightMentor(
+      activeSelection.startLine,
+      "J'ai une question sur cette selection. Explique-la dans le contexte du fichier et propose une prochaine action.",
+      activeSelection
+    );
   };
 
   const getEditSpotRange = () => {
@@ -1162,8 +971,6 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
       const lineClass =
         missionHelpLine === i
           ? 'bg-amber-400/20 border-l-2 border-amber-500 pl-1 -ml-1 rounded-sm'
-          : lineMentorHighlight === i
-            ? 'bg-purple-400/15 border-l-2 border-purple-500 pl-1 -ml-1 rounded-sm border-dashed'
           : contextLineActive
             ? 'context-ai-line-active'
           : flowLineClass || wordLineClass || '';
@@ -1206,9 +1013,9 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
                 Code analysé
               </span>
               {didacticLevel === 3 && (
-                <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Mode Mentor : Ctrl+clic sur une ligne (ou clic sur ligne vide)">
+                <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Mode Mentor : Ctrl+clic envoie la question au panneau de droite">
                   <span className="material-symbols-outlined text-[13px] text-purple-600">psychology</span>
-                  Ctrl+clic = mentor
+                  Ctrl+clic = mentor droite
                 </span>
               )}
               <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Double-cliquez une ligne pour le flux pas-a-pas par IA">
@@ -1224,8 +1031,6 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
               setFlowTrace(null);
               setWordBreakdown(null);
               closeContextBubble();
-              setLineMentorSelectionContext(null);
-              onLineMentorClose?.();
               clearHoverHint();
             }
             setGuidePopupOpen(nextOpen);
@@ -1300,7 +1105,6 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
 
             {idleIntentBubble &&
               !missionHelp?.isOpen &&
-              lineMentorLine == null &&
               !flowTrace &&
               !wordBreakdown &&
               !contextBubble && (
@@ -1312,7 +1116,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
                   containerWidth={codeContainerRef.current?.clientWidth ?? 400}
                   onClose={clearIdleIntent}
                   onAsk={(question) =>
-                    openLineMentorWithQuestion(idleIntentBubble.lineIndex, question)
+                    sendIdleQuestionToMentor(idleIntentBubble.lineIndex, question)
                   }
                   onTraceFlow={() => {
                     const line = idleIntentBubble.lineIndex;
@@ -1401,37 +1205,6 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
               </>
             )}
 
-            {lineMentorLine != null && !missionHelp?.isOpen && (
-              <LineMentorPanel
-                key={`${lineMentorLine}:${lineMentorSelectionContext ? 'selection' : 'line'}:${lineMentorInitialQuestion?.key ?? 'manual'}`}
-                lineIndex={lineMentorLine}
-                scrollTop={scrollTop}
-                activeCode={code}
-                activeFile={activeFile}
-                selectionContext={lineMentorSelectionContext}
-                lastStdout={lastStdout}
-                didacticLevel={didacticLevel}
-                onClose={() => {
-                  setLineMentorSelectionContext(null);
-                  onLineMentorClose?.();
-                }}
-                onExchange={(user, assistant) =>
-                  onLineMentorExchange?.(lineMentorLine, user, assistant)
-                }
-                onAcceptQuest={onLineMentorQuest}
-                onHighlightCode={onLineMentorHighlight}
-                onHighlightRun={onLineMentorHighlightRun}
-                onApplySandbox={onLineMentorApplySandbox}
-                onTaskVerified={onLineMentorTaskVerified}
-                onLlmLogged={onLlmLogged}
-                initialQuestion={
-                  lineMentorInitialQuestion?.lineIndex === lineMentorLine
-                    ? lineMentorInitialQuestion.question
-                    : undefined
-                }
-              />
-            )}
-
             {/* Smart Learning Autocomplete Popover */}
             {learningHint && (
               <div 
@@ -1479,7 +1252,7 @@ Reponds en francais, sans markdown, en 3 phrases maximum. Reste ancre dans le co
           canUseSelection={Boolean(activeSelection)}
           contextModeActive={contextModeActive}
           onToggleContextMode={() => setContextModeActive((active) => !active)}
-          onExplainLine={openActionLineMentor}
+          onExplainLine={askMentorAboutActionLine}
           onTraceFlow={openActionFlow}
           onAskSelection={openSelectionQuestion}
         />

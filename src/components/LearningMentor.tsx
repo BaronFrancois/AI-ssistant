@@ -36,6 +36,12 @@ type SendMessageOptions = {
   resumeVoice?: boolean;
 };
 
+export interface MentorExternalRequest {
+  id: number;
+  text: string;
+  systemContext?: string;
+}
+
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
 interface SpeechRecognitionLike {
@@ -130,6 +136,7 @@ interface LearningMentorProps {
   comprehensionQuest?: ComprehensionQuest | null;
   onAcceptComprehensionQuest?: () => void;
   onDismissComprehensionQuest?: () => void;
+  externalRequest?: MentorExternalRequest | null;
 }
 
 export default function LearningMentor({
@@ -149,6 +156,7 @@ export default function LearningMentor({
   comprehensionQuest,
   onAcceptComprehensionQuest,
   onDismissComprehensionQuest,
+  externalRequest,
 }: LearningMentorProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -188,6 +196,7 @@ export default function LearningMentor({
   const voiceCancelledRef = useRef(false);
   const voiceErrorRef = useRef(false);
   const loadingRef = useRef(loading);
+  const externalRequestHandledRef = useRef<number | null>(null);
   const activeAnswerControllerRef = useRef<AbortController | null>(null);
   const startVoiceInputRef = useRef<() => void>(() => {});
 
@@ -419,6 +428,16 @@ export default function LearningMentor({
     e.preventDefault();
     sendMessage(input);
   };
+
+  useEffect(() => {
+    if (!externalRequest) return;
+    if (loading) return;
+    if (externalRequestHandledRef.current === externalRequest.id) return;
+    externalRequestHandledRef.current = externalRequest.id;
+    sendMessage(externalRequest.text, {
+      systemContext: externalRequest.systemContext,
+    });
+  }, [externalRequest, loading]);
 
   const abortCurrentAnswer = () => {
     activeAnswerControllerRef.current?.abort();
