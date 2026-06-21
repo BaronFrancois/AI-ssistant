@@ -2,7 +2,7 @@ import express, { Request, Response } from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
-import { handleExplain, handleCoach, handleAnalyze } from './api/_lib/core.ts';
+import { handleExplain, handleCoach, handleAnalyze, handleTts } from './api/_lib/core.ts';
 import { getLatestLlmMarkdown, getRecentLlmLogs, llmLogStatus } from './llmLog.ts';
 
 dotenv.config();
@@ -31,6 +31,7 @@ app.get('/api/llm-log/latest', (_req: Request, res: Response) => {
 app.post('/api/gemini/explain', (req: Request, res: Response) => handleExplain(req.body, res));
 app.post('/api/gemini/coach', (req: Request, res: Response) => handleCoach(req.body, res));
 app.post('/api/gemini/analyze', (req: Request, res: Response) => handleAnalyze(req.body, res));
+app.post('/api/gemini/tts', (req: Request, res: Response) => handleTts(req.body, res));
 
 // Start server initialization
 async function setupServer() {

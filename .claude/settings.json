@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"Rappel plan-critic: si tu t'appretes a presenter un plan d'implementation ou une approche ce tour-ci, applique d'abord le skill plan-critic (couverture vs demande, etapes manquantes, risques, sur-ingenierie, hypotheses a verifier) et presente la version critiquee/corrigee.\""
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -14,7 +14,6 @@ import {
 } from './lib/curriculum/stepProgress';
 import { TaskVerificationResult, verifyMentorTask } from './lib/curriculum/taskVerification';
 import { HelpLevel, isConceptMastered } from './lib/curriculum/skillTree';
-import { mergeSnippetIntoFile } from './lib/mentorSandbox';
 import { useMissionHelp } from './hooks/useMissionHelp';
 import ProjectOnboarding from './components/ProjectOnboarding';
 import CoachOverlay from './components/CoachOverlay';
@@ -26,7 +25,6 @@ import { getDemoForStep, RecordedDemo } from './lib/guide/demoRecording';
 import { useDemoRecorder } from './hooks/useDemoRecorder';
 import { getModuleForStep } from './lib/curriculum/skillTree';
 import { useSkillMastery } from './hooks/useSkillMastery';
-import { SkillGatesBadge } from './components/skill/SkillGatesBadge';
 import { useResizableLayout } from './hooks/useResizableLayout';
 import { useLearnerProfile } from './hooks/useLearnerProfile';
 import { ResizeHandle, CollapseButton, CollapsedRail, HResizeHandle, CollapseTabH, CollapsedBar } from './components/layout/PanelControls';
@@ -37,6 +35,9 @@ import {
   getPrimaryAnnotation,
   CoachAnnotation,
 } from './lib/coach/annotations';
+import AlgorithmWorkshop from './components/AlgorithmWorkshop';
+
+type ThemeMode = 'light' | 'dark';
 
 // La première ligne stderr d'un traceback Python est « Traceback (most recent
 // call last): » — inutile pour le mentor et le panneau PROBLEMS. On remonte la
@@ -52,6 +53,13 @@ function extractPythonErrorLine(stderr: string[]): string {
 }
 
 export default function App() {
+  const [theme, setTheme] = React.useState<ThemeMode>(() => {
+    if (typeof window === 'undefined') return 'light';
+    const saved = window.localStorage.getItem('aissistant-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
+
   // Current files in the virtual workspace
   const [files, setFiles] = React.useState<Record<string, string>>({
     'main.py': `# Premier script Python
@@ -66,6 +74,7 @@ dire_bonjour("Développeur")
   });
 
   const [activeFile, setActiveFile] = React.useState<string>('main.py');
+  const [openTabs, setOpenTabs] = React.useState<string[]>(['main.py']);
   
   // Sidebar states
   const [sidebarTab, setSidebarTab] = React.useState<'explorer' | 'debugger' | 'history' | 'settings' | 'help'>('explorer');
@@ -94,6 +103,7 @@ dire_bonjour("Développeur")
   const [evaluatedVariables, setEvaluatedVariables] = React.useState<Record<string, any>>({});
   const [loadingAI, setLoadingAI] = React.useState(false);
   const [showProgressTree, setShowProgressTree] = React.useState(false);
+  const [showAlgorithmWorkshop, setShowAlgorithmWorkshop] = React.useState(false);
   const [completedStepIds, setCompletedStepIds] = React.useState<string[]>([]);
   const [stepProgress, setStepProgress] = React.useState(() => loadStepProgress());
   const mentorHelpRef = React.useRef(false);
@@ -133,6 +143,11 @@ dire_bonjour("Développeur")
   React.useEffect(() => {
     preloadPython();
   }, []);
+
+  React.useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem('aissistant-theme', theme);
+  }, [theme]);
 
   React.useEffect(() => {
     setConcepts((prev) =>
@@ -183,7 +198,6 @@ dire_bonjour("Développeur")
   );
 
   // Compétence (nœud de l'arbre) associée à l'étape en cours.
-  const currentSkill = currentMission ? getModuleForStep(currentMission.step.id) : undefined;
   const missionHelp = useMissionHelp(activeCode, didacticLevel, currentMission?.step);
 
   const missionPassed =
@@ -395,28 +409,41 @@ dire_bonjour("Développeur")
     }
   };
 
-  const [showOnboarding, setShowOnboarding] = React.useState(
-    () => typeof window !== 'undefined' && !sessionStorage.getItem('aissistant-onboarded')
-  );
-  const [projectName, setProjectName] = React.useState('Premiers pas Python');
-
-  const applyCodeFromMentor = (snippet: string, lineIndex?: number) => {
-    setFiles((prev) => {
-      const current = prev[activeFile] || '';
-      return {
-        ...prev,
-        [activeFile]: mergeSnippetIntoFile(current, snippet, lineIndex),
-      };
-    });
-  };
+  const [showOnboarding, setShowOnboarding] = React.useState(false);
+  const [, setProjectName] = React.useState('Premiers pas Python');
 
   const onSelectFile = (name: string) => {
+    if (!files[name]) return;
     setActiveFile(name);
+    setOpenTabs((prev) => (prev.includes(name) ? prev : [...prev, name]));
   };
 
   const onCreateFile = (name: string, content: string) => {
     setFiles(prev => ({ ...prev, [name]: content }));
     setActiveFile(name);
+    setOpenTabs((prev) => (prev.includes(name) ? prev : [...prev, name]));
+  };
+
+  const createScratchFile = () => {
+    let index = 2;
+    let name = `script_${index}.py`;
+    while (files[name]) {
+      index += 1;
+      name = `script_${index}.py`;
+    }
+    onCreateFile(name, '# Nouveau fichier Python\n');
+  };
+
+  const closeEditorTab = (name: string) => {
+    setOpenTabs((prev) => {
+      if (prev.length <= 1) return prev;
+      const next = prev.filter((tab) => tab !== name);
+      if (activeFile === name) {
+        const fallback = next[next.length - 1] ?? Object.keys(files).find((file) => file !== name) ?? name;
+        setActiveFile(fallback);
+      }
+      return next;
+    });
   };
 
   const onDeleteFile = (name: string) => {
@@ -425,11 +452,27 @@ dire_bonjour("Développeur")
       delete copy[name];
       return copy;
     });
+    setOpenTabs((prev) => {
+      const next = prev.filter((tab) => tab !== name);
+      const remaining = Object.keys(files).filter((file) => file !== name);
+      return next.length ? next : remaining.slice(0, 1);
+    });
     if (activeFile === name) {
       const remaining = Object.keys(files).filter(f => f !== name);
       setActiveFile(remaining.length > 0 ? remaining[0] : '');
     }
   };
+
+  React.useEffect(() => {
+    setOpenTabs((prev) => {
+      const existing = prev.filter((tab) => files[tab]);
+      if (activeFile && files[activeFile] && !existing.includes(activeFile)) {
+        return [...existing, activeFile];
+      }
+      if (existing.length) return existing;
+      return Object.keys(files).slice(0, 1);
+    });
+  }, [activeFile, files]);
 
   const onClearTerminal = () => {
     setOutputs([]);
@@ -510,6 +553,29 @@ dire_bonjour("Développeur")
     const stdoutText = res.stdout.join('\n');
     if (stdoutText) setLastStdout(stdoutText);
     if (!res.hasError) tryAdvanceMission(code, stdoutText);
+  };
+
+  // Clic sur un bouton de quête du mentor : on relie le texte à l'app (le « pont »).
+  // Si la quête cible une ligne, on la surligne dans l'éditeur ; si elle demande
+  // d'exécuter, on lance le script. Dans tous les cas on garde l'objectif courant.
+  const acceptMentorQuest = (label: string, task: string) => {
+    setMicroQuest({ label, task });
+    const combined = `${label} ${task}`.toLowerCase();
+
+    const lineMatch = combined.match(/ligne\s+(\d+)/);
+    if (lineMatch) {
+      const lineIndex = Math.max(0, Number(lineMatch[1]) - 1);
+      const raw = activeCode.split('\n')[lineIndex] ?? '';
+      const text = raw.trim().slice(0, 40);
+      if (text) {
+        setFocusSpot({ lineIndex, highlightText: text });
+        setFocusSpotKey((k) => k + 1);
+      }
+    }
+
+    if (/\b(ex[eé]cut\w*|lance\w*|run)\b/.test(combined)) {
+      onRunScript();
+    }
   };
 
   const handleCoachAction = (ann: CoachAnnotation) => {
@@ -620,34 +686,49 @@ dire_bonjour("Développeur")
     }, 400);
   };
 
+  const applyAlgorithmSkeleton = (skeleton: string) => {
+    setFiles((prev) => {
+      const current = prev[activeFile] || '';
+      const separator = current.trim() ? '\n\n' : '';
+      return {
+        ...prev,
+        [activeFile]: `${skeleton}${separator}${current}`,
+      };
+    });
+  };
+
   // Google Calendar alert sync trigger
   const onScheduleSession = (day: string, hour: string, selectedConcepts: string[]) => {
     console.log(`Scheduling helper reminder: ${day} at ${hour} for topics: ${selectedConcepts.join(', ')}`);
   };
 
   return (
-    <div className="bg-[#f8f9fa] h-screen w-screen overflow-hidden flex flex-col font-sans">
+    <div data-theme={theme} className="app-shell h-screen w-screen overflow-hidden flex flex-col font-sans">
       
       {/* Top Application Navigation Bar */}
-      <header className="bg-white border-b border-[#c2c6d5] flex justify-between items-center w-full px-6 h-14 flex-shrink-0 z-50">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[24px] text-purple-700 animate-pulse">auto_awesome</span>
-            <span className="font-display font-bold text-lg text-[#191c1d] tracking-tight">AIssistant</span>
-          </div>
-          <div className="h-6 w-px bg-[#c2c6d5] mx-1"></div>
-          <nav className="flex items-center gap-1 text-xs text-gray-500 font-sans">
-            <span className="hover:text-black cursor-pointer">Workspace</span>
-            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span className="text-[#191c1d] font-semibold">{projectName}</span>
-          </nav>
-          {currentSkill && (
-            <SkillGatesBadge title={currentSkill.title} gates={skillMastery.gatesOf(currentSkill.id)} />
-          )}
+      <header className="app-header-minimal">
+        <div className="app-header-minimal__brand">
+          <span className="app-header-minimal__logo material-symbols-outlined">auto_awesome</span>
+          <span>Python</span>
         </div>
 
+        <button
+          type="button"
+          className="app-theme-toggle"
+          onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
+          aria-pressed={theme === 'dark'}
+          aria-label={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+          title={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}
+        >
+          <span className="material-symbols-outlined text-[15px]">
+            {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+          </span>
+          <span>{theme === 'dark' ? 'Clair' : 'Sombre'}</span>
+        </button>
+
         {/* Global Toolbar buttons */}
-        <div className="flex items-center gap-4">
+        {false && (
+          <>
           <nav className="hidden md:flex gap-4 h-full items-center text-xs font-semibold text-gray-600">
             <button 
               onClick={() => setShowProgressTree(true)} 
@@ -684,7 +765,8 @@ dire_bonjour("Développeur")
               <span className="material-symbols-outlined text-[22px]">account_circle</span>
             </div>
           </div>
-        </div>
+          </>
+        )}
       </header>
 
       {/* Main Workspace Frame */}
@@ -714,10 +796,16 @@ dire_bonjour("Développeur")
           </div>
         )}
 
-        <main data-tour="editor" className="flex-1 flex flex-col bg-[#f8f9fa] min-w-0">
+        <main data-tour="editor" className="workspace-main flex-1 flex flex-col min-w-0">
             <Editor
               files={files}
               activeFile={activeFile}
+              openTabs={openTabs}
+              onSelectFile={onSelectFile}
+              onCloseTab={closeEditorTab}
+              onCreateFile={createScratchFile}
+              onOpenAlgorithm={() => setShowAlgorithmWorkshop(true)}
+              onOpenProgressTree={() => setShowProgressTree(true)}
               onCodeChange={(newCode) => {
                 setFiles(prev => ({ ...prev, [activeFile]: newCode }));
                 demoRecorder.recordCode(newCode);
@@ -738,7 +826,6 @@ dire_bonjour("Développeur")
               focusSpotRequest={
                 focusSpot ? { ...focusSpot, key: focusSpotKey } : null
               }
-              onSelectionQuestion={learner.recordSelectionQuestion}
               onAskMentor={sendToRightMentor}
             />
 
@@ -748,7 +835,7 @@ dire_bonjour("Développeur")
             <div
               data-tour="terminal"
               className="relative flex-shrink-0"
-              style={{ height: layout.terminal.height }}
+              style={{ height: layout.terminal.height, maxHeight: '60%', minHeight: 0 }}
             >
               <HResizeHandle onDrag={(dy) => layout.setTerminalHeight(layout.terminal.height - dy)} />
               <CollapseTabH onCollapse={() => layout.collapse('terminal')} />
@@ -818,7 +905,7 @@ dire_bonjour("Développeur")
               }}
               onDismissComprehensionQuest={learner.dismissQuest}
               onAcceptQuest={(label, task) => setMicroQuest({ label, task })}
-              onApplySandbox={(snippet) => applyCodeFromMentor(snippet)}
+              onQuestAction={acceptMentorQuest}
               errorHelpTrigger={errorHelpTrigger}
               onLlmLogged={bumpLlmLog}
               externalRequest={rightMentorRequest}
@@ -828,16 +915,25 @@ dire_bonjour("Développeur")
         )}
       </div>
 
+      <AlgorithmWorkshop
+        open={showAlgorithmWorkshop}
+        activeFile={activeFile}
+        code={activeCode}
+        onClose={() => setShowAlgorithmWorkshop(false)}
+        onApplySkeleton={applyAlgorithmSkeleton}
+        onAskMentor={sendToRightMentor}
+      />
+
       {showProgressTree && (
         <div
-          className="fixed inset-0 z-[80] bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="progress-tree-modal fixed inset-0 z-[80] backdrop-blur-[2px] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Arbre de competences Python"
           onMouseDown={() => setShowProgressTree(false)}
         >
           <div
-            className="relative w-[min(1180px,96vw)] h-[min(820px,92vh)] rounded-2xl overflow-hidden shadow-2xl border border-white/10"
+            className="progress-tree-shell relative w-[min(1180px,96vw)] h-[min(820px,92vh)] rounded-2xl overflow-hidden shadow-2xl border"
             onMouseDown={(event) => event.stopPropagation()}
           >
             <button

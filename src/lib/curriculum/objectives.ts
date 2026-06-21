@@ -75,9 +75,9 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
       {
         id: 'fix-indentation',
         levelMin: 2,
-        title: "Corriger l'indentation",
+        title: 'Comprendre les espaces de bloc',
         instruction:
-          'Cassez puis corrigez une indentation pour comprendre pourquoi Python lit les blocs visuellement.',
+          'Ajoutez puis corrigez les espaces au debut des lignes pour voir comment Python sait ce qui appartient a la fonction.',
         challengeType: 'fix-error',
         verify: hasCode(/def\s+\w+\s*\([^)]*\):\n\s{2,}\S/),
       },

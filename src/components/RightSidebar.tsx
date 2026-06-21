@@ -13,7 +13,7 @@ interface RightSidebarProps {
   onAcceptComprehensionQuest?: () => void;
   onDismissComprehensionQuest?: () => void;
   onAcceptQuest?: (label: string, task: string) => void;
-  onApplySandbox?: (snippet: string) => void;
+  onQuestAction?: (label: string, task: string) => void;
   errorHelpTrigger?: number;
   onLlmLogged?: () => void;
   externalRequest?: MentorExternalRequest | null;
@@ -30,34 +30,25 @@ export default function RightSidebar({
   onAcceptComprehensionQuest,
   onDismissComprehensionQuest,
   onAcceptQuest,
-  onApplySandbox,
+  onQuestAction,
   errorHelpTrigger = 0,
   onLlmLogged,
   externalRequest,
 }: RightSidebarProps) {
   return (
-    <aside className="w-full h-full bg-[#17181c] border-l border-[#2d2d2d] flex flex-col overflow-hidden select-none">
-      <div className="bg-[#131415] border-b border-[#2d2d2d] px-4 py-3 flex items-center justify-between flex-shrink-0">
+    <aside className="mentor-rail w-full h-full border-l flex flex-col overflow-hidden select-none">
+      <div className="mentor-rail__header px-4 py-3 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="material-symbols-outlined text-[18px] text-[#7ec8ff]">forum</span>
+          <span className="mentor-rail__icon material-symbols-outlined text-[18px]">forum</span>
           <div className="min-w-0">
-            <h2 className="text-xs font-bold text-gray-100 uppercase tracking-wider font-sans">
+            <h2 className="mentor-rail__title text-xs font-bold uppercase tracking-wider font-sans">
               Mentor
             </h2>
-            <p className="text-[10px] text-gray-500 truncate font-sans">
-              {currentMission?.step.title ?? activeFile}
-            </p>
           </div>
         </div>
-        <span
-          className="inline-flex items-center rounded-full border border-[#2d2d2d] bg-[#1e2025] px-2 py-1 text-[9px] font-semibold text-gray-400"
-          title="Niveau d'accompagnement actif"
-        >
-          Niv. {didacticLevel}
-        </span>
       </div>
 
-      <div className="flex-1 min-h-0 p-3 bg-[#17181c]">
+      <div className="flex-1 min-h-0 p-3">
         <LearningMentor
           activeCode={activeCode}
           activeFile={activeFile}
@@ -70,7 +61,7 @@ export default function RightSidebar({
           onAcceptComprehensionQuest={onAcceptComprehensionQuest}
           onDismissComprehensionQuest={onDismissComprehensionQuest}
           onAcceptQuest={onAcceptQuest}
-          onApplySandbox={onApplySandbox}
+          onQuestAction={onQuestAction}
           errorHelpTrigger={errorHelpTrigger}
           onLlmLogged={onLlmLogged}
           externalRequest={externalRequest}

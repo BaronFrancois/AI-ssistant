@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 
-type HelpMode = 'hint' | 'guided' | 'exercise';
+type IntentMode = 'understand' | 'guided-next' | 'solo';
 
 interface IdleIntentBubbleProps {
   x: number;
@@ -10,27 +10,37 @@ interface IdleIntentBubbleProps {
   containerWidth: number;
   onClose: () => void;
   onAsk: (question: string) => void;
-  onTraceFlow: () => void;
 }
 
-const HELP_MODES: Array<{ id: HelpMode; label: string; prompt: string }> = [
+const INTENT_MODES: Array<{
+  id: IntentMode;
+  label: string;
+  description: string;
+  prompt: string;
+  accent: 'calm' | 'guided' | 'solo';
+}> = [
   {
-    id: 'hint',
-    label: 'Indice',
+    id: 'understand',
+    label: 'Comprendre ici',
+    description: "Revenir sur cette ligne avant d'avancer.",
     prompt:
-      "Niveau d'aide: donne seulement un indice court. Ne donne pas la solution.",
+      "Profil d'aide: prudent. Commence par expliquer le code actuel, puis propose seulement ensuite une seule action UI possible comme ouvrir le flux, lancer un mini-exercice ou reformuler la ligne.",
+    accent: 'calm',
   },
   {
-    id: 'guided',
-    label: 'Guide',
+    id: 'guided-next',
+    label: 'Avancer guidé',
+    description: 'Passer à la suite avec un filet de sécurité.',
     prompt:
-      "Niveau d'aide: guide pas a pas avec questions courtes. Ne fais pas tout a ma place.",
+      "Profil d'aide: exploration accompagnee. Aide-moi a passer a l'etape suivante avec une consigne claire et une seule action UI a faire maintenant, sans faire tout le travail a ma place.",
+    accent: 'guided',
   },
   {
-    id: 'exercise',
-    label: 'Exercice',
-    prompt:
-      "Niveau d'aide: propose un mini-exercice optionnel de type rewrite, mots caches, puis autonomie complete.",
+    id: 'solo',
+    label: 'Je tente seul',
+    description: "Fermer l'aide. Je reviendrai si je bloque.",
+    prompt: '',
+    accent: 'solo',
   },
 ];
 
@@ -116,29 +126,33 @@ export default function IdleIntentBubble({
   containerWidth,
   onClose,
   onAsk,
-  onTraceFlow,
 }: IdleIntentBubbleProps) {
-  const [helpMode, setHelpMode] = useState<HelpMode>('guided');
   const [customIdea, setCustomIdea] = useState('');
-  const left = Math.max(12, Math.min(x, containerWidth - 340));
-  const choices = useMemo(() => suggestionsForLine(lineText), [lineText]);
-  const mode = HELP_MODES.find((item) => item.id === helpMode) ?? HELP_MODES[1];
+  const left = Math.max(24, Math.min(x + 18, containerWidth - 356));
+  const lineIntent = useMemo(() => suggestionsForLine(lineText)[0], [lineText]);
 
-  const ask = (prompt: string) => {
-    onAsk(`${mode.prompt}\n\nDemande: ${prompt}`);
+  const ask = (intent: (typeof INTENT_MODES)[number], prompt?: string) => {
+    if (intent.id === 'solo') {
+      onClose();
+      return;
+    }
+    const demand = prompt ?? lineIntent.prompt;
+    onAsk(
+      `${intent.prompt}\n\nDemande: ${demand}\n\nRegle UI: termine par une seule action concrete dans l'interface si c'est utile.`
+    );
   };
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = customIdea.trim();
     if (!trimmed) return;
-    ask(trimmed);
+    ask(INTENT_MODES[1], trimmed);
     setCustomIdea('');
   };
 
   return (
     <div
-      className="idle-intent-bubble animate-fade-in"
+      className="idle-intent-bubble"
       style={{ left, top: y }}
       onPointerDown={(event) => event.stopPropagation()}
     >
@@ -153,35 +167,25 @@ export default function IdleIntentBubble({
         </button>
       </div>
 
-      <div className="idle-intent-bubble__modes" aria-label="Niveau d'aide">
-        {HELP_MODES.map((item) => (
+      <div className="idle-intent-bubble__intents" aria-label="Choisir le type d'aide">
+        {INTENT_MODES.map((item) => (
           <button
             key={item.id}
             type="button"
-            onClick={() => setHelpMode(item.id)}
-            className={item.id === helpMode ? 'idle-intent-bubble__mode--active' : ''}
+            onClick={() => ask(item)}
+            className={`idle-intent-bubble__intent idle-intent-bubble__intent--${item.accent}`}
           >
-            {item.label}
+            <span>{item.label}</span>
+            <small>{item.description}</small>
           </button>
         ))}
-      </div>
-
-      <div className="idle-intent-bubble__choices">
-        {choices.map((choice) => (
-          <button key={choice.label} type="button" onClick={() => ask(choice.prompt)}>
-            {choice.label}
-          </button>
-        ))}
-        <button type="button" onClick={onTraceFlow}>
-          Voir le flux
-        </button>
       </div>
 
       <form className="idle-intent-bubble__form" onSubmit={submit}>
         <input
           value={customIdea}
           onChange={(event) => setCustomIdea(event.target.value)}
-          placeholder="Votre idee..."
+          placeholder="Votre idée..."
         />
         <button type="submit" disabled={!customIdea.trim()} aria-label="Envoyer">
           <span className="material-symbols-outlined text-[15px]">send</span>

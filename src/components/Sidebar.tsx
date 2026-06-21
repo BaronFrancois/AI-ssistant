@@ -65,41 +65,44 @@ export default function Sidebar({
   };
 
   return (
-    <aside className="w-full h-full bg-[#1e1e1e] text-[#cccccc] border-r border-[#2d2d2d] flex flex-col z-40 select-none">
+    <aside className="workspace-sidebar w-full h-full flex flex-col z-40 select-none">
       
       {/* Barre d'onglets de la vue de gauche.
           Compacte et sans label superflu pour rester lisible même en faible
           largeur (overflow-x-auto plutôt que chevauchement). */}
-      <div className="flex bg-[#181818] border-b border-[#2d2d2d] items-stretch gap-1 px-2 h-9 flex-shrink-0 overflow-x-auto">
+      <div className="workspace-sidebar__tabs flex items-stretch gap-1 px-2 h-9 flex-shrink-0 overflow-x-auto">
         <button
           onClick={() => setActiveTab('explorer')}
           title="Fichiers du projet"
-          className={`cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'explorer' ? 'text-white border-[#0058bd]' : 'text-gray-400 hover:text-white border-transparent'}`}
+          className={`workspace-sidebar__tab cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'explorer' ? 'workspace-sidebar__tab--active' : ''}`}
         >
           Fichiers
         </button>
         <button
-          onClick={() => setActiveTab('debugger')}
+          hidden
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={() => undefined}
           title="Variables en mémoire après exécution"
-          className={`cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'debugger' ? 'text-white border-[#0058bd]' : 'text-gray-400 hover:text-white border-transparent'}`}
+          className="hidden"
         >
-          Variables
+          {null}
         </button>
         <button
           onClick={() => setActiveTab('history')}
           title="Historique des étapes franchies"
-          className={`cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'history' ? 'text-white border-[#0058bd]' : 'text-gray-400 hover:text-white border-transparent'}`}
+          className={`workspace-sidebar__tab cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'history' ? 'workspace-sidebar__tab--active' : ''}`}
         >
           Historique
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto flex flex-col">
+      <nav className="workspace-sidebar__nav flex-1 overflow-y-auto flex flex-col">
         {activeTab === 'explorer' && (
           <div className="flex flex-col text-xs font-sans h-full">
             
             {/* Top Level Sidebar Header for VSCode list */}
-            <div className="flex items-center justify-between px-3 py-2 text-[#969696] font-semibold text-[11px] tracking-wider uppercase">
+            <div className="workspace-sidebar__section-title flex items-center justify-between px-3 py-2 font-semibold text-[11px] tracking-wider uppercase">
               <span>EXPLORER</span>
               <div className="flex gap-1.5 items-center">
                 <span className="material-symbols-outlined text-[14px] hover:text-white cursor-pointer" title="More Actions">more_horiz</span>
@@ -110,7 +113,7 @@ export default function Sidebar({
             <div className="flex flex-col">
               
               {/* TOP LEVEL ROOT: WORKSPACE with action items */}
-              <div className="flex items-center justify-between px-2 py-1.5 hover:bg-[#2a2a2a] cursor-pointer text-white font-bold tracking-wide">
+              <div className="workspace-sidebar__workspace-row flex items-center justify-between px-2 py-1.5 cursor-pointer font-bold tracking-wide">
                 <div 
                   className="flex items-center gap-1.5 flex-1"
                   onClick={() => toggleFolder('WORKSPACE')}
@@ -156,15 +159,15 @@ export default function Sidebar({
 
               {/* Collapsed folders listed sequentially inside WORKSPACE if expanded */}
               {expandedFolders['WORKSPACE'] && (
-                <div className="pl-3.5 flex flex-col text-[#b1b1b1]">
+                <div className="pl-3.5 flex flex-col">
                   
                   {/* Active Files and Folders nested inside workspace block */}
-                  <div className="pl-4 flex flex-col border-l border-[#333333] ml-1.5 my-1 gap-0.5">
+                  <div className="workspace-sidebar__tree pl-4 flex flex-col ml-1.5 my-1 gap-0.5">
                     
                     {/* Folders */}
                     {customFolders.map(folderName => (
                       <div key={folderName} className="flex flex-col">
-                        <div className="flex items-center justify-between group py-1 px-2 rounded cursor-pointer transition-colors text-gray-400 hover:text-white hover:bg-[#252525]">
+                        <div className="workspace-sidebar__item flex items-center justify-between group py-1 px-2 rounded cursor-pointer transition-colors">
                           <div className="flex items-center gap-1.5 overflow-hidden truncate">
                             <span className="material-symbols-outlined text-[15px] text-gray-500">folder</span>
                             <span className="truncate text-xs">{folderName}</span>
@@ -194,8 +197,8 @@ export default function Sidebar({
                           onClick={() => onSelectFile(fileName)}
                           className={`flex items-center justify-between group py-1 px-2 rounded cursor-pointer transition-colors ${
                             isActive
-                              ? 'bg-[#2d2d2d] text-white font-semibold border-l-2 border-[#0058bd]'
-                              : 'text-gray-400 hover:text-white hover:bg-[#252525]'
+                              ? 'workspace-sidebar__item--active font-semibold border-l-2'
+                              : 'workspace-sidebar__item--idle'
                           }`}
                         >
                           <div className="flex items-center gap-1.5 overflow-hidden truncate">
@@ -228,7 +231,7 @@ export default function Sidebar({
                           placeholder="nom_dossier"
                           value={newFolderName}
                           onChange={(e) => setNewFolderName(e.target.value)}
-                          className="w-full text-xs p-1 border border-[#444444] rounded bg-[#2a2a2a] text-white focus:outline-none focus:border-[#0058bd]"
+                          className="workspace-sidebar__input w-full text-xs p-1 rounded focus:outline-none"
                           autoFocus
                         />
                         <div className="flex gap-1.5 mt-1 justify-end text-[10px]">
@@ -257,7 +260,7 @@ export default function Sidebar({
                           placeholder="nom_fichier.py"
                           value={newFileName}
                           onChange={(e) => setNewFileName(e.target.value)}
-                          className="w-full text-xs p-1 border border-[#444444] rounded bg-[#2a2a2a] text-white focus:outline-none focus:border-[#0058bd]"
+                          className="workspace-sidebar__input w-full text-xs p-1 rounded focus:outline-none"
                           autoFocus
                         />
                         <div className="flex gap-1.5 mt-1 justify-end text-[10px]">
@@ -328,11 +331,11 @@ export default function Sidebar({
       </nav>
 
       {/* Under Settings & Help Drawer Footer in VSCode format */}
-      <div className="p-3 border-t border-[#2d2d2d] bg-[#181818] flex flex-col gap-1 flex-shrink-0 text-xs">
+      <div className="workspace-sidebar__footer p-3 flex flex-col gap-1 flex-shrink-0 text-xs">
         <button
           onClick={() => setActiveTab('settings')}
-          className={`flex items-center gap-3 p-2 rounded text-gray-400 hover:bg-[#2d2d2d] hover:text-white text-left w-full transition-colors ${
-            activeTab === 'settings' ? 'bg-[#2d2d2d] text-white font-medium' : ''
+          className={`workspace-sidebar__footer-btn flex items-center gap-3 p-2 rounded text-left w-full transition-colors ${
+            activeTab === 'settings' ? 'workspace-sidebar__footer-btn--active font-medium' : ''
           }`}
         >
           <span className="material-symbols-outlined text-[16px]">settings</span>
@@ -340,8 +343,8 @@ export default function Sidebar({
         </button>
         <button
           onClick={() => setActiveTab('help')}
-          className={`flex items-center gap-3 p-2 rounded text-gray-400 hover:bg-[#2d2d2d] hover:text-white text-left w-full transition-colors ${
-            activeTab === 'help' ? 'bg-[#2d2d2d] text-white font-medium' : ''
+          className={`workspace-sidebar__footer-btn flex items-center gap-3 p-2 rounded text-left w-full transition-colors ${
+            activeTab === 'help' ? 'workspace-sidebar__footer-btn--active font-medium' : ''
           }`}
         >
           <span className="material-symbols-outlined text-[16px]">help</span>
@@ -351,4 +354,3 @@ export default function Sidebar({
     </aside>
   );
 }
-

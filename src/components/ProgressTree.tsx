@@ -234,13 +234,7 @@ export default function ProgressTree({
   };
 
   return (
-    <div
-      className="h-full overflow-y-auto text-white p-4 md:p-6 flex flex-col gap-5 font-sans"
-      style={{
-        background:
-          'linear-gradient(180deg, #070912 0%, #0b1020 48%, #111827 100%)',
-      }}
-    >
+    <div className="progress-tree h-full overflow-y-auto p-4 md:p-6 flex flex-col gap-5 font-sans">
       <header className="flex flex-col gap-4 border-b border-white/10 pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
           <button

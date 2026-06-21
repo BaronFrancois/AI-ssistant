@@ -10,7 +10,7 @@ import {
   stripStreamingMentorText,
 } from '../lib/mentorActions';
 import MentorMessageExtras from './MentorMessageExtras';
-import MentorCodeSandbox from './MentorCodeSandbox';
+import MentorMarkdown from './MentorMarkdown';
 import { ComprehensionQuest } from '../hooks/useLearnerProfile';
 import { getMentorPresenceLine } from '../lib/mentorPresence';
 import {
@@ -18,6 +18,7 @@ import {
   buildPassiveSignalPrompt,
   detectPassiveVoiceSignal,
 } from '../lib/voiceSignals';
+import { fetchMentorSpeechUrl } from '../lib/geminiTts';
 
 interface ChatMessage {
   id: string;
@@ -65,6 +66,8 @@ declare global {
 
 const SPOKEN_REPLIES_KEY = 'aissistant-spoken-replies-v2';
 const VOICE_CONVERSATION_KEY = 'aissistant-voice-conversation-v2';
+const UI_ACTION_GUIDANCE =
+  "Regle UI: quand c'est pertinent, termine par une seule action concrete dans l'interface: selectionner une ligne, ouvrir le flux, lancer un mini-exercice, modifier une valeur, executer le script ou essayer dans le bac a sable. Evite les listes longues de choix.";
 
 function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null;
@@ -119,6 +122,19 @@ function SourceBadge({ source }: { source: MentorSource }) {
   );
 }
 
+function MentorThinking({ text }: { text: string }) {
+  return (
+    <div className="mentor-thinking" role="status" aria-live="polite">
+      <span className="mentor-thinking__blob" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+      <span className="mentor-thinking__text">{text}</span>
+    </div>
+  );
+}
+
 interface LearningMentorProps {
   activeCode: string;
   activeFile: string;
@@ -127,7 +143,7 @@ interface LearningMentorProps {
   missionHint?: string;
   missionTitle?: string;
   onAcceptQuest?: (label: string, task: string) => void;
-  onApplySandbox?: (snippet: string) => void;
+  onQuestAction?: (label: string, task: string) => void;
   errorHelpTrigger?: number;
   onLlmLogged?: () => void;
   className?: string;
@@ -147,7 +163,7 @@ export default function LearningMentor({
   missionHint,
   missionTitle,
   onAcceptQuest,
-  onApplySandbox,
+  onQuestAction,
   errorHelpTrigger = 0,
   onLlmLogged,
   className = '',
@@ -162,10 +178,11 @@ export default function LearningMentor({
     {
       id: 'welcome',
       sender: 'assistant',
-      text: 'Je suis votre mentor. Posez une question ici — ou ouvrez le bac à sable pour essayer du code sans toucher l\'éditeur.',
+      text: 'Je suis votre mentor. Posez une question ici — ou dites-moi simplement si vous ne savez pas par où commencer.',
     },
   ]);
   const [input, setInput] = useState('');
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const [loading, setLoading] = useState(false);
   const [presenceLine, setPresenceLine] = useState('');
   const [showPresenceLines, setShowPresenceLines] = useState(() => {
@@ -177,7 +194,7 @@ export default function LearningMentor({
   const [voiceDraft, setVoiceDraft] = useState('');
   const [voiceNotice, setVoiceNotice] = useState('');
   const [passiveListening, setPassiveListening] = useState(false);
-  const [passiveSignal, setPassiveSignal] = useState<PassiveVoiceSignal | null>(null);
+  const [helpSignal, setHelpSignal] = useState<PassiveVoiceSignal | null>(null);
   const [speechSupported] = useState(() => typeof window !== 'undefined' && 'speechSynthesis' in window);
   const [spokenReplies, setSpokenReplies] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -189,6 +206,8 @@ export default function LearningMentor({
   });
   const [speaking, setSpeaking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const currentAudioUrlRef = useRef<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceTranscriptRef = useRef('');
   const passiveListeningRef = useRef(false);
@@ -216,11 +235,27 @@ export default function LearningMentor({
     passiveListeningRef.current = passiveListening;
   }, [passiveListening]);
 
-  const stopSpeaking = useCallback(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    setSpeaking(false);
+  const stopCurrentAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.onended = null;
+      audio.onerror = null;
+      audioRef.current = null;
+    }
+    if (currentAudioUrlRef.current) {
+      URL.revokeObjectURL(currentAudioUrlRef.current);
+      currentAudioUrlRef.current = null;
+    }
   }, []);
+
+  const stopSpeaking = useCallback(() => {
+    stopCurrentAudio();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  }, [stopCurrentAudio]);
 
   useEffect(() => {
     return () => {
@@ -231,38 +266,74 @@ export default function LearningMentor({
   }, [stopSpeaking]);
 
   const speakAssistantText = useCallback(
-    (
+    async (
       text: string,
       options: { force?: boolean; resumeAfter?: boolean } = {}
-    ): boolean => {
-      if (
-        (!options.force && !spokenReplies) ||
-        typeof window === 'undefined' ||
-        !speechSupported
-      ) {
+    ): Promise<boolean> => {
+      if ((!options.force && !spokenReplies) || typeof window === 'undefined') {
         return false;
       }
       const spokenText = cleanTextForSpeech(text);
       if (!spokenText) return false;
-      window.speechSynthesis.cancel();
+
+      // Coupe toute lecture en cours (audio Gemini + synthese navigateur).
+      stopCurrentAudio();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+      const afterEnd = () => {
+        setSpeaking(false);
+        if (options.resumeAfter && voiceConversationRef.current) {
+          window.setTimeout(() => startVoiceInputRef.current(), 220);
+        }
+      };
+
+      // 1) Voix naturelle Gemini TTS.
+      const url = await fetchMentorSpeechUrl(spokenText);
+      if (url) {
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        currentAudioUrlRef.current = url;
+        const cleanupUrl = () => {
+          if (currentAudioUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            currentAudioUrlRef.current = null;
+            audioRef.current = null;
+          }
+        };
+        audio.onended = () => {
+          cleanupUrl();
+          afterEnd();
+        };
+        audio.onerror = () => {
+          cleanupUrl();
+          setSpeaking(false);
+        };
+        try {
+          setSpeaking(true);
+          await audio.play();
+          return true;
+        } catch {
+          // Lecture auto bloquee -> on tente la synthese navigateur.
+          cleanupUrl();
+          setSpeaking(false);
+        }
+      }
+
+      // 2) Repli : synthese vocale du navigateur.
+      if (!speechSupported) return false;
       const utterance = new SpeechSynthesisUtterance(spokenText);
       const voice = getPreferredFrenchVoice();
       if (voice) utterance.voice = voice;
       utterance.lang = 'fr-FR';
       utterance.rate = 0.94;
       utterance.pitch = 0.92;
-      utterance.onend = () => {
-        setSpeaking(false);
-        if (options.resumeAfter && voiceConversationRef.current) {
-          window.setTimeout(() => startVoiceInputRef.current(), 220);
-        }
-      };
+      utterance.onend = afterEnd;
       utterance.onerror = () => setSpeaking(false);
       setSpeaking(true);
       window.speechSynthesis.speak(utterance);
       return true;
     },
-    [speechSupported, spokenReplies]
+    [speechSupported, spokenReplies, stopCurrentAudio]
   );
 
   const toggleSpokenReplies = () => {
@@ -316,6 +387,7 @@ export default function LearningMentor({
     if (missionTitle) parts.unshift(`Mission en cours : « ${missionTitle} »`);
     if (missionHint) parts.unshift(`Consigne : ${missionHint}`);
     if (extra) parts.push(extra);
+    parts.push(UI_ACTION_GUIDANCE);
     return parts.join('\n');
   };
 
@@ -331,6 +403,7 @@ export default function LearningMentor({
     setInput('');
     setLoading(true);
     setVoiceNotice('');
+    setHelpSignal(null);
 
     const assistantId = `a-${Date.now()}`;
     const controller = new AbortController();
@@ -388,7 +461,7 @@ export default function LearningMentor({
       } else {
         const spokenBody = finalizeAssistant(assistantId, full, allowShortGreeting);
         const shouldResumeVoice = Boolean((options.resumeVoice || options.voice) && voiceConversationRef.current);
-        const didSpeak = speakAssistantText(spokenBody, {
+        const didSpeak = await speakAssistantText(spokenBody, {
           force: Boolean(options.voice),
           resumeAfter: shouldResumeVoice,
         });
@@ -424,10 +497,38 @@ export default function LearningMentor({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  // Un message court qui exprime la désorientation ouvre la carte de pistes
+  // déterministes plutôt que de partir au LLM (qui ne ferait qu'en parler).
+  const submitComposer = () => {
+    const text = input.trim();
+    if (!text || loading) return;
+    const signal = detectPassiveVoiceSignal(text);
+    if (signal?.kind === 'help' && text.split(/\s+/).length <= 8) {
+      setInput('');
+      setVoiceNotice('');
+      setHelpSignal(signal);
+      return;
+    }
     sendMessage(input);
   };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitComposer();
+  };
+
+  const handleComposerKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    submitComposer();
+  };
+
+  useEffect(() => {
+    const composer = composerRef.current;
+    if (!composer) return;
+    composer.style.height = 'auto';
+    composer.style.height = `${Math.min(composer.scrollHeight, 132)}px`;
+  }, [input]);
 
   useEffect(() => {
     if (!externalRequest) return;
@@ -558,7 +659,6 @@ export default function LearningMentor({
     stopSpeaking();
     setVoiceDraft('');
     setVoiceNotice('Ecoute passive active.');
-    setPassiveSignal(null);
     voiceCancelledRef.current = false;
     voiceErrorRef.current = false;
     voiceTranscriptRef.current = '';
@@ -589,10 +689,20 @@ export default function LearningMentor({
       const signal = detectPassiveVoiceSignal(finalText);
       if (!signal) return;
 
-      setPassiveSignal(signal);
       setVoiceDraft('');
-      setVoiceNotice(`Signal detecte : ${signal.label}`);
       stopPassiveListening();
+      if (signal.kind === 'help') {
+        // Desorientation : on montre des pistes cliquables et fiables dans l'UI
+        // plutot que d'envoyer la phrase au LLM qui se contenterait d'en parler.
+        setVoiceNotice('Je vous montre des pistes concretes.');
+        setHelpSignal(signal);
+      } else {
+        setVoiceNotice(`${signal.label} — je prepare une reponse...`);
+        sendMessage(signal.summary, {
+          systemContext: buildPassiveSignalPrompt(signal),
+          voice: true,
+        });
+      }
     };
 
     recognition.onerror = (event) => {
@@ -659,15 +769,6 @@ export default function LearningMentor({
     startPassiveListening();
   };
 
-  const analyzePassiveSignal = () => {
-    if (!passiveSignal || loading) return;
-    const signal = passiveSignal;
-    setPassiveSignal(null);
-    sendMessage(signal.summary, {
-      systemContext: buildPassiveSignalPrompt(signal),
-    });
-  };
-
   const askAboutError = () => {
     if (!activeError) return;
     sendMessage(
@@ -681,9 +782,52 @@ export default function LearningMentor({
     askAboutError();
   }, [errorHelpTrigger]);
 
+  // Pistes deterministes proposees quand l'eleve dit qu'il ne sait pas quoi faire.
+  // Chaque entree declenche une action concrete et fiable, pas un message vague.
+  type HelpProposal = { label: string; hint: string; run: () => void };
+  const buildHelpProposals = (signal: PassiveVoiceSignal): HelpProposal[] => {
+    const proposals: HelpProposal[] = [];
+    if (activeError) {
+      proposals.push({
+        label: "Comprendre l'erreur",
+        hint: 'Des indices progressifs pour la corriger toi-même, sans spoiler.',
+        run: askAboutError,
+      });
+    }
+    proposals.push({
+      label: 'Comprendre ce fichier',
+      hint: 'Une vue d’ensemble courte, puis survole une ligne pour le détail.',
+      run: () =>
+        sendMessage(
+          "Donne-moi une vue d'ensemble TRES courte de ce fichier : 3 phrases maximum, ton chaleureux et concret, dis seulement a quoi il sert globalement. NE detaille PAS ligne par ligne et ne donne aucun code. Termine par une phrase qui m'invite a survoler une ligne pour en obtenir l'explication detaillee.",
+        ),
+    });
+    proposals.push({
+      label: 'Par où commencer',
+      hint: 'Deux ou trois premières actions concrètes à faire maintenant.',
+      run: () =>
+        sendMessage(signal.summary, {
+          systemContext: buildPassiveSignalPrompt(signal),
+          voice: true,
+        }),
+    });
+    if (missionHint) {
+      proposals.push({
+        label: 'Indice sur ma mission',
+        hint: missionHint,
+        run: () => sendMessage(`Indice sur ma mission actuelle : ${missionHint}`),
+      });
+    }
+    return proposals;
+  };
+
+  const runHelpProposal = (proposal: HelpProposal) => {
+    setHelpSignal(null);
+    proposal.run();
+  };
+
   const showVoiceStatus =
     passiveListening ||
-    passiveSignal ||
     voiceConversation ||
     speaking ||
     voiceListening ||
@@ -693,8 +837,6 @@ export default function LearningMentor({
     ? voiceDraft || "J'ecoute votre question..."
     : passiveListening
       ? voiceDraft || 'Ecoute passive active...'
-      : passiveSignal
-        ? `Signal detecte : ${passiveSignal.label}`
     : voiceNotice ||
       (speaking
         ? 'Lecture de la reponse...'
@@ -709,7 +851,7 @@ export default function LearningMentor({
                 : '');
   const voiceStatusIcon = voiceListening
     ? 'graphic_eq'
-    : passiveListening || passiveSignal
+    : passiveListening
       ? 'hearing'
     : speaking
       ? 'volume_up'
@@ -718,16 +860,17 @@ export default function LearningMentor({
         : voiceSupported
           ? 'graphic_eq'
           : 'mic_off';
+  const lastAssistantMessage = [...messages].reverse().find((message) => message.sender === 'assistant');
+  const showStreamingPulse = loading && Boolean(lastAssistantMessage?.text.trim());
 
   return (
-    <section className={`ui-surface--dark flex flex-col rounded-xl border border-[#2d2d2d] bg-[#131415] overflow-hidden min-h-[220px] ${className}`}>
+    <section className={`mentor-modern ui-surface--light flex flex-col rounded-[22px] overflow-hidden min-h-0 ${className}`}>
       {showHeader && (
         <div className="px-3 py-2 border-b border-[#2d2d2d] flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-1.5">
             <span className="material-symbols-outlined text-purple-400 text-[16px]">forum</span>
             <span className="text-[10px] font-bold text-gray-300 uppercase tracking-wider">Mentor</span>
           </div>
-          <span className="text-[9px] text-gray-500">Niv. {didacticLevel}</span>
         </div>
       )}
 
@@ -743,7 +886,7 @@ export default function LearningMentor({
         </button>
       )}
 
-      <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-2 min-h-0">
+      <div className="mentor-modern__messages flex-1 overflow-y-auto p-2 flex flex-col gap-2 min-h-0">
         {messages.map((msg, idx) => {
           const isLastAssistant =
             msg.sender === 'assistant' &&
@@ -765,13 +908,21 @@ export default function LearningMentor({
               }`}
             >
               <div
-                className={`text-[11px] leading-relaxed px-2.5 py-2 rounded-lg font-sans whitespace-pre-wrap ${
+                className={`text-[11px] leading-relaxed px-2.5 py-2 rounded-lg font-sans ${
                   enriched.sender === 'user'
-                    ? 'bg-purple-900/40 text-purple-100 max-w-[90%]'
-                    : 'bg-[#212328] text-gray-300 border border-gray-800 max-w-[95%]'
+                    ? 'whitespace-pre-wrap mentor-modern__bubble mentor-modern__bubble--user max-w-[90%]'
+                    : 'mentor-modern__bubble mentor-modern__bubble--assistant max-w-[95%]'
                 }`}
               >
-                {displayText}
+                {isStreaming && !displayText.trim() ? (
+                  <MentorThinking
+                    text={showPresenceLines && presenceLine ? presenceLine : 'Le mentor prepare une reponse...'}
+                  />
+                ) : enriched.sender === 'assistant' ? (
+                  <MentorMarkdown text={displayText} />
+                ) : (
+                  displayText
+                )}
               </div>
               {enriched.sender === 'assistant' && !isStreaming && msg.source && (
                 <SourceBadge source={msg.source} />
@@ -781,18 +932,17 @@ export default function LearningMentor({
                   choices={displayChoices}
                   actions={displayActions}
                   interactive={isLastAssistant && !loading && !isStreaming}
-                  surface="dark"
+                  surface="light"
                   onChoice={handleChoice}
-                  onQuest={onAcceptQuest}
+                  onQuest={onQuestAction ?? onAcceptQuest}
                 />
               )}
             </div>
           );
         })}
-        {loading && !messages.some((m) => m.sender === 'assistant' && m.text) && (
-          <div className="text-[10px] text-gray-500 flex items-start gap-1 px-2">
-            <span className="material-symbols-outlined text-sm animate-spin mt-[1px]">autorenew</span>
-            <span>{showPresenceLines && presenceLine ? presenceLine : 'Reflexion...'}</span>
+        {showStreamingPulse && (
+          <div className="mentor-thinking-row">
+            <MentorThinking text={showPresenceLines && presenceLine ? presenceLine : 'Reponse en cours...'} />
             {showPresenceLines && (
               <button
                 type="button"
@@ -810,15 +960,35 @@ export default function LearningMentor({
         <div ref={endRef} />
       </div>
 
-      <MentorCodeSandbox
-        mainCode={activeCode}
-        surface="dark"
-        onApply={onApplySandbox}
-        disabled={loading}
-      />
+      <form onSubmit={handleSubmit} className="mentor-modern__form voice-mentor-form p-2 flex gap-1 flex-shrink-0 min-w-0">
+        <textarea
+          ref={composerRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleComposerKeyDown}
+          disabled={loading}
+          rows={1}
+          placeholder="Votre question..."
+          className="mentor-modern__input min-w-0 flex-1 text-[11px] rounded-xl px-3 py-2 focus:outline-none"
+        />
+        <button
+          type={loading ? 'button' : 'submit'}
+          onClick={loading ? abortCurrentAnswer : undefined}
+          disabled={!loading && !input.trim()}
+          className="ui-skeuo-btn ui-skeuo-btn--sm px-3 flex-shrink-0"
+          title={loading ? 'Interrompre la reponse' : 'Envoyer'}
+          aria-label={loading ? 'Interrompre la reponse' : 'Envoyer'}
+        >
+          <span className="material-symbols-outlined text-[16px]">{loading ? 'stop' : 'send'}</span>
+        </button>
+      </form>
 
+      {/* Pied : bac à sable, quêtes, quick-actions et écoute active. Plafonné et
+          scrollable pour qu'aucun contrôle ne soit coupé quand la hauteur manque
+          (le chat reste en flex-1 et le composer ci-dessus reste épinglé). */}
+      <div className="mentor-modern__footer flex flex-col flex-shrink-0 min-h-0 max-h-[50%] overflow-y-auto">
       {comprehensionQuest && (
-        <div className="mx-2 mb-2 rounded-lg border border-cyan-700/40 bg-cyan-950/20 px-2.5 py-2">
+        <div className="mentor-modern__quest mx-2 mb-2 px-2.5 py-2">
           <div className="flex items-start gap-2">
             <span className="material-symbols-outlined text-[15px] text-cyan-300 mt-0.5">psychology_alt</span>
             <div className="min-w-0 flex-1">
@@ -849,119 +1019,107 @@ export default function LearningMentor({
         </div>
       )}
 
-      <div className="p-2 border-t border-[#2d2d2d] flex flex-wrap gap-1 flex-shrink-0">
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => sendMessage('Explique-moi ce fichier comme à un débutant, sans me donner de code à copier.')}
-          className="ui-skeuo-btn ui-skeuo-btn--sm ui-skeuo-btn--ghost"
-        >
-          Comprendre le fichier
-        </button>
-        {missionHint && (
+      {helpSignal && (
+        <div className="mentor-help-card mx-2 mb-2">
+          <div className="mentor-help-card__head">
+            <span className="material-symbols-outlined text-[15px]">support_agent</span>
+            <div className="min-w-0">
+              <p className="mentor-help-card__title">Pas sûr de quoi faire ? Voici des pistes</p>
+              <p className="mentor-help-card__heard">« {helpSignal.transcript} »</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHelpSignal(null)}
+              aria-label="Fermer"
+              className="mentor-help-card__close"
+            >
+              <span className="material-symbols-outlined text-[15px]">close</span>
+            </button>
+          </div>
+          <div className="mentor-help-card__list">
+            {buildHelpProposals(helpSignal).map((proposal) => (
+              <button
+                key={proposal.label}
+                type="button"
+                disabled={loading}
+                onClick={() => runHelpProposal(proposal)}
+                className="mentor-help-card__item"
+              >
+                <span className="mentor-help-card__item-label">{proposal.label}</span>
+                <small className="mentor-help-card__item-hint">{proposal.hint}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="voice-mentor-control mx-2 mb-2">
+        <div className="voice-mentor-control__top">
+          <div className="voice-mentor-control__label">
+            <span className="material-symbols-outlined text-[15px]">hearing</span>
+            <span>Ecoute active</span>
+          </div>
           <button
             type="button"
-            disabled={loading}
-            onClick={() => sendMessage(`Indice sur ma mission actuelle : ${missionHint}`)}
-            className="ui-skeuo-btn ui-skeuo-btn--sm ui-skeuo-btn--ghost"
+            role="switch"
+            aria-checked={passiveListening}
+            disabled={!voiceSupported || (loading && !passiveListening)}
+            onClick={togglePassiveListening}
+            className="voice-mentor-switch"
           >
-            Indice mission
+            <span className="voice-mentor-switch__text">
+              {passiveListening ? 'On' : 'Off'}
+            </span>
+            <span className="voice-mentor-switch__thumb" />
           </button>
+        </div>
+        <p className="voice-mentor-control__help">
+          {voiceSupported
+            ? passiveListening
+              ? 'Le mentor ecoute. Des que vous dites que vous bloquez ou ne savez pas quoi faire, il vous montre des pistes a essayer.'
+              : 'Activez pour que le mentor reagisse quand il vous entend bloquer, sans lancer une vraie conversation vocale.'
+            : "L'ecoute active n'est pas disponible dans ce navigateur."}
+        </p>
+
+        <div className="voice-mentor-control__top" style={{ marginTop: 10 }}>
+          <div className="voice-mentor-control__label">
+            <span className="material-symbols-outlined text-[15px]">volume_up</span>
+            <span>Lecture vocale</span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={spokenReplies}
+            onClick={toggleSpokenReplies}
+            className="voice-mentor-switch"
+          >
+            <span className="voice-mentor-switch__text">
+              {spokenReplies ? 'On' : 'Off'}
+            </span>
+            <span className="voice-mentor-switch__thumb" />
+          </button>
+        </div>
+        <p className="voice-mentor-control__help">
+          {spokenReplies
+            ? 'Le mentor lit ses reponses a voix haute (voix Gemini naturelle, repli navigateur si indisponible).'
+            : 'Activez pour entendre les reponses du mentor lues a voix haute.'}
+        </p>
+
+        {showVoiceStatus && voiceStatusText && (
+          <p className="voice-mentor-control__status">
+            {voiceStatusText}
+          </p>
         )}
       </div>
-
-      {showVoiceStatus && (
-        <div className="voice-mentor-status mx-2 mb-2">
-          <span className={`material-symbols-outlined text-[13px] ${voiceListening ? 'animate-pulse text-cyan-300' : 'text-gray-500'}`}>
-            {voiceStatusIcon}
-          </span>
-          <span className="min-w-0 truncate">
-            {voiceStatusText}
-          </span>
-        </div>
-      )}
-
-      {passiveSignal && (
-        <div className="passive-signal-card mx-2 mb-2">
-          <div className="min-w-0 flex-1">
-            <p className="passive-signal-card__label">{passiveSignal.label}</p>
-            <p className="passive-signal-card__text">{passiveSignal.transcript}</p>
-          </div>
-          <div className="passive-signal-card__actions">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={analyzePassiveSignal}
-              className="ui-skeuo-btn ui-skeuo-btn--sm"
-            >
-              Analyser
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => setPassiveSignal(null)}
-              className="ui-skeuo-btn ui-skeuo-btn--sm ui-skeuo-btn--ghost"
-            >
-              Ignorer
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="voice-mentor-tools mx-2 mb-1">
-        <button
-          type="button"
-          disabled={!voiceSupported || (loading && !passiveListening)}
-          onClick={togglePassiveListening}
-          title={passiveListening ? 'Arreter l ecoute passive' : 'Ecoute passive'}
-          aria-label={passiveListening ? 'Arreter l ecoute passive' : 'Ecoute passive'}
-          className={`voice-mentor-btn ${passiveListening ? 'voice-mentor-btn--passive' : ''}`}
-        >
-          <span className="material-symbols-outlined text-[16px]">hearing</span>
-        </button>
-        <button
-          type="button"
-          disabled={!voiceSupported || passiveListening}
-          onClick={toggleVoiceConversation}
-          title={voiceConversation ? 'Quitter le mode micro continu' : 'Mode micro continu sans lecture vocale'}
-          aria-label={voiceConversation ? 'Quitter le mode micro continu' : 'Mode micro continu sans lecture vocale'}
-          className={`voice-mentor-btn ${voiceConversation ? 'voice-mentor-btn--conversation' : ''}`}
-        >
-          <span className="material-symbols-outlined text-[16px]">record_voice_over</span>
-        </button>
-        <button
-          type="button"
-          disabled={loading || !voiceSupported || passiveListening}
-          onClick={voiceListening ? stopVoiceInput : startVoiceInput}
-          title={voiceSupported ? (voiceListening ? 'Arreter la dictee' : 'Dicter une question') : 'Dictee non disponible'}
-          aria-label={voiceSupported ? (voiceListening ? 'Arreter la dictee' : 'Dicter une question') : 'Dictee non disponible'}
-          className={`voice-mentor-btn ${voiceListening ? 'voice-mentor-btn--listening' : ''}`}
-        >
-          <span className="material-symbols-outlined text-[16px]">
-            {voiceListening ? 'stop_circle' : 'mic'}
-          </span>
-        </button>
-        <button
-          type="button"
-          disabled={!speechSupported}
-          onClick={toggleSpokenReplies}
-          title={speaking ? 'Arreter la lecture' : spokenReplies ? 'Desactiver les reponses lues' : 'Lire les prochaines reponses'}
-          aria-label={speaking ? 'Arreter la lecture' : spokenReplies ? 'Desactiver les reponses lues' : 'Lire les prochaines reponses'}
-          className={`voice-mentor-btn ${spokenReplies ? 'voice-mentor-btn--speaker' : ''}`}
-        >
-          <span className="material-symbols-outlined text-[16px]">
-            {speaking ? 'stop_circle' : spokenReplies ? 'volume_up' : 'volume_off'}
-          </span>
-        </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="voice-mentor-form p-2 pt-0 flex gap-1 flex-shrink-0 min-w-0">
+      <form onSubmit={handleSubmit} className="hidden" aria-hidden="true">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={loading}
           placeholder="Votre question…"
-          className="min-w-0 flex-1 text-[11px] bg-[#1e2025] border border-[#333] rounded-lg px-2 py-1.5 text-gray-200 focus:outline-none focus:border-[#4a8fd4] placeholder-gray-600"
+          className="mentor-modern__input min-w-0 flex-1 text-[11px] rounded-xl px-3 py-2 focus:outline-none"
         />
         <button
           type={loading ? 'button' : 'submit'}

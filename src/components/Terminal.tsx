@@ -54,10 +54,10 @@ export default function Terminal({
   ];
 
   return (
-    <div className="h-full bg-[#1e1e1e] text-[#cccccc] font-sans rounded-none overflow-hidden border-t border-[#2d2d2d] flex flex-col select-none">
+    <div className="terminal-panel h-full font-sans rounded-none overflow-hidden flex flex-col select-none">
       
       {/* Log Tab Control Headers */}
-      <div className="h-9 flex items-center justify-between flex-shrink-0 px-4 overflow-x-hidden border-b border-[#2d2d2d] bg-[#1e1e1e]">
+      <div className="terminal-header h-9 flex items-center justify-between flex-shrink-0 px-4 overflow-x-hidden">
          <div className="flex gap-4 text-[11px] h-full items-end">
             {terminalTabs.map((tab) => {
                const tabKey = tab.key;
@@ -66,8 +66,8 @@ export default function Terminal({
                  <button
                    key={tabKey}
                    onClick={() => setActiveTab(tabKey)}
-                   className={`cursor-pointer pb-2 pt-2.5 h-full transition-colors flex items-center gap-1 ${
-                    isActive ? 'text-white border-b border-[#007acc]' : 'text-[#888888] hover:text-[#cccccc]'
+                   className={`terminal-tab cursor-pointer pb-2 pt-2.5 h-full transition-colors flex items-center gap-1 ${
+                    isActive ? 'terminal-tab--active text-white border-b border-[#007acc]' : 'text-[#888888] hover:text-[#cccccc]'
                    }`}
                  >
                     {tab.label}
@@ -82,19 +82,19 @@ export default function Terminal({
          </div>
 
          {/* Clean and run tools */}
-         <div className="flex items-center gap-1.5 text-[#cccccc] pr-2 whitespace-nowrap">
+         <div className="terminal-toolbar flex items-center gap-1.5 pr-2 whitespace-nowrap">
             <button 
               data-coach-target="run-script"
               onClick={onRunScript}
               disabled={isLoading}
-              className="flex items-center text-[11px] gap-0.5 text-white hover:bg-[#333333] px-2 py-0.5 border-none cursor-pointer rounded bg-transparent disabled:opacity-50"
+              className="terminal-action flex items-center text-[11px] gap-0.5 px-2 py-0.5 border-none cursor-pointer rounded bg-transparent disabled:opacity-50"
             >
                <span className="material-symbols-outlined text-[14px]">play_arrow</span> Run
             </button>
-            <div className="w-px h-3 bg-[#444444] mx-1"></div>
+            <div className="terminal-divider w-px h-3 mx-1"></div>
             <button
               type="button"
-              className="material-symbols-outlined text-[15px] hover:bg-[#333333] p-0.5 rounded flex justify-center items-center cursor-pointer bg-transparent border-none text-[#cccccc]"
+              className="terminal-action material-symbols-outlined text-[15px] p-0.5 rounded flex justify-center items-center cursor-pointer bg-transparent border-none"
               onClick={onClear}
               title="Vider"
               aria-label="Vider le terminal"
@@ -103,7 +103,7 @@ export default function Terminal({
             </button>
             <button
               type="button"
-              className="material-symbols-outlined text-[15px] hover:bg-[#333333] p-0.5 rounded flex justify-center items-center cursor-pointer bg-transparent border-none text-[#cccccc]"
+              className="terminal-action material-symbols-outlined text-[15px] p-0.5 rounded flex justify-center items-center cursor-pointer bg-transparent border-none"
               onClick={onCollapse}
               title="Masquer le terminal"
               aria-label="Masquer le terminal"
@@ -114,7 +114,7 @@ export default function Terminal({
       </div>
 
       {/* Terminal logs bodies */}
-      <div className="flex-1 p-4 font-mono text-[12.5px] bg-[#1e1e1e] overflow-y-auto min-h-0 flex flex-col gap-0.5">
+      <div className="terminal-body flex-1 p-4 font-mono text-[12.5px] overflow-y-auto min-h-0 flex flex-col gap-0.5">
         {activeTab === 'terminal' && (
           <>
             {/* Initial powershell activate prompt */}

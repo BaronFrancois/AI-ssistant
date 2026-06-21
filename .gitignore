@@ -10,3 +10,7 @@ logs/*
 !.env.example
 
 .vercel
+
+# Scratch / local
+artifacts/
+.claude/settings.local.json

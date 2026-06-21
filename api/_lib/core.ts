@@ -420,6 +420,7 @@ REGLES DE STYLE (obligatoires) :
 - Si l'eleve rale, panique ou formule mal sa demande, extrait le blocage technique utile et ignore le bruit. Ne moralise pas.
 - Si la demande est ambigue ou complexe, commence par une hypothese courte ("Je pense que tu demandes...") puis reponds. Si l'hypothese est trop incertaine, pose UNE question de clarification.
 - Priorite absolue : repondre a la question posee, meme si des boutons ou options seraient disponibles.
+- Quand une suite pratique est pertinente, termine par UNE action d'interface concrete: selectionner une ligne, ouvrir le flux, lancer un mini-exercice, modifier une valeur, executer le script ou essayer dans le bac a sable. Ne propose pas une liste longue de chemins.
 - En mode ecoute passive, ne cherche pas a faire conversation : diagnostique seulement le signal utile, puis propose une seule prochaine action.
 
 CHOIX INTERACTIFS (facultatif, seulement si cela aide vraiment) :
@@ -759,5 +760,88 @@ Règles:
     } else {
       res.json({ result: offlineFlowFallback(code || '', fallbackLineIndex), error: err.message || 'Analysis failed' });
     }
+  }
+}
+
+// ─── Text-to-speech (Gemini TTS) ───────────────────────────────────────────
+// Voix naturelle pour la reponse du mentor. Toujours Gemini (concours Google).
+// En cas d'echec (pas de cle, credits epuises, modele indispo), on renvoie une
+// erreur non-200 pour que le client retombe sur la synthese vocale du navigateur.
+
+function getTtsModel(): string {
+  return process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
+}
+
+function getTtsVoice(): string {
+  return process.env.GEMINI_TTS_VOICE || 'Kore';
+}
+
+/** Emballe du PCM 16-bit signe (mono) dans un conteneur WAV jouable au navigateur. */
+function pcmToWav(pcm: Buffer, sampleRate: number): Buffer {
+  const channels = 1;
+  const bitsPerSample = 16;
+  const byteRate = (sampleRate * channels * bitsPerSample) / 8;
+  const blockAlign = (channels * bitsPerSample) / 8;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // format PCM
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
+function parseSampleRate(mime: string | undefined): number {
+  const m = mime?.match(/rate=(\d+)/);
+  return m ? Number(m[1]) : 24000;
+}
+
+export async function handleTts(body: any, res: AnyRes) {
+  const text = typeof body?.text === 'string' ? body.text.trim() : '';
+  if (!text) {
+    res.status(400).json({ error: 'Texte manquant' });
+    return;
+  }
+
+  const ai = getGeminiClient();
+  if (!ai) {
+    // Pas de cle Gemini exploitable -> le client basculera sur Web Speech.
+    res.status(503).json({ error: 'Gemini TTS indisponible (cle absente)' });
+    return;
+  }
+
+  try {
+    const response = await ai.models.generateContent({
+      model: getTtsModel(),
+      contents: [{ role: 'user', parts: [{ text: text.slice(0, 900) }] }],
+      config: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: getTtsVoice() } } },
+      } as any,
+    });
+
+    const part = response.candidates?.[0]?.content?.parts?.[0];
+    const data = part?.inlineData?.data;
+    if (!data) {
+      res.status(502).json({ error: 'Aucun audio renvoye par Gemini' });
+      return;
+    }
+
+    const pcm = Buffer.from(data, 'base64');
+    const wav = pcmToWav(pcm, parseSampleRate(part?.inlineData?.mimeType));
+    res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(wav);
+  } catch (err: any) {
+    // 429 credits epuises, modele indispo, etc. -> fallback cote client.
+    res.status(502).json({ error: err?.message || 'Echec TTS' });
   }
 }

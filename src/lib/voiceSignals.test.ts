@@ -22,6 +22,30 @@ describe('detectPassiveVoiceSignal', () => {
   it('does not overreact to neutral progress narration', () => {
     expect(detectPassiveVoiceSignal('ok je vais tester une autre ligne')).toBeNull();
   });
+
+  it('detects disorientation even without a Python term or frustration word', () => {
+    const signal = detectPassiveVoiceSignal('je ne sais pas quoi faire la');
+    expect(signal?.label).toBe("Besoin d'aide");
+    expect(signal?.kind).toBe('help');
+    expect(signal?.confidence).toBe('high');
+  });
+
+  it('detects a plea for help', () => {
+    expect(detectPassiveVoiceSignal('aide moi je suis perdu')?.kind).toBe('help');
+    expect(detectPassiveVoiceSignal('par ou commencer du coup')?.kind).toBe('help');
+  });
+
+  it('detects "par quoi commencer" variants', () => {
+    expect(detectPassiveVoiceSignal('je ne sais pas par quoi commencer')?.kind).toBe('help');
+    expect(detectPassiveVoiceSignal('je commence par quoi la')?.kind).toBe('help');
+  });
+
+  it('treats vague confusion as a help signal but keeps anchored confusion as a blocker', () => {
+    expect(detectPassiveVoiceSignal('la je comprends pas du tout')?.kind).toBe('help');
+    expect(detectPassiveVoiceSignal('je comprends rien au return pourquoi ca marche pas')?.kind).toBe(
+      'blocker'
+    );
+  });
 });
 
 describe('buildPassiveSignalPrompt', () => {
@@ -30,5 +54,13 @@ describe('buildPassiveSignalPrompt', () => {
     const prompt = buildPassiveSignalPrompt(signal);
     expect(prompt).toContain('Mode ecoute passive');
     expect(prompt).toContain('Ne fais pas de conversation');
+  });
+
+  it('asks for several concrete unblocking actions when the learner is lost', () => {
+    const signal = detectPassiveVoiceSignal('je ne sais pas quoi faire')!;
+    const prompt = buildPassiveSignalPrompt(signal);
+    expect(signal.kind).toBe('help');
+    expect(prompt).toContain('ecoute active');
+    expect(prompt).toMatch(/2 a 3 actions/);
   });
 });

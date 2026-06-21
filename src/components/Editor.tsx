@@ -51,6 +51,12 @@ function cleanContextBubbleText(raw: string, maxLength = 520): string {
 interface EditorProps {
   files: Record<string, string>;
   activeFile: string;
+  openTabs?: string[];
+  onSelectFile?: (name: string) => void;
+  onCloseTab?: (name: string) => void;
+  onCreateFile?: () => void;
+  onOpenAlgorithm?: () => void;
+  onOpenProgressTree?: () => void;
   onCodeChange: (code: string) => void;
   didacticLevel: DidacticLevel;
   missionHelp?: (MissionHelpController & { stepTitle: string }) | null;
@@ -60,13 +66,18 @@ interface EditorProps {
   activeCodeCoach?: CoachAnnotation | null;
   onCodeSpotClick?: (lineIndex: number, highlightText: string) => void;
   focusSpotRequest?: { lineIndex: number; highlightText: string; key: number } | null;
-  onSelectionQuestion?: () => void;
   onAskMentor?: (request: { text: string; systemContext?: string }) => void;
 }
 
 export default function Editor({
   files,
   activeFile,
+  openTabs,
+  onSelectFile,
+  onCloseTab,
+  onCreateFile,
+  onOpenAlgorithm,
+  onOpenProgressTree,
   onCodeChange,
   didacticLevel,
   missionHelp,
@@ -76,12 +87,13 @@ export default function Editor({
   activeCodeCoach,
   onCodeSpotClick,
   focusSpotRequest,
-  onSelectionQuestion,
   onAskMentor,
 }: EditorProps) {
   const code = files[activeFile] || '';
   const lines = code.split('\n');
   const codeScan = useMemo(() => (code.trim() ? localScanCode(code) : null), [code]);
+  const visibleTabs = (openTabs?.length ? openTabs : [activeFile]).filter((name) => files[name] != null);
+  const canCloseTab = visibleTabs.length > 1;
 
   // Tracking cursor & scroll for learning autocomplete
   const [cursorPos, setCursorPos] = useState(0);
@@ -101,13 +113,8 @@ export default function Editor({
     lineIndex: number;
   } | null>(null);
   const [hoveredLineIndex, setHoveredLineIndex] = useState<number | null>(null);
-  const [activeSelection, setActiveSelection] = useState<{
-    text: string;
-    startLine: number;
-    endLine: number;
-  } | null>(null);
   const [guidePopupOpen, setGuidePopupOpen] = useState(false);
-  const [contextModeActive, setContextModeActive] = useState(false);
+  const [contextModeActive, setContextModeActive] = useState(true);
   const [contextBubble, setContextBubble] = useState<ContextualAiBubbleData | null>(null);
   const [idleIntentBubble, setIdleIntentBubble] = useState<{
     x: number;
@@ -224,7 +231,7 @@ export default function Editor({
       if (
         didacticLevel !== 3 ||
         missionHelp?.isOpen ||
-        contextModeActive ||
+        !contextModeActive ||
         flowTraceRef.current ||
         wordBreakdown
       ) {
@@ -407,7 +414,8 @@ Fichier: ${activeFile}
 Ligne ${active.lineIndex + 1}: ${line.trim() || '(ligne vide)'}
 Indice local affiche: ${active.text}
 
-Reponds dans le mentor de droite. Reste ancre dans le code complet, avec une prochaine action claire.`,
+Reponds dans le mentor de droite. Reste ancre dans le code complet.
+Quand c'est pertinent, termine par une seule action UI concrete: ligne a selectionner, flux a ouvrir, mini-exercice a lancer, valeur a modifier ou test a executer.`,
       });
       closeContextBubble();
     },
@@ -552,7 +560,8 @@ Fichier: ${activeFile}
 Ligne cible ${lineIndex + 1}: ${line.trim() || '(ligne vide)'}
 ${selectionContext}
 
-Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et propose une prochaine action claire.`,
+Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet.
+Quand c'est pertinent, termine par une seule action UI concrete: ligne a selectionner, flux a ouvrir, mini-exercice a lancer, valeur a modifier ou test a executer.`,
       });
     },
     [activeFile, clearIdleIntent, closeContextBubble, lines, onAskMentor]
@@ -570,6 +579,7 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
 
     if (
       didacticLevel === 3 &&
+      contextModeActive &&
       mentorClick &&
       !missionHelp?.isOpen &&
       !flowTrace &&
@@ -602,17 +612,18 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
     setCursorPos(start);
     maybeSelectEditSpot(start);
 
+    if (!contextModeActive) {
+      lastSelectionWordKey.current = '';
+      setWordBreakdown(null);
+      return;
+    }
+
     if (start !== end && end - start >= 1) {
       clearIdleIntent();
       const rawSelection = code.substring(start, end);
       const startLine = lineFromOffset(code, start);
       const endLine = lineFromOffset(code, end);
       const wordKey = `${start}:${end}:${code.length}`;
-      setActiveSelection({
-        text: rawSelection,
-        startLine,
-        endLine,
-      });
 
       if (wordKey === lastSelectionWordKey.current) {
         return;
@@ -662,15 +673,15 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
         })
         .catch((err: unknown) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
-        });
+      });
     } else {
-      setActiveSelection(null);
       lastSelectionWordKey.current = '';
       setWordBreakdown(null);
     }
   };
 
   const handleLineDoubleClick = () => {
+    if (!contextModeActive) return;
     const lineIndex = code.substring(0, cursorPos).split('\n').length - 1;
     if (isHintableLine(lines[lineIndex] ?? '')) {
       clearIdleIntent();
@@ -779,13 +790,14 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
   useEffect(() => {
     if (!contextModeActive) {
       closeContextBubble();
+      clearIdleIntent();
       return;
     }
     clearHoverHint();
     setGuidePopupOpen(false);
     setFlowTrace(null);
     setWordBreakdown(null);
-  }, [clearHoverHint, closeContextBubble, contextModeActive]);
+  }, [clearHoverHint, clearIdleIntent, closeContextBubble, contextModeActive]);
 
   useEffect(() => {
     if (!missionHelp?.isOpen) return;
@@ -836,48 +848,8 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
   const wordPanelAnchorLine = activeWordStep?.line ?? wordBreakdown?.anchorLine ?? 0;
   const missionHelpLine = missionHelp?.isOpen ? missionHelp.anchorLine : undefined;
   const missionEditTarget = missionHelp?.editTarget ?? null;
-  const cursorLineIndex = code.substring(0, cursorPos).split('\n').length - 1;
-  const actionLineIndex =
-    hoveredLineIndex != null && isHintableLine(lines[hoveredLineIndex] ?? '')
-      ? hoveredLineIndex
-      : isHintableLine(lines[cursorLineIndex] ?? '')
-        ? cursorLineIndex
-        : null;
-  const actionLineLabel = actionLineIndex != null ? `ligne ${actionLineIndex + 1}` : undefined;
-  const actionSelectionLabel = activeSelection
-    ? activeSelection.startLine === activeSelection.endLine
-      ? `selection ligne ${activeSelection.startLine + 1}`
-      : `selection lignes ${activeSelection.startLine + 1}-${activeSelection.endLine + 1}`
-    : null;
-
   const sendIdleQuestionToMentor = (lineIndex: number, question: string) => {
     sendLineQuestionToRightMentor(lineIndex, question);
-  };
-
-  const askMentorAboutActionLine = () => {
-    if (actionLineIndex == null) return;
-    sendLineQuestionToRightMentor(
-      actionLineIndex,
-      'Explique cette ligne et aide-moi a choisir quoi faire ensuite.'
-    );
-  };
-
-  const openActionFlow = () => {
-    if (actionLineIndex == null) return;
-    clearIdleIntent();
-    setGuidePopupOpen(false);
-    closeContextBubble();
-    openFlowTrace(actionLineIndex, { title: `Flux ligne ${actionLineIndex + 1}` });
-  };
-
-  const openSelectionQuestion = () => {
-    if (!activeSelection) return;
-    onSelectionQuestion?.();
-    sendLineQuestionToRightMentor(
-      activeSelection.startLine,
-      "J'ai une question sur cette selection. Explique-la dans le contexte du fichier et propose une prochaine action.",
-      activeSelection
-    );
   };
 
   const getEditSpotRange = () => {
@@ -984,44 +956,93 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-[#ffffff] m-4 rounded-xl border border-[#c2c6d5] shadow-sm overflow-hidden">
+    <div className="editor-shell flex-1 flex flex-col min-h-0 m-4 rounded-xl overflow-hidden">
       {/* Tab bar header */}
-      <div className="h-10 bg-[#f3f4f5] border-b border-[#c2c6d5] flex items-center justify-between px-3 flex-shrink-0">
-        <div className="flex items-center gap-1.5 h-full pt-1.5">
+      <div className="editor-chrome h-10 flex items-center justify-between px-3 flex-shrink-0">
+        <div className="editor-tabs h-full">
           {/* Simulated operating controls */}
-          <div className="flex gap-1.5 px-1 mr-2">
-            <div className="w-3 h-3 rounded-full bg-[#ba1a1a] opacity-70"></div>
-            <div className="w-3 h-3 rounded-full bg-[#cea700] opacity-70"></div>
-            <div className="w-3 h-3 rounded-full bg-[#0058bd] opacity-70"></div>
+          <div className="editor-window-dots">
+            <span className="bg-[#ba1a1a]"></span>
+            <span className="bg-[#cea700]"></span>
+            <span className="bg-[#0058bd]"></span>
           </div>
 
-          {/* Active File Tab with visual anchor */}
-          <div className="px-4 py-1.5 bg-[#ffffff] rounded-t-md border-t border-x border-[#c2c6d5] text-xs text-[#191c1d] flex items-center gap-1.5 font-sans relative top-[1px] font-semibold select-none">
-            <span className="material-symbols-outlined text-[15px] text-[#0058bd]">
-              {activeFile.endsWith('.csv') ? 'table_chart' : 'description'}
-            </span>
-            {activeFile}
-          </div>
+          {visibleTabs.map((fileName) => {
+            const active = fileName === activeFile;
+            return (
+              <div
+                key={fileName}
+                className={`editor-file-tab ${active ? 'editor-file-tab--active' : ''}`}
+                title={fileName}
+              >
+                <button
+                  type="button"
+                  className="editor-file-tab__select"
+                  onClick={() => onSelectFile?.(fileName)}
+                >
+                  <span className="material-symbols-outlined text-[15px]">
+                    {fileName.endsWith('.csv') ? 'table_chart' : 'description'}
+                  </span>
+                  <span className="truncate">{fileName}</span>
+                </button>
+                {canCloseTab && (
+                  <button
+                    type="button"
+                    className="editor-file-tab__close material-symbols-outlined"
+                    aria-label={`Fermer ${fileName}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onCloseTab?.(fileName);
+                    }}
+                  >
+                    close
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          <button
+            type="button"
+            className="editor-add-tab"
+            onClick={onCreateFile}
+            title="Ajouter un fichier"
+            aria-label="Ajouter un fichier"
+          >
+            <span className="material-symbols-outlined text-[16px]">add</span>
+          </button>
+        </div>
+
+        <div className="editor-top-actions">
+          <button type="button" className="editor-top-action" onClick={onOpenAlgorithm}>
+            <span className="material-symbols-outlined text-[15px]">account_tree</span>
+            Algo
+          </button>
+          <button type="button" className="editor-top-action" onClick={onOpenProgressTree}>
+            <span className="material-symbols-outlined text-[15px]">school</span>
+            Competences
+          </button>
         </div>
 
         {/* Dynamic documentation bubble */}
-        <div className="flex items-center gap-3">
+        <div className="hidden" aria-hidden="true">
           {code.trim() && (
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-sans flex items-center gap-1 text-emerald-600" title="Analyse locale instantanée (règles Python)">
                 <span className="material-symbols-outlined text-[13px]">check_circle</span>
                 Code analysé
               </span>
-              {didacticLevel === 3 && (
+              {didacticLevel === 3 && contextModeActive && (
                 <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Mode Mentor : Ctrl+clic envoie la question au panneau de droite">
                   <span className="material-symbols-outlined text-[13px] text-purple-600">psychology</span>
                   Ctrl+clic = mentor droite
                 </span>
               )}
-              <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Double-cliquez une ligne pour le flux pas-a-pas par IA">
-                <span className="material-symbols-outlined text-[13px] text-[#0058bd]">ads_click</span>
-                Double-clic = flux
-              </span>
+              {contextModeActive && (
+                <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Double-cliquez une ligne pour le flux pas-a-pas par IA">
+                  <span className="material-symbols-outlined text-[13px] text-[#0058bd]">ads_click</span>
+                  Double-clic = flux
+                </span>
+              )}
             </div>
           )}
         <DidacticGuidePopup
@@ -1041,10 +1062,10 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
 
       <div className="flex flex-1 min-h-0 relative">
         {/* Interactive Textarea & Syntax Overlaid Visual Pane */}
-        <div className="flex-1 flex overflow-auto relative font-mono text-sm leading-[22px] min-h-0 focus-within:ring-1 focus-within:ring-[#0058bd]/50">
+        <div className="editor-canvas flex-1 flex overflow-auto relative font-mono text-sm leading-[22px] min-h-0 focus-within:ring-1">
           
           {/* Static Line numbering pane */}
-          <div className="w-12 bg-[#ffffff] border-r border-[#e1e3e4] text-right py-4 pr-3 text-[#727785] font-mono select-none opacity-60 text-xs">
+          <div className="editor-line-gutter w-12 text-right py-4 pr-3 font-mono select-none text-xs">
             {lines.map((_, i) => (
               <div key={i} className="min-h-[22px]">{i + 1}</div>
             ))}
@@ -1059,7 +1080,7 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
           >
             
             {/* Syntax background overlay */}
-            <pre className="absolute inset-0 p-4 pl-6 text-[#191c1d] pointer-events-none select-none font-mono text-sm leading-[22px] overflow-auto whitespace-pre-wrap word-break break-all min-h-full">
+            <pre className="editor-code-pre absolute inset-0 p-4 pl-6 pointer-events-none select-none font-mono text-sm leading-[22px] overflow-auto whitespace-pre-wrap word-break break-all min-h-full">
               <code>{renderHighlightedCode(code)}</code>
             </pre>
 
@@ -1077,7 +1098,7 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
               onKeyDown={handleKeyDown}
               spellCheck={false}
               placeholder="# Tapez votre code Python ici..."
-              className="absolute inset-0 p-4 pl-6 bg-transparent text-transparent caret-gray-900 font-mono text-sm leading-[22px] resize-none focus:outline-none focus:ring-0 overflow-auto whitespace-pre rounded-none w-full min-h-full outline-none border-none select-text"
+              className="editor-code-input absolute inset-0 p-4 pl-6 bg-transparent text-transparent font-mono text-sm leading-[22px] resize-none focus:outline-none focus:ring-0 overflow-auto whitespace-pre rounded-none w-full min-h-full outline-none border-none select-text"
               style={{
                 fontFamily: '"JetBrains Mono", Courier, monospace',
                 fontSize: '14px',
@@ -1118,11 +1139,6 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
                   onAsk={(question) =>
                     sendIdleQuestionToMentor(idleIntentBubble.lineIndex, question)
                   }
-                  onTraceFlow={() => {
-                    const line = idleIntentBubble.lineIndex;
-                    clearIdleIntent();
-                    openFlowTrace(line, { title: `Flux ligne ${line + 1}` });
-                  }}
                 />
               )}
 
@@ -1244,17 +1260,9 @@ Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet et
 
         {/* Floating Copilot Interaction Menu */}
         <CopilotMenu
-          activeFile={activeFile}
-          levelLabel={getLevelLabel(didacticLevel)}
-          lineLabel={actionLineLabel}
-          selectionLabel={actionSelectionLabel}
-          canUseLine={actionLineIndex != null}
-          canUseSelection={Boolean(activeSelection)}
           contextModeActive={contextModeActive}
           onToggleContextMode={() => setContextModeActive((active) => !active)}
-          onExplainLine={askMentorAboutActionLine}
-          onTraceFlow={openActionFlow}
-          onAskSelection={openSelectionQuestion}
+          didacticLevel={didacticLevel}
         />
 
       </div>

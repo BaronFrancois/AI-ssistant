@@ -26,7 +26,7 @@ export const PYTHON_SKILL_MODULES: SkillModule[] = [
   {
     id: 'syntax-basics',
     title: 'Syntaxe & lecture',
-    description: 'Lire un fichier, reconnaitre instructions, indentation, commentaires et ordre ligne par ligne.',
+    description: 'Lire un fichier, reconnaitre instructions, espaces de bloc, commentaires et ordre ligne par ligne.',
     weight: 6,
     stepIds: ['read-greeting', 'spot-execution-order', 'fix-indentation'],
     conceptIds: ['syntax-basics'],

@@ -78,7 +78,7 @@ export function CollapseButton({ side, onCollapse }: CollapseButtonProps) {
       onClick={onCollapse}
       title="Replier le panneau"
       aria-label="Replier le panneau"
-      className={`absolute top-1/2 -translate-y-1/2 ${side === 'left' ? 'right-0 rounded-l-md' : 'left-0 rounded-r-md'} z-40 w-4 h-12 flex items-center justify-center bg-[#2d2d2d] text-gray-400 hover:bg-[#5e42cc] hover:text-white transition-colors`}
+      className={`panel-collapse-btn absolute top-1/2 -translate-y-1/2 ${side === 'left' ? 'right-0 rounded-l-md' : 'left-0 rounded-r-md'} z-40 w-4 h-12 flex items-center justify-center transition-colors`}
     >
       <span className="material-symbols-outlined text-[16px]">
         {side === 'left' ? 'chevron_left' : 'chevron_right'}
@@ -105,9 +105,9 @@ export function CollapsedRail({ side, label, onExpand }: CollapsedRailProps) {
       onClick={onExpand}
       title={`Rouvrir « ${label} »`}
       aria-label={`Rouvrir le panneau ${label}`}
-      className={`relative flex-shrink-0 w-8 h-full bg-[#181818] hover:bg-[#232323] text-gray-400 hover:text-white transition-colors flex flex-col items-center gap-2 pt-3 cursor-pointer ${
+      className={`collapsed-rail relative flex-shrink-0 w-8 h-full transition-colors flex flex-col items-center gap-2 pt-3 cursor-pointer ${
         side === 'right' ? 'border-l' : 'border-r'
-      } border-[#2d2d2d]`}
+      }`}
     >
       <span className="material-symbols-outlined text-[18px]">
         {side === 'left' ? 'left_panel_open' : 'right_panel_open'}
@@ -180,7 +180,7 @@ export function CollapseTabH({ onCollapse }: { onCollapse: () => void }) {
       onClick={onCollapse}
       title="Replier le terminal"
       aria-label="Replier le terminal"
-      className="absolute top-0 left-1/2 -translate-x-1/2 z-40 w-12 h-4 rounded-b-md bg-[#2d2d2d] text-gray-400 hover:bg-[#5e42cc] hover:text-white transition-colors flex items-center justify-center"
+      className="panel-collapse-btn absolute top-0 left-1/2 -translate-x-1/2 z-40 w-12 h-4 rounded-b-md transition-colors flex items-center justify-center"
     >
       <span className="material-symbols-outlined text-[16px]">keyboard_arrow_down</span>
     </button>
@@ -196,7 +196,7 @@ export function CollapsedBar({ label, onExpand }: { label: string; onExpand: () 
       onClick={onExpand}
       title={`Rouvrir « ${label} »`}
       aria-label={`Rouvrir le panneau ${label}`}
-      className="flex-shrink-0 w-full h-8 bg-[#181818] hover:bg-[#232323] border-t border-[#2d2d2d] flex items-center gap-2 px-4 text-gray-400 hover:text-white transition-colors cursor-pointer"
+      className="collapsed-bar flex-shrink-0 w-full h-8 border-t flex items-center gap-2 px-4 transition-colors cursor-pointer"
     >
       <span className="material-symbols-outlined text-[16px]">keyboard_arrow_up</span>
       <span className="text-[11px] font-semibold tracking-wide uppercase">{label}</span>

@@ -9,7 +9,10 @@ export interface MentorChoice {
   tier?: 'essential' | 'stretch' | 'bonus';
 }
 
-const QUESTS_MARKER = '\n---\nQUÊTES:\n';
+// Tolerant au LLM : accent optionnel (QUETES/QUÊTES), separateur --- optionnel,
+// espaces/casse libres. Evite que le bloc s'affiche en texte brut quand le modele
+// ecrit "QUETES" sans accent circonflexe.
+const QUESTS_MARKER_RE = /\n\s*(?:-{3,}\s*\n\s*)?QU[EÊ]TES\s*:\s*\n?/i;
 
 const BULLET = '(?:\\d+\\.|[*•\\u2022\\u2013\\u2014-])';
 
@@ -125,12 +128,13 @@ export function parseMentorMessage(
   choices: MentorChoice[];
   actions: MentorQuestAction[];
 } {
-  const idx = text.indexOf(QUESTS_MARKER);
+  const markerMatch = text.match(QUESTS_MARKER_RE);
+  const idx = markerMatch ? (markerMatch.index ?? -1) : -1;
   const main = idx === -1 ? text : text.slice(0, idx).trimEnd();
   const actions: MentorQuestAction[] = [];
 
-  if (idx !== -1) {
-    const block = text.slice(idx + QUESTS_MARKER.length);
+  if (idx !== -1 && markerMatch) {
+    const block = text.slice(idx + markerMatch[0].length);
     for (const line of block.split('\n')) {
       const trimmed = line.trim();
       if (!trimmed.startsWith('-')) continue;
@@ -208,9 +212,9 @@ export function splitMentorContent(text: string): {
 }
 
 export function stripStreamingQuestBlock(text: string): string {
-  const idx = text.indexOf(QUESTS_MARKER);
-  if (idx === -1) return text;
-  return text.slice(0, idx);
+  const m = text.match(QUESTS_MARKER_RE);
+  if (!m || m.index === undefined) return text;
+  return text.slice(0, m.index).trimEnd();
 }
 
 export function choiceReplyText(choice: MentorChoice): string {

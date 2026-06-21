@@ -51,7 +51,48 @@ const MIN_WIDTH = 180;
 const MAX_WIDTH = 560;
 const MIN_TERMINAL = 96;
 const MAX_TERMINAL = 280;
-const STORAGE_KEY = 'aissistant-layout-v3';
+const STORAGE_KEY = 'aissistant-layout-v4';
+
+/** Largeur de viewport courante (défensif côté SSR). */
+function currentViewport(): number {
+  return typeof window === 'undefined' ? 1280 : window.innerWidth;
+}
+
+/* ───────────────────────────── Breakpoints responsives ─────────────────────────────
+ * Les largeurs de panneaux sont en pixels (pilotées en JS), donc une media query CSS
+ * ne peut pas les ajuster : c'est ici qu'on rend le layout conscient du viewport.
+ *  - < NARROW            : les deux panneaux se replient en rail (priorité à l'éditeur).
+ *  - [NARROW, MEDIUM[    : seul le Mentor (droite) se replie ; l'Explorer reste ouvert.
+ *  - >= MEDIUM           : les deux panneaux ouverts.
+ * En plus, aucun panneau ne peut dépasser WIDTH_RATIO du viewport, pour qu'un panneau
+ * redimensionné à la main n'étouffe jamais la zone centrale. */
+const BREAKPOINT_NARROW = 768;
+const BREAKPOINT_MEDIUM = 1100;
+const WIDTH_RATIO = 0.42;
+
+type Bucket = 'narrow' | 'medium' | 'wide';
+
+function bucketOf(viewport: number): Bucket {
+  if (viewport < BREAKPOINT_NARROW) return 'narrow';
+  if (viewport < BREAKPOINT_MEDIUM) return 'medium';
+  return 'wide';
+}
+
+/**
+ * Le palier IMPOSE-t-il le repli d'un panneau latéral ?
+ *  - Explorer (gauche) : forcé replié seulement en « narrow ».
+ *  - Mentor (droite)   : forcé replié dès qu'on quitte « wide » (medium + narrow).
+ * Un panneau forcé peut être rouvert ponctuellement par l'utilisateur (overlay),
+ * mais ce repli forcé n'écrase JAMAIS sa préférence « bureau » persistée.
+ */
+function isForcedCollapsed(id: WidthPanelId, bucket: Bucket): boolean {
+  return id === 'left' ? bucket === 'narrow' : bucket !== 'wide';
+}
+
+/** Largeur max autorisée pour un panneau à une largeur de viewport donnée. */
+function widthCap(viewport: number): number {
+  return Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, Math.round(viewport * WIDTH_RATIO)));
+}
 
 const DEFAULT_STATE: LayoutState = {
   left: { width: 320, collapsed: false },
@@ -98,40 +139,127 @@ function loadState(): LayoutState {
 }
 
 export function useResizableLayout(): LayoutController {
-  const [state, setState] = React.useState<LayoutState>(loadState);
+  // `base` = préférence « bureau » de l'utilisateur (persistée). Le repli
+  // responsive n'est PAS stocké ici : il est dérivé du viewport à chaque rendu,
+  // ce qui le rend insensible aux reloads / remounts.
+  const [base, setBase] = React.useState<LayoutState>(loadState);
 
-  // Persistance à chaque changement.
+  // Palier courant, recalculé sur resize.
+  const [bucket, setBucket] = React.useState<Bucket>(() => bucketOf(currentViewport()));
+
+  // Révélation ponctuelle : l'utilisateur a rouvert, via le rail, un panneau que
+  // le palier force à se replier (overlay temporaire). Runtime-only, jamais
+  // persisté — on repart « replié » au prochain chargement en petit écran.
+  const [revealed, setRevealed] = React.useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
+
+  // Persistance de la préférence bureau uniquement.
   React.useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(base));
     } catch {
       // Stockage indisponible : on continue sans persister.
     }
-  }, [state]);
+  }, [base]);
+
+  // Suivi du viewport : seul le PALIER est mémorisé (re-rendu uniquement quand on
+  // franchit un breakpoint, pas à chaque pixel). Le plafonnement de largeur est
+  // appliqué au rendu (largeur effective), sans altérer la préférence persistée.
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setBucket(bucketOf(window.innerWidth));
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Quand un palier cesse de forcer le repli d'un panneau, on oublie sa
+  // révélation temporaire (il repasse sous le contrôle de la préférence bureau).
+  React.useEffect(() => {
+    setRevealed((prev) => {
+      const left = isForcedCollapsed('left', bucket) ? prev.left : false;
+      const right = isForcedCollapsed('right', bucket) ? prev.right : false;
+      return left === prev.left && right === prev.right ? prev : { left, right };
+    });
+  }, [bucket]);
+
+  // Repli EFFECTIF (ce que l'UI affiche) : si le palier force, le panneau est
+  // replié sauf révélation ; sinon, c'est la préférence bureau qui décide.
+  const effectiveCollapsed = (id: WidthPanelId): boolean =>
+    isForcedCollapsed(id, bucket) ? !revealed[id] : base[id].collapsed;
+
+  // Largeur EFFECTIVE : la préférence bureau, plafonnée au viewport courant pour
+  // ne jamais étouffer la zone centrale. La préférence elle-même reste intacte.
+  const effectiveWidth = (id: WidthPanelId): number =>
+    Math.min(base[id].width, widthCap(currentViewport()));
 
   const setWidth = React.useCallback((id: WidthPanelId, width: number) => {
-    setState((prev) => ({ ...prev, [id]: { ...prev[id], width: clampWidth(width) } }));
+    // On enregistre la préférence brute (bornée) ; le plafonnement au viewport
+    // est appliqué au rendu via effectiveWidth, pour ne pas détruire la préférence.
+    setBase((prev) => ({ ...prev, [id]: { ...prev[id], width: clampWidth(width) } }));
   }, []);
 
   const setTerminalHeight = React.useCallback((height: number) => {
-    setState((prev) => ({ ...prev, terminal: { ...prev.terminal, height: clampTerminal(height) } }));
+    setBase((prev) => ({ ...prev, terminal: { ...prev.terminal, height: clampTerminal(height) } }));
   }, []);
 
   const collapse = React.useCallback((id: PanelId) => {
-    setState((prev) => ({ ...prev, [id]: { ...prev[id], collapsed: true } }));
-  }, []);
+    if (id === 'terminal') {
+      setBase((prev) => ({ ...prev, terminal: { ...prev.terminal, collapsed: true } }));
+      return;
+    }
+    // Sur un panneau forcé, « replier » revient à retirer la révélation ;
+    // sinon on enregistre la préférence bureau « replié ».
+    if (isForcedCollapsed(id, bucketOf(currentViewport()))) {
+      setRevealed((prev) => ({ ...prev, [id]: false }));
+    } else {
+      setBase((prev) => ({ ...prev, [id]: { ...prev[id], collapsed: true } }));
+    }
+  }, [bucket]);
 
   const expand = React.useCallback((id: PanelId) => {
-    setState((prev) => ({ ...prev, [id]: { ...prev[id], collapsed: false } }));
+    if (id === 'terminal') {
+      setBase((prev) => ({ ...prev, terminal: { ...prev.terminal, collapsed: false } }));
+      return;
+    }
+    // Panneau forcé : on révèle l'overlay sans toucher la préférence bureau ;
+    // sinon on ouvre la préférence bureau.
+    if (isForcedCollapsed(id, bucketOf(currentViewport()))) {
+      setRevealed((prev) => ({ ...prev, [id]: true }));
+    } else {
+      setBase((prev) => ({ ...prev, [id]: { ...prev[id], collapsed: false } }));
+    }
+  }, [bucket]);
+
+  const toggle = React.useCallback(
+    (id: PanelId) => {
+      const isCollapsed =
+        id === 'terminal' ? base.terminal.collapsed : effectiveCollapsed(id);
+      if (isCollapsed) expand(id);
+      else collapse(id);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base, bucket, revealed, expand, collapse]
+  );
+
+  const reset = React.useCallback(() => {
+    setBase(DEFAULT_STATE);
+    setRevealed({ left: false, right: false });
   }, []);
 
-  const toggle = React.useCallback((id: PanelId) => {
-    setState((prev) => ({ ...prev, [id]: { ...prev[id], collapsed: !prev[id].collapsed } }));
-  }, []);
-
-  const reset = React.useCallback(() => setState(DEFAULT_STATE), []);
-
-  return { ...state, setWidth, setTerminalHeight, collapse, expand, toggle, reset };
+  return {
+    left: { width: effectiveWidth('left'), collapsed: effectiveCollapsed('left') },
+    right: { width: effectiveWidth('right'), collapsed: effectiveCollapsed('right') },
+    terminal: base.terminal,
+    setWidth,
+    setTerminalHeight,
+    collapse,
+    expand,
+    toggle,
+    reset,
+  };
 }
 
 /**
