@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react'
 import { DidacticLevel, FlowStep } from '../types';
 import { getLevelConfig } from '../lib/didacticLevels';
 import { extractTokenAt, getLocalHint, isHintableLine } from '../lib/pythonHints';
+import { diagnosePythonCode, PythonDiagnostic } from '../lib/pythonDiagnostics';
 import {
   traceFlow,
   localScanCode,
@@ -115,6 +116,7 @@ export default function Editor({
   const [hoveredLineIndex, setHoveredLineIndex] = useState<number | null>(null);
   const [guidePopupOpen, setGuidePopupOpen] = useState(false);
   const [contextModeActive, setContextModeActive] = useState(true);
+  const [liveDiagnostic, setLiveDiagnostic] = useState<PythonDiagnostic | null>(null);
   const [contextBubble, setContextBubble] = useState<ContextualAiBubbleData | null>(null);
   const [idleIntentBubble, setIdleIntentBubble] = useState<{
     x: number;
@@ -127,6 +129,13 @@ export default function Editor({
   const contextCacheRef = useRef<
     Map<string, { title: string; text: string; source: 'llm' | 'fallback' }>
   >(new Map());
+
+  // Lint « live » : on réutilise le diagnostic statique existant, en continu et
+  // AVANT le run, pour signaler une erreur évidente pendant la frappe (debounce).
+  useEffect(() => {
+    const timer = setTimeout(() => setLiveDiagnostic(diagnosePythonCode(code)), 500);
+    return () => clearTimeout(timer);
+  }, [code]);
 
   const wrapFlowToken = (
     rawL: string,
@@ -1061,14 +1070,40 @@ Quand c'est pertinent, termine par une seule action UI concrete: ligne a selecti
       </div>
 
       <div className="flex flex-1 min-h-0 relative">
+        {/* Lint live : signale une erreur évidente AVANT le run, sans bloquer. */}
+        {liveDiagnostic && (
+          <div className="editor-lint-banner" role="status">
+            <span className="material-symbols-outlined text-[16px] editor-lint-banner__icon">error</span>
+            <span className="editor-lint-banner__text">
+              <strong>Ligne {liveDiagnostic.lineIndex + 1}</strong> — {liveDiagnostic.hint}
+            </span>
+            <button
+              type="button"
+              className="editor-lint-banner__btn"
+              onClick={() => focusCodeSpot(liveDiagnostic.lineIndex, liveDiagnostic.highlightText ?? '')}
+            >
+              Voir
+            </button>
+          </div>
+        )}
+
         {/* Interactive Textarea & Syntax Overlaid Visual Pane */}
         <div className="editor-canvas flex-1 flex overflow-auto relative font-mono text-sm leading-[22px] min-h-0 focus-within:ring-1">
           
           {/* Static Line numbering pane */}
           <div className="editor-line-gutter w-12 text-right py-4 pr-3 font-mono select-none text-xs">
-            {lines.map((_, i) => (
-              <div key={i} className="min-h-[22px]">{i + 1}</div>
-            ))}
+            {lines.map((_, i) => {
+              const hasError = liveDiagnostic?.lineIndex === i;
+              return (
+                <div
+                  key={i}
+                  className={`min-h-[22px] ${hasError ? 'editor-gutter-line--error' : ''}`}
+                  title={hasError ? liveDiagnostic?.hint : undefined}
+                >
+                  {hasError ? `⚠ ${i + 1}` : i + 1}
+                </div>
+              );
+            })}
           </div>
 
           {/* Code Typing Container */}

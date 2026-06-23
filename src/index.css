@@ -2575,6 +2575,105 @@ button.aissistant-shortcut-dot {
   line-height: 1.3;
 }
 
+/* ─── Bandeau objectif : la mission courante, toujours visible ─── */
+
+.objective-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 8px 10px 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  border-left: 3px solid var(--app-accent);
+  background: var(--app-panel-strong);
+  color: var(--app-text);
+  flex-shrink: 0;
+}
+
+.objective-banner__icon {
+  color: var(--app-accent);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.objective-banner__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.objective-banner__kicker {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--app-accent);
+}
+
+.objective-banner__title {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.objective-banner__instr {
+  font-size: 11px;
+  color: var(--app-muted);
+  line-height: 1.35;
+}
+
+/* ─── Lint live : signalement d'erreur avant le run ─── */
+
+.editor-gutter-line--error {
+  color: #f87171;
+  font-weight: 700;
+}
+
+.editor-lint-banner {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  background: linear-gradient(180deg, rgba(60, 20, 20, 0.96) 0%, rgba(38, 14, 14, 0.97) 100%);
+  color: #fee2e2;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+  font-size: 11.5px;
+}
+
+.editor-lint-banner__icon {
+  color: #fca5a5;
+  flex-shrink: 0;
+}
+
+.editor-lint-banner__text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.editor-lint-banner__btn {
+  flex-shrink: 0;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.18);
+  color: #fee2e2;
+  border-radius: 6px;
+  padding: 2px 10px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.editor-lint-banner__btn:hover {
+  background: rgba(248, 113, 113, 0.32);
+}
+
 /* ─── GhostDemo : la démonstration fantôme (tuto façon jeu vidéo) ─── */
 
 .ghost-demo {

@@ -797,6 +797,16 @@ dire_bonjour("Développeur")
         )}
 
         <main data-tour="editor" className="workspace-main flex-1 flex flex-col min-w-0">
+            {currentMission && (
+              <div className="objective-banner">
+                <span className="material-symbols-outlined text-[16px] objective-banner__icon">flag</span>
+                <div className="objective-banner__body">
+                  <span className="objective-banner__kicker">Objectif</span>
+                  <span className="objective-banner__title">{currentMission.step.title}</span>
+                  <span className="objective-banner__instr">{currentMission.step.instruction}</span>
+                </div>
+              </div>
+            )}
             <Editor
               files={files}
               activeFile={activeFile}
