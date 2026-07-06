@@ -41,7 +41,7 @@ interface GhostDemoProps {
   active: boolean;
   /** La séquence d'étapes à jouer (mode déterministe). */
   steps: GhostStep[];
-  /** Appelé quand la démonstration se termine ou est passée. */
+  /** Appelé quand la démonstration se terminé ou est passée. */
   onFinish: () => void;
   /** Titre affiché dans la barre de contrôle. */
   title?: string;

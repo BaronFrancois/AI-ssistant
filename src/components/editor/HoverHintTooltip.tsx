@@ -34,7 +34,7 @@ export default function HoverHintTooltip({ hint, levelLabel, containerWidth }: H
       <p className="text-xs text-gray-700 leading-relaxed font-sans">{hint.text}</p>
       <p className="text-[10px] text-[#0058bd] mt-2 pt-2 border-t border-purple-100 flex items-center gap-1 font-sans">
         <span className="material-symbols-outlined text-[13px]">ads_click</span>
-        Double-cliquez pour le flux d'exécution
+        Double-cliquez pour voir l'exécution pas à pas
       </p>
       <p className="text-[10px] text-gray-500 mt-1 flex items-center gap-1 font-sans">
         <span className="material-symbols-outlined text-[12px]">text_select_start</span>

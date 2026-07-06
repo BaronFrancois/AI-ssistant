@@ -56,7 +56,7 @@ export function computeLearningHint(currentLine: string): LearningHint | null {
   if (currentLine.match(/^\s*return\s+$/)) {
     return {
       type: 'return',
-      hint: 'resultat',
+      hint: 'résultat',
       desc: "Stoppe la fonction et renvoie une valeur à l'appelant.",
     };
   }

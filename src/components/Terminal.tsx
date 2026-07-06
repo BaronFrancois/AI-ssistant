@@ -1,6 +1,71 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { TerminalOutput } from '../types';
 
+/** Explications courtes des erreurs Python les plus frequentes. */
+const ERROR_EXPLAIN: Record<string, string> = {
+  NameError: "Un nom (variable ou fonction) est utilisé sans avoir été défini. Vérifiez l'orthographe, ou définissez-le avant de l'utiliser.",
+  TypeError: "Une opération est appliquée à un type qui ne le permet pas (ex. additionner un nombre et une chaîne).",
+  ValueError: "La valeur a le bon type mais un contenu invalide (ex. int('abc')).",
+  IndexError: "On accède à un indice qui n'existe pas dans la liste ou la séquence.",
+  KeyError: "On demande une clé absente d'un dictionnaire.",
+  AttributeError: "On utilise un attribut ou une méthode qui n'existe pas sur cet objet.",
+  ZeroDivisionError: 'Division par zéro : impossible en maths comme en Python.',
+  IndentationError: "L'indentation (espaces en début de ligne) est incohérente.",
+  TabError: "Mélange de tabulations et d'espaces dans l'indentation.",
+  SyntaxError: "La grammaire Python n'est pas respectée (parenthèse, deux-points ou guillemet manquant).",
+  ModuleNotFoundError: 'Le module importé est introuvable : nom erroné ou paquet non installé.',
+  ImportError: "L'import a échoué : le nom importé n'existe pas dans le module.",
+  FileNotFoundError: "Le fichier demandé n'existe pas au chemin indiqué.",
+  RecursionError: "Trop d'appels récursifs : il manque sans doute une condition d'arrêt.",
+  KeyboardInterrupt: 'Exécution interrompue manuellement (Ctrl+C).',
+};
+
+interface TerminalExplain {
+  title: string;
+  text: string;
+}
+
+/**
+ * Resume automatique en francais sous une ligne d'erreur (sans action requise).
+ * Ne se declenche que sur la ligne portant le type d'exception, pas sur tout
+ * le traceback, pour rester discret.
+ */
+function frenchErrorHint(out: TerminalOutput): string | null {
+  if (out.type !== 'stderr') return null;
+  const m = out.text.trim().match(/^([A-Za-z_][\w.]*(?:Error|Exception|Interrupt))\b/);
+  if (!m) return null;
+  const name = m[1].split('.').pop() as string;
+  return ERROR_EXPLAIN[name] ?? null;
+}
+
+/** Traduit une ligne de terminal en explication lisible (a la demande). */
+function explainTerminalLine(text: string, type: string, selection?: string): TerminalExplain {
+  const sel = selection?.trim();
+  if (type === 'command') {
+    return { title: 'Commande', text: 'La commande lancée dans le terminal. « python fichier.py » exécute votre script.' };
+  }
+  if (type === 'stderr') {
+    if (/^Traceback/.test(text.trim())) {
+      return {
+        title: 'Traceback',
+        text: "La pile des appels qui a mené à l'erreur. Lisez la DERNIÈRE ligne pour le type d'erreur, et « File ..., line N » pour l'endroit exact.",
+      };
+    }
+    const m = text.trim().match(/^([A-Za-z_][\w.]*(?:Error|Exception|Warning|Interrupt))\b:?\s*(.*)$/);
+    if (m) {
+      const name = m[1].split('.').pop() as string;
+      const base = ERROR_EXPLAIN[name] ?? "Une exception Python : le programme s'est arrêté ici.";
+      const detail = m[2] ? `\n\nMessage : ${m[2]}` : '';
+      return { title: name, text: base + detail };
+    }
+    return { title: "Sortie d'erreur", text: "Texte écrit sur la sortie d'erreur (stderr)." };
+  }
+  if (sel) {
+    return { title: 'Extrait de sortie', text: `« ${sel} » fait partie de ce que votre programme a affiché (print / stdout).` };
+  }
+  return { title: 'Sortie du programme', text: "Ce que votre script a affiché à l'écran via print() (canal stdout)." };
+}
+
 interface TerminalProps {
   outputs: TerminalOutput[];
   onClear: () => void;
@@ -14,6 +79,7 @@ interface TerminalProps {
   onCommandSubmit: (cmd: string) => void;
   currentPath: string;
   onCollapse?: () => void;
+  onAskMentor?: (request: { text: string; systemContext?: string }) => void;
 }
 
 export default function Terminal({
@@ -29,9 +95,44 @@ export default function Terminal({
   onCommandSubmit,
   currentPath,
   onCollapse,
+  onAskMentor,
 }: TerminalProps) {
   const [terminalInput, setTerminalInput] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
+
+  // Bulle « ca veut dire quoi ? » : ouverte a la demande via Ctrl/Cmd+clic sur
+  // une ligne de sortie. Non intrusive : rien ne s'affiche sans ce geste.
+  const [explain, setExplain] = useState<
+    { x: number; y: number; title: string; text: string; raw: string; kind: string } | null
+  >(null);
+
+  const explainLine = (e: React.MouseEvent, out: TerminalOutput) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    const sel = (typeof window !== 'undefined' ? window.getSelection()?.toString() : '') || '';
+    const info = explainTerminalLine(out.text, out.type, sel);
+    const x = Math.min(e.clientX, window.innerWidth - 330);
+    const y = Math.min(e.clientY + 14, window.innerHeight - 220);
+    setExplain({ x, y, raw: out.text, kind: out.type, ...info });
+  };
+
+  const askMentorAboutOutput = () => {
+    if (!explain) return;
+    onAskMentor?.({
+      text: 'Explique-moi cette sortie du terminal en une phrase, et dis-moi quoi faire ensuite.',
+      systemContext: `Sortie du terminal (${explain.kind}) :\n${explain.raw}\n\nReponds dans le mentor de droite, simplement, sans donner tout le code.`,
+    });
+    setExplain(null);
+  };
+
+  useEffect(() => {
+    if (!explain) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExplain(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [explain]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -123,6 +224,12 @@ export default function Terminal({
               <span><span className="text-[#dcdcaa]">(Set-ExecutionPolicy</span> -Scope Process -ExecutionPolicy RemoteSigned) ; (<span className="text-[#dcdcaa]">&amp;</span> C:\.venv\Scripts\Activate.ps1)</span>
             </div>
 
+            {/* Astuce discrete : explication d'une sortie a la demande. */}
+            <div className="text-[#5a5f66] text-[10px] italic mb-1 pl-1 select-none flex items-center gap-1">
+              <span className="material-symbols-outlined text-[12px]">lightbulb</span>
+              Astuce : Ctrl+clic sur une ligne de résultat pour l'expliquer.
+            </div>
+
             {outputs.map((out) => {
               if (out.type === 'command') {
                 return (
@@ -134,14 +241,32 @@ export default function Terminal({
                 );
               }
               if (out.type === 'stderr') {
+                const hint = frenchErrorHint(out);
                 return (
-                  <div key={out.id} className="text-[#f48771] whitespace-pre-wrap leading-tight mt-1 pl-4">
-                    {out.text}
+                  <div key={out.id}>
+                    <div
+                      onClick={(e) => explainLine(e, out)}
+                      title="Ctrl+clic pour expliquer cette ligne"
+                      className="terminal-explain-line select-text text-[#f48771] whitespace-pre-wrap leading-tight mt-1 pl-4"
+                    >
+                      {out.text}
+                    </div>
+                    {hint && (
+                      <div className="terminal-fr-hint" role="note">
+                        <span className="material-symbols-outlined text-[12px]" aria-hidden="true">translate</span>
+                        En clair : {hint}
+                      </div>
+                    )}
                   </div>
                 );
               }
               return (
-                <div key={out.id} className="text-[#cccccc] whitespace-pre-wrap leading-tight mt-1 pl-4">
+                <div
+                  key={out.id}
+                  onClick={(e) => explainLine(e, out)}
+                  title="Ctrl+clic pour expliquer cette ligne"
+                  className="terminal-explain-line select-text text-[#cccccc] whitespace-pre-wrap leading-tight mt-1 pl-4"
+                >
                   {out.text}
                 </div>
               );
@@ -171,14 +296,26 @@ export default function Terminal({
               <div className="flex flex-col gap-1 font-mono text-xs">
                 {outputs
                   .filter((out) => out.type !== 'command')
-                  .map((out) => (
-                    <div
-                      key={out.id}
-                      className={out.type === 'stderr' ? 'text-[#f48771] whitespace-pre-wrap' : 'text-[#cccccc] whitespace-pre-wrap'}
-                    >
-                      {out.text}
-                    </div>
-                  ))}
+                  .map((out) => {
+                    const hint = frenchErrorHint(out);
+                    return (
+                      <div key={out.id}>
+                        <div
+                          onClick={(e) => explainLine(e, out)}
+                          title="Ctrl+clic pour expliquer cette ligne"
+                          className={`terminal-explain-line select-text ${out.type === 'stderr' ? 'text-[#f48771] whitespace-pre-wrap' : 'text-[#cccccc] whitespace-pre-wrap'}`}
+                        >
+                          {out.text}
+                        </div>
+                        {hint && (
+                          <div className="terminal-fr-hint" role="note">
+                            <span className="material-symbols-outlined text-[12px]" aria-hidden="true">translate</span>
+                            En clair : {hint}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
               </div>
             ) : (
               <p className="text-[#888888] text-xs">Aucune sortie pour le moment. Cliquez sur Run.</p>
@@ -268,6 +405,54 @@ export default function Terminal({
           </div>
         )}
       </div>
+
+      {explain && (
+        <div
+          className="context-ai-bubble"
+          style={{ position: 'fixed', left: explain.x, top: explain.y, zIndex: 80, width: 'min(320px, calc(100vw - 24px))' }}
+          role="dialog"
+          aria-label="Explication de la sortie"
+        >
+          <div className="context-ai-bubble__header">
+            <span className="context-ai-bubble__kicker">
+              <span className="material-symbols-outlined text-[12px]">
+                {explain.kind === 'stderr' ? 'error' : 'terminal'}
+              </span>
+              Ca veut dire quoi&nbsp;?
+            </span>
+            <button type="button" onClick={() => setExplain(null)} aria-label="Fermer">
+              <span className="material-symbols-outlined text-[16px]">close</span>
+            </button>
+          </div>
+          <h4>{explain.title}</h4>
+          <div className="context-ai-bubble__body">
+            <p style={{ whiteSpace: 'pre-wrap' }}>{explain.text}</p>
+          </div>
+          {onAskMentor && (
+            <div className="context-ai-bubble__form" style={{ borderTop: 'none', paddingTop: 0 }}>
+              <button
+                type="button"
+                onClick={askMentorAboutOutput}
+                style={{
+                  width: 'auto',
+                  flex: 1,
+                  height: 30,
+                  padding: '0 10px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  fontSize: 11,
+                  fontWeight: 700,
+                }}
+              >
+                <span className="material-symbols-outlined text-[14px]">forum</span>
+                Demander au mentor
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

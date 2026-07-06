@@ -32,7 +32,7 @@ const INTENT_MODES: Array<{
     label: 'Avancer guidé',
     description: 'Passer à la suite avec un filet de sécurité.',
     prompt:
-      "Profil d'aide: exploration accompagnee. Aide-moi a passer a l'etape suivante avec une consigne claire et une seule action UI a faire maintenant, sans faire tout le travail a ma place.",
+      "Profil d'aide: exploration accompagnee. Aide-moi a passer a l'étape suivante avec une consigne claire et une seule action UI à faire maintenant, sans faire tout le travail a ma place.",
     accent: 'guided',
   },
   {
@@ -54,7 +54,7 @@ function suggestionsForLine(line: string): Array<{ label: string; prompt: string
       },
       {
         label: 'Squelette',
-        prompt: 'Aide-moi a transformer mon idee en petites etapes avant de coder.',
+        prompt: 'Aide-moi a transformer mon idée en petites étapes avant de coder.',
       },
     ];
   }
@@ -66,7 +66,7 @@ function suggestionsForLine(line: string): Array<{ label: string; prompt: string
       },
       {
         label: 'Exemple appel',
-        prompt: 'Aide-moi a creer un appel simple pour tester cette fonction.',
+        prompt: 'Aide-moi a créer un appel simple pour tester cette fonction.',
       },
     ];
   }
@@ -113,7 +113,7 @@ function suggestionsForLine(line: string): Array<{ label: string; prompt: string
     },
     {
       label: 'Bonne pratique',
-      prompt: 'Dis-moi si cette ligne est une bonne pratique et quel risque elle peut creer.',
+      prompt: 'Dis-moi si cette ligne est une bonne pratique et quel risque elle peut créer.',
     },
   ];
 }
@@ -138,7 +138,7 @@ export default function IdleIntentBubble({
     }
     const demand = prompt ?? lineIntent.prompt;
     onAsk(
-      `${intent.prompt}\n\nDemande: ${demand}\n\nRegle UI: termine par une seule action concrete dans l'interface si c'est utile.`
+      `${intent.prompt}\n\nDemande: ${demand}\n\nRegle UI: terminé par une seule action concrete dans l'interface si c'est utile.`
     );
   };
 

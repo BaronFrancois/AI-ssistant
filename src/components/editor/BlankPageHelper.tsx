@@ -31,7 +31,7 @@ export default function BlankPageHelper({ didacticLevel, onCodeChange }: BlankPa
           userQuestion:
             'Requête : ' +
             brainstormInput +
-            "\n\nRenvoie UNIQUEMENT un squelette en Python avec des commentaires (#) expliquant les grandes étapes de l'algorithme. Ne donne PAS le code fonctionnel. Garde ça très simple pour un débutant. Enleve les backticks du markdown de la reponse, réponds directement en python pur.",
+            "\n\nRenvoie UNIQUEMENT un squelette en Python avec des commentaires (#) expliquant les grandes étapes de l'algorithme. Ne donne PAS le code fonctionnel. Garde ça très simple pour un débutant. Enleve les backticks du markdown de la réponse, réponds directement en python pur.",
           concept: 'Architecture & Algorithmie',
         }),
       });

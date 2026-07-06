@@ -20,18 +20,24 @@ export default function CopilotMenu({
             <ul className="aissistant-copilot-popover__list">
               {didacticLevel === 3 && (
                 <li>
-                  <span className="material-symbols-outlined">psychology</span>
-                  <span>Ctrl+clic sur une ligne — question au mentor</span>
+                  <span className="material-symbols-outlined">route</span>
+                  <span>Ctrl+clic sur une ligne — la voir tourner pas à pas</span>
                 </li>
               )}
               <li>
                 <span className="material-symbols-outlined">ads_click</span>
-                <span>Double-clic sur une ligne — flux d'exécution</span>
+                <span>Double-clic sur une ligne — exécution pas à pas</span>
               </li>
+              {didacticLevel === 3 && (
+                <li>
+                  <span className="material-symbols-outlined">psychology</span>
+                  <span>Alt+clic sur une ligne — question au mentor</span>
+                </li>
+              )}
             </ul>
           ) : (
             <p className="aissistant-copilot-popover__detail">
-              Les aides automatiques de l'editeur sont coupees.
+              Les aides automatiques de l'éditeur sont coupees.
             </p>
           )}
         </div>

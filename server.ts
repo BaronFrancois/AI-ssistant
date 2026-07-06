@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import path from 'path';
+import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import { handleExplain, handleCoach, handleAnalyze, handleTts } from './api/_lib/core.ts';
@@ -8,6 +9,37 @@ import { getLatestLlmMarkdown, getRecentLlmLogs, llmLogStatus } from './llmLog.t
 dotenv.config();
 
 const app = express();
+
+// UX Lab — écriture disque du bundle d'export (DEV uniquement).
+// Déclaré AVANT le express.json() global (limité à 100 ko) pour utiliser son
+// propre parseur 30 Mo : les PNG en base64 dépassent la limite par défaut.
+app.post('/api/uxlab/export', express.json({ limit: '30mb' }), (req: Request, res: Response) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ ok: false, error: 'dev only' });
+  }
+  const { id, files } = req.body ?? {};
+  if (!files || typeof files !== 'object') {
+    return res.status(400).json({ ok: false, error: 'files manquants' });
+  }
+  const slug = String(id ?? 'preset').replace(/[^a-z0-9_-]/gi, '-').slice(0, 60) || 'preset';
+  const dir = path.join(process.cwd(), 'ux-exports', `preset-${slug}`);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [name, content] of Object.entries(files as Record<string, string>)) {
+      const safe = String(name).replace(/[^a-z0-9._-]/gi, '_');
+      if (typeof content === 'string' && content.startsWith('data:')) {
+        const b64 = content.split(',')[1] ?? '';
+        fs.writeFileSync(path.join(dir, safe), Buffer.from(b64, 'base64'));
+      } else {
+        fs.writeFileSync(path.join(dir, safe), String(content), 'utf8');
+      }
+    }
+    res.json({ ok: true, path: path.relative(process.cwd(), dir) });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'écriture échouée' });
+  }
+});
+
 app.use(express.json());
 
 const PORT = 3000;

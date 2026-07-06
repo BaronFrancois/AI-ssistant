@@ -43,6 +43,16 @@ export interface MentorExternalRequest {
   systemContext?: string;
 }
 
+/**
+ * Commande externe pilotant le mentor depuis l'extérieur (pastille minimisée,
+ * accès rapide). « start-passive » lance l'écoute passive ; « focus-input »
+ * place le curseur dans le champ de dialogue.
+ */
+export interface MentorExternalControl {
+  id: number;
+  action: 'start-passive' | 'focus-input';
+}
+
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
 interface SpeechRecognitionLike {
@@ -67,7 +77,7 @@ declare global {
 const SPOKEN_REPLIES_KEY = 'aissistant-spoken-replies-v2';
 const VOICE_CONVERSATION_KEY = 'aissistant-voice-conversation-v2';
 const UI_ACTION_GUIDANCE =
-  "Regle UI: quand c'est pertinent, termine par une seule action concrete dans l'interface: selectionner une ligne, ouvrir le flux, lancer un mini-exercice, modifier une valeur, executer le script ou essayer dans le bac a sable. Evite les listes longues de choix.";
+  "Regle UI: quand c'est pertinent, terminé par une seule action concrete dans l'interface: sélectionner une ligne, ouvrir le flux, lancer un mini-exercice, modifier une valeur, exécuter le script ou essayer dans le bac a sable. Évite les listes longues de choix.";
 
 function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null;
@@ -101,10 +111,10 @@ function SourceBadge({ source }: { source: MentorSource }) {
   const isLlm = source === 'gemini' || source === 'openrouter';
   const providerLabel = source === 'openrouter' ? 'OpenRouter' : 'Gemini';
   const title = isLlm
-    ? `Reponse generee en direct par le modele (${providerLabel}).`
+    ? `Réponse générée en direct par le modèle (${providerLabel}).`
     : source === 'offline'
-      ? 'Reponse de secours locale : aucune cle LLM configuree.'
-      : "Reponse de secours locale : l'appel au modele a echoue.";
+      ? 'Réponse de secours locale : aucune cle LLM configuree.'
+      : "Réponse de secours locale : l'appel au modèle a échoue.";
   return (
     <span
       title={title}
@@ -153,6 +163,7 @@ interface LearningMentorProps {
   onAcceptComprehensionQuest?: () => void;
   onDismissComprehensionQuest?: () => void;
   externalRequest?: MentorExternalRequest | null;
+  externalControl?: MentorExternalControl | null;
 }
 
 export default function LearningMentor({
@@ -173,6 +184,7 @@ export default function LearningMentor({
   onAcceptComprehensionQuest,
   onDismissComprehensionQuest,
   externalRequest,
+  externalControl,
 }: LearningMentorProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -349,7 +361,7 @@ export default function LearningMentor({
       const next = !current;
       localStorage.setItem(SPOKEN_REPLIES_KEY, next ? '1' : '0');
       if (!next) stopSpeaking();
-      if (next) setVoiceNotice('Lecture vocale active pour les prochaines reponses.');
+      if (next) setVoiceNotice('Lecture vocale active pour les prochaines réponses.');
       if (!next) setVoiceNotice('Lecture vocale coupee.');
       return next;
     });
@@ -475,10 +487,10 @@ export default function LearningMentor({
       if (aborted) {
         setMessages((m) =>
           m.map((msg) =>
-            msg.id === assistantId ? { ...msg, text: 'Reponse interrompue.' } : msg
+            msg.id === assistantId ? { ...msg, text: 'Réponse interrompue.' } : msg
           )
         );
-        setVoiceNotice('Reponse interrompue.');
+        setVoiceNotice('Réponse interrompue.');
       } else {
       setMessages((m) =>
         m.map((msg) =>
@@ -543,7 +555,7 @@ export default function LearningMentor({
   const abortCurrentAnswer = () => {
     activeAnswerControllerRef.current?.abort();
     stopSpeaking();
-    setVoiceNotice('Reponse interrompue.');
+    setVoiceNotice('Réponse interrompue.');
   };
 
   const sendVoiceQuestion = (text: string) => {
@@ -551,7 +563,7 @@ export default function LearningMentor({
       text,
       {
         systemContext:
-          "Mode vocal : reponds plus court qu'a l'ecrit. Garde 3 a 5 phrases maximum, commence par le blocage concret, et propose une seule prochaine action si possible. Si l'eleve rale, garde uniquement l'information utile pour diagnostiquer le blocage.",
+          "Mode vocal : reponds plus court qu'a l'écrit. Garde 3 a 5 phrases maximum, commence par le blocage concret, et propose une seule prochaine action si possible. Si l'élève rale, garde uniquement l'information utile pour diagnostiquer le blocage.",
         voice: false,
         resumeVoice: false,
       }
@@ -622,7 +634,7 @@ export default function LearningMentor({
     } catch {
       recognitionRef.current = null;
       setVoiceListening(false);
-      setVoiceNotice('Le micro est deja utilise ou indisponible.');
+      setVoiceNotice('Le micro est déjà utilisé ou indisponible.');
     }
   };
 
@@ -652,13 +664,13 @@ export default function LearningMentor({
     if (loadingRef.current || recognitionRef.current) return;
     const Recognition = getSpeechRecognitionCtor();
     if (!Recognition) {
-      setVoiceNotice("L'ecoute passive n'est pas disponible dans ce navigateur.");
+      setVoiceNotice("L'écoute passive n'est pas disponible dans ce navigateur.");
       return;
     }
 
     stopSpeaking();
     setVoiceDraft('');
-    setVoiceNotice('Ecoute passive active.');
+    setVoiceNotice('Écoute passive activée.');
     voiceCancelledRef.current = false;
     voiceErrorRef.current = false;
     voiceTranscriptRef.current = '';
@@ -693,11 +705,11 @@ export default function LearningMentor({
       stopPassiveListening();
       if (signal.kind === 'help') {
         // Desorientation : on montre des pistes cliquables et fiables dans l'UI
-        // plutot que d'envoyer la phrase au LLM qui se contenterait d'en parler.
+        // plutôt que d'envoyer la phrase au LLM qui se contenterait d'en parler.
         setVoiceNotice('Je vous montre des pistes concretes.');
         setHelpSignal(signal);
       } else {
-        setVoiceNotice(`${signal.label} — je prepare une reponse...`);
+        setVoiceNotice(`${signal.label} — je prépare une réponse...`);
         sendMessage(signal.summary, {
           systemContext: buildPassiveSignalPrompt(signal),
           voice: true,
@@ -711,7 +723,7 @@ export default function LearningMentor({
       setVoiceNotice(
         event.error === 'not-allowed'
           ? 'Micro bloque par le navigateur.'
-          : "L'ecoute passive s'est arretee."
+          : "L'écoute passive s'est arrêtée."
       );
     };
 
@@ -733,7 +745,7 @@ export default function LearningMentor({
     } catch {
       recognitionRef.current = null;
       setPassiveListening(false);
-      setVoiceNotice('Le micro est deja utilise ou indisponible.');
+      setVoiceNotice('Le micro est déjà utilisé ou indisponible.');
     }
   };
 
@@ -745,21 +757,21 @@ export default function LearningMentor({
       setVoiceConversation(false);
       cancelVoiceInput();
       stopSpeaking();
-      setVoiceNotice('Mode conversation arrete.');
+      setVoiceNotice('Mode conversation arrête.');
       return;
     }
 
     if (passiveListeningRef.current) stopPassiveListening();
     localStorage.setItem(VOICE_CONVERSATION_KEY, '1');
     setVoiceConversation(true);
-    setVoiceNotice('Mode micro actif. Les reponses restent ecrites.');
+    setVoiceNotice('Mode micro actif. Les réponses restent écrites.');
     startVoiceInputRef.current();
   };
 
   const togglePassiveListening = () => {
     if (passiveListening) {
       stopPassiveListening();
-      setVoiceNotice('Ecoute passive arretee.');
+      setVoiceNotice('Écoute passive arrêtée.');
       return;
     }
     if (voiceConversation) {
@@ -768,6 +780,21 @@ export default function LearningMentor({
     }
     startPassiveListening();
   };
+
+  // Commande externe (pastille minimisée / accès rapide) : on n'agit qu'une fois
+  // par identifiant, après le montage du mentor (l'écoute ou le focus s'amorcent).
+  const externalControlHandledRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!externalControl) return;
+    if (externalControlHandledRef.current === externalControl.id) return;
+    externalControlHandledRef.current = externalControl.id;
+    if (externalControl.action === 'start-passive') {
+      if (!passiveListeningRef.current) startPassiveListening();
+    } else if (externalControl.action === 'focus-input') {
+      composerRef.current?.focus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalControl]);
 
   const askAboutError = () => {
     if (!activeError) return;
@@ -782,8 +809,8 @@ export default function LearningMentor({
     askAboutError();
   }, [errorHelpTrigger]);
 
-  // Pistes deterministes proposees quand l'eleve dit qu'il ne sait pas quoi faire.
-  // Chaque entree declenche une action concrete et fiable, pas un message vague.
+  // Pistes deterministes proposees quand l'élève dit qu'il ne sait pas quoi faire.
+  // Chaque entrée déclenche une action concrete et fiable, pas un message vague.
   type HelpProposal = { label: string; hint: string; run: () => void };
   const buildHelpProposals = (signal: PassiveVoiceSignal): HelpProposal[] => {
     const proposals: HelpProposal[] = [];
@@ -799,7 +826,7 @@ export default function LearningMentor({
       hint: 'Une vue d’ensemble courte, puis survole une ligne pour le détail.',
       run: () =>
         sendMessage(
-          "Donne-moi une vue d'ensemble TRES courte de ce fichier : 3 phrases maximum, ton chaleureux et concret, dis seulement a quoi il sert globalement. NE detaille PAS ligne par ligne et ne donne aucun code. Termine par une phrase qui m'invite a survoler une ligne pour en obtenir l'explication detaillee.",
+          "Donne-moi une vue d'ensemble TRES courte de ce fichier : 3 phrases maximum, ton chaleureux et concret, dis seulement a quoi il sert globalement. NE détaillé PAS ligne par ligne et ne donne aucun code. Terminé par une phrase qui m'invite a survoler une ligne pour en obtenir l'explication détaillée.",
         ),
     });
     proposals.push({
@@ -834,14 +861,14 @@ export default function LearningMentor({
     voiceDraft ||
     voiceNotice;
   const voiceStatusText = voiceListening
-    ? voiceDraft || "J'ecoute votre question..."
+    ? voiceDraft || "J'écoute votre question..."
     : passiveListening
-      ? voiceDraft || 'Ecoute passive active...'
+      ? voiceDraft || 'Écoute passive active...'
     : voiceNotice ||
       (speaking
-        ? 'Lecture de la reponse...'
+        ? 'Lecture de la réponse...'
         : loading && voiceConversation
-          ? 'Reponse en cours...'
+          ? 'Réponse en cours...'
             : voiceConversation
               ? 'Mode micro actif. Reponses ecrites.'
               : !voiceSupported
@@ -916,7 +943,7 @@ export default function LearningMentor({
               >
                 {isStreaming && !displayText.trim() ? (
                   <MentorThinking
-                    text={showPresenceLines && presenceLine ? presenceLine : 'Le mentor prepare une reponse...'}
+                    text={showPresenceLines && presenceLine ? presenceLine : 'Le mentor prépare une réponse...'}
                   />
                 ) : enriched.sender === 'assistant' ? (
                   <MentorMarkdown text={displayText} />
@@ -942,7 +969,7 @@ export default function LearningMentor({
         })}
         {showStreamingPulse && (
           <div className="mentor-thinking-row">
-            <MentorThinking text={showPresenceLines && presenceLine ? presenceLine : 'Reponse en cours...'} />
+            <MentorThinking text={showPresenceLines && presenceLine ? presenceLine : 'Réponse en cours...'} />
             {showPresenceLines && (
               <button
                 type="button"
@@ -976,8 +1003,8 @@ export default function LearningMentor({
           onClick={loading ? abortCurrentAnswer : undefined}
           disabled={!loading && !input.trim()}
           className="ui-skeuo-btn ui-skeuo-btn--sm px-3 flex-shrink-0"
-          title={loading ? 'Interrompre la reponse' : 'Envoyer'}
-          aria-label={loading ? 'Interrompre la reponse' : 'Envoyer'}
+          title={loading ? 'Interrompre la réponse' : 'Envoyer'}
+          aria-label={loading ? 'Interrompre la réponse' : 'Envoyer'}
         >
           <span className="material-symbols-outlined text-[16px]">{loading ? 'stop' : 'send'}</span>
         </button>
@@ -1057,7 +1084,7 @@ export default function LearningMentor({
         <div className="voice-mentor-control__top">
           <div className="voice-mentor-control__label">
             <span className="material-symbols-outlined text-[15px]">hearing</span>
-            <span>Ecoute active</span>
+            <span>Écoute active</span>
           </div>
           <button
             type="button"
@@ -1076,9 +1103,9 @@ export default function LearningMentor({
         <p className="voice-mentor-control__help">
           {voiceSupported
             ? passiveListening
-              ? 'Le mentor ecoute. Des que vous dites que vous bloquez ou ne savez pas quoi faire, il vous montre des pistes a essayer.'
+              ? 'Le mentor écoute. Dès que vous dites que vous bloquez ou ne savez pas quoi faire, il vous montre des pistes à essayer.'
               : 'Activez pour que le mentor reagisse quand il vous entend bloquer, sans lancer une vraie conversation vocale.'
-            : "L'ecoute active n'est pas disponible dans ce navigateur."}
+            : "L'écoute active n'est pas disponible dans ce navigateur."}
         </p>
 
         <div className="voice-mentor-control__top" style={{ marginTop: 10 }}>
@@ -1101,8 +1128,8 @@ export default function LearningMentor({
         </div>
         <p className="voice-mentor-control__help">
           {spokenReplies
-            ? 'Le mentor lit ses reponses a voix haute (voix Gemini naturelle, repli navigateur si indisponible).'
-            : 'Activez pour entendre les reponses du mentor lues a voix haute.'}
+            ? 'Le mentor lit ses réponses à voix haute (voix Gemini naturelle, repli navigateur si indisponible).'
+            : 'Activez pour entendre les réponses du mentor lues à voix haute.'}
         </p>
 
         {showVoiceStatus && voiceStatusText && (
@@ -1126,8 +1153,8 @@ export default function LearningMentor({
           onClick={loading ? abortCurrentAnswer : undefined}
           disabled={!loading && !input.trim()}
           className="ui-skeuo-btn ui-skeuo-btn--sm px-3 flex-shrink-0"
-          title={loading ? 'Interrompre la reponse' : 'Envoyer'}
-          aria-label={loading ? 'Interrompre la reponse' : 'Envoyer'}
+          title={loading ? 'Interrompre la réponse' : 'Envoyer'}
+          aria-label={loading ? 'Interrompre la réponse' : 'Envoyer'}
         >
           <span className="material-symbols-outlined text-[16px]">{loading ? 'stop' : 'send'}</span>
         </button>

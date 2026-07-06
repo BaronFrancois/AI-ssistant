@@ -60,15 +60,15 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 1,
         title: 'Lire le script de haut en bas',
         instruction:
-          'Survolez le fichier, reperez la definition def, puis la ligne qui appelle la fonction.',
+          'Survolez le fichier, repérez la définition def, puis la ligne qui appelle la fonction.',
         challengeType: 'explore',
       },
       {
         id: 'spot-execution-order',
         levelMin: 1,
-        title: "Reperer l'ordre d'execution",
+        title: "Reperer l'ordre d'exécution",
         instruction:
-          "Expliquez quelle ligne est lue comme definition et quelle ligne declenche vraiment l'affichage.",
+          "Expliquez quelle ligne est lue comme définition et quelle ligne déclenche vraiment l'affichage.",
         challengeType: 'explore',
         verify: hasCode(/def\s+dire_bonjour\s*\(/, /dire_bonjour\s*\(\s*["']/),
       },
@@ -79,7 +79,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         instruction:
           'Ajoutez puis corrigez les espaces au debut des lignes pour voir comment Python sait ce qui appartient a la fonction.',
         challengeType: 'fix-error',
-        verify: hasCode(/def\s+\w+\s*\([^)]*\):\n\s{2,}\S/),
+        verify: hasCode(/def\s+\w+\s*\([^)]*\):\r?\n\s{2,}\S/),
       },
     ],
   },
@@ -94,25 +94,34 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 2,
         title: 'Comprendre la f-string',
         instruction:
-          'Selectionnez `{nom}` : le mot dans les accolades vient de la variable recue par la fonction.',
+          'Sélectionnez `{nom}` : le mot dans les accolades vient de la variable reçue par la fonction.',
         challengeType: 'explore',
-        verify: (code) => code.includes('{nom}') || code.includes('f"') || code.includes("f'"),
+        verify: (code) => /f["'][^"'\n]*\{\s*\w+/.test(code) || code.includes('{nom}'),
       },
       {
         id: 'create-variable',
         levelMin: 2,
-        title: 'Creer une variable claire',
+        title: 'Créer une variable claire',
         instruction:
-          'Creez une variable avec un nom lisible, puis reutilisez-la au lieu de recopier une valeur.',
+          'Créez une variable avec un nom lisible, puis reutilisez-la au lieu de recopier une valeur.',
         challengeType: 'modify',
-        verify: hasCode(/\b(prenom|nom|message|age|score)\s*=\s*.+/),
+        verify: hasCode(/\b[a-zA-Z_]\w*\s*=(?!=)\s*\S/),
+      },
+      {
+        id: 'read-user-input',
+        levelMin: 2,
+        title: 'Lire une entrée utilisateur',
+        instruction:
+          'Demandez une information avec input() (ex. le prenom), stockez-la dans une variable puis affichez-la.',
+        challengeType: 'modify',
+        verify: hasCode(/\b\w+\s*=\s*input\s*\(/),
       },
       {
         id: 'convert-type',
         levelMin: 3,
         title: 'Convertir un type',
         instruction:
-          'Transformez une valeur avec str(), int(), float() ou bool() et observez le resultat.',
+          'Transformez une valeur avec str(), int(), float() ou bool() et observez le résultat.',
         challengeType: 'modify',
         verify: hasCodeOr(/\bstr\s*\(/, /\bint\s*\(/, /\bfloat\s*\(/, /\bbool\s*\(/),
       },
@@ -121,7 +130,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
   {
     id: 'control-flow',
     title: 'Conditions et boucles',
-    hiddenLabel: 'Choisir et repeter',
+    hiddenLabel: 'Choisir et répéter',
     conceptIds: ['conditions', 'loops'],
     steps: [
       {
@@ -136,7 +145,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
       {
         id: 'repeat-greetings',
         levelMin: 2,
-        title: 'Repeter avec for',
+        title: 'Répéter avec for',
         instruction:
           'Faites saluer plusieurs personnes avec une boucle for au lieu de copier-coller les appels.',
         challengeType: 'adapt',
@@ -184,14 +193,14 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         instruction:
           'Remplacez une petite boucle de transformation par une list comprehension lisible.',
         challengeType: 'modify',
-        verify: hasCode(/\[[^\]\n]+for\s+\w+\s+in\s+.+\]/),
+        verify: hasCode(/\[[^\]]*?\bfor\s+\w+\s+in\b[\s\S]*?\]/),
       },
     ],
   },
   {
     id: 'functions',
     title: 'Fonctions et flux',
-    hiddenLabel: 'Ecrire puis appeler',
+    hiddenLabel: 'Écrire puis appeler',
     conceptIds: ['functions'],
     steps: [
       {
@@ -199,25 +208,25 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Adapter la salutation',
         instruction:
-          'Modifiez l\'appel `dire_bonjour("Developpeur")` pour saluer Alice, puis executez.',
+          'Modifiez l\'appel `dire_bonjour("Développeur")` pour saluer Alice, puis exécutez.',
         challengeType: 'adapt',
         verify: hasCodeAndOutput(/dire_bonjour\s*\(\s*["']Alice["']\s*\)/i, /alice/i),
       },
       {
         id: 'new-function',
         levelMin: 3,
-        title: 'Creer votre variante',
+        title: 'Créer votre variante',
         instruction:
-          'Creez `dire_au_revoir(nom)` sur le meme modele, puis appelez-la.',
+          'Créez `dire_au_revoir(nom)` sur le même modèle, puis appelez-la.',
         challengeType: 'adapt',
         verify: (code) => hasFunctionDefinitionAndCall('dire_au_revoir', code),
       },
       {
         id: 'return-and-reuse',
         levelMin: 3,
-        title: 'Retourner puis reutiliser',
+        title: 'Retourner puis réutiliser',
         instruction:
-          'Stockez le retour d\'une fonction dans une variable, puis reutilisez cette variable.',
+          'Stockez le retour d\'une fonction dans une variable, puis réutilisez cette variable.',
         challengeType: 'adapt',
         verify: hasCode(/\b\w+\s*=\s*\w+\s*\([^)]*\)/, /return\s+.+/),
       },
@@ -228,14 +237,14 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         instruction:
           'Isolez la construction du message dans une fonction, et gardez l\'affichage dans une autre.',
         challengeType: 'modify',
-        verify: hasCode(/def\s+(construire|creer|format).*message\s*\(/i, /def\s+dire_bonjour\s*\(/),
+        verify: hasCode(/def\s+(construire|créer|format).*message\s*\(/i, /def\s+dire_bonjour\s*\(/),
       },
     ],
   },
   {
     id: 'files-errors',
     title: 'Fichiers et erreurs',
-    hiddenLabel: 'Lire, ecrire, diagnostiquer',
+    hiddenLabel: 'Lire, écrire, diagnostiquer',
     conceptIds: ['exceptions', 'files'],
     steps: [
       {
@@ -243,7 +252,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 2,
         title: 'Observer une erreur',
         instruction:
-          'Quand une erreur apparait, lisez la derniere ligne de traceback avant de corriger.',
+          'Quand une erreur apparait, lisez la dernière ligne de traceback avant de corriger.',
         challengeType: 'fix-error',
       },
       {
@@ -267,7 +276,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
       {
         id: 'write-output-file',
         levelMin: 3,
-        title: 'Ecrire un fichier resultat',
+        title: 'Écrire un fichier résultat',
         instruction:
           'Ecrivez une sortie dans un fichier avec open(..., "w") ou Path.write_text().',
         challengeType: 'adapt',
@@ -284,18 +293,18 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
       {
         id: 'create-user-class',
         levelMin: 3,
-        title: 'Creer une classe metier',
+        title: 'Créer une classe metier',
         instruction:
-          'Creez une classe simple pour representer un utilisateur, une lecon ou une progression.',
+          'Créez une classe simple pour representer un utilisateur, une leçon ou une progression.',
         challengeType: 'adapt',
         verify: hasCode(/class\s+\w+/, /self\./),
       },
       {
         id: 'add-method',
         levelMin: 3,
-        title: 'Ajouter une methode',
+        title: 'Ajouter une méthode',
         instruction:
-          'Ajoutez une methode qui utilise les attributs de l\'instance plutot qu\'une variable globale.',
+          'Ajoutez une méthode qui utilise les attributs de l\'instance plutôt qu\'une variable globale.',
         challengeType: 'adapt',
         verify: hasCode(/def\s+\w+\s*\(\s*self\b/, /self\.\w+/),
       },
@@ -304,7 +313,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Simplifier avec dataclass',
         instruction:
-          'Transformez une classe de donnees en dataclass pour clarifier les champs.',
+          'Transformez une classe de données en dataclass pour clarifier les champs.',
         challengeType: 'modify',
         verify: hasCode(/@dataclass|from\s+dataclasses\s+import\s+dataclass/),
       },
@@ -321,7 +330,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Extraire un module',
         instruction:
-          'Deplacez une fonction dans un fichier separe et importez-la depuis le script principal.',
+          'Deplacez une fonction dans un fichier sépare et importez-la depuis le script principal.',
         challengeType: 'modify',
         verify: hasCodeOr(/from\s+\w+\s+import\s+\w+/, /import\s+\w+/),
       },
@@ -330,7 +339,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Importer un helper local',
         instruction:
-          'Creez un helper local, par exemple utils.py, puis appelez-le depuis main.py.',
+          'Créez un helper local, par exemple utils.py, puis appelez-le depuis main.py.',
         challengeType: 'adapt',
         verify: hasCodeOr(/from\s+utils\s+import\s+\w+/, /import\s+utils/),
       },
@@ -357,14 +366,14 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         instruction:
           'Ajoutez des types aux parametres et au retour d\'une fonction importante.',
         challengeType: 'modify',
-        verify: hasCode(/def\s+\w+\s*\([^)]*:\s*[\w\[\], |.]+[^)]*\)\s*->\s*[\w\[\], |.]+/),
+        verify: hasCode(/def\s+\w+\s*\([^)]*\w+\s*:\s*[A-Za-z_][\w\[\], |.]*\)\s*->\s*[A-Za-z_][\w\[\], |.]*\s*:/),
       },
       {
         id: 'model-with-pydantic',
         levelMin: 3,
-        title: 'Valider un modele',
+        title: 'Valider un modèle',
         instruction:
-          'Utilisez un modele Pydantic ou equivalent pour valider des donnees d\'entree.',
+          'Utilisez un modèle Pydantic ou equivalent pour valider des données d\'entrée.',
         challengeType: 'adapt',
         verify: hasCodeOr(/BaseModel/, /pydantic/i),
       },
@@ -373,7 +382,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Lire un contrat Protocol',
         instruction:
-          'Reperez ou ecrivez un Protocol pour decrire ce qu\'un objet doit savoir faire.',
+          'Repérez ou écrivez un Protocol pour decrire ce qu\'un objet doit savoir faire.',
         challengeType: 'explore',
         verify: hasCodeOr(/\bProtocol\b/, /from\s+typing\s+import[\s\S]*Protocol/),
       },
@@ -388,7 +397,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
       {
         id: 'write-first-test',
         levelMin: 3,
-        title: 'Ecrire un premier test',
+        title: 'Écrire un premier test',
         instruction:
           'Ajoutez un test pytest minimal avec une assertion claire.',
         challengeType: 'adapt',
@@ -401,7 +410,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         instruction:
           'Ajoutez un test pour le cas vide, une erreur attendue ou une valeur inhabituelle.',
         challengeType: 'adapt',
-        verify: hasCodeOr(/pytest\.raises\s*\(/, /parametrize\s*\(/, /["']{0,1}\s*\)/),
+        verify: hasCodeOr(/pytest\.raises\s*\(/, /parametrize\s*\(/, /def\s+test_\w*(vide|empty|edge|limite|zéro|none)/i),
       },
       {
         id: 'fixture-and-mock',
@@ -417,14 +426,14 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Pratiquer rouge-vert-refactor',
         instruction:
-          'Formulez le cycle : test qui echoue, correction minimale, puis refactor lisible.',
+          'Formulez le cycle : test qui échoue, correction minimale, puis refactor lisible.',
         challengeType: 'explore',
       },
     ],
   },
   {
     id: 'debug-quality',
-    title: 'Debug et qualite',
+    title: 'Debug et qualité',
     hiddenLabel: 'Comprendre avant de modifier',
     conceptIds: ['debugging', 'quality'],
     steps: [
@@ -442,7 +451,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Faire une pause debugger',
         instruction:
-          'Placez un breakpoint() ou expliquez ou le placer pour verifier une hypothese.',
+          'Placez un breakpoint() ou expliquez ou le placer pour vérifier une hypothese.',
         challengeType: 'explore',
         verify: hasCodeOr(/breakpoint\s*\(/, /\bpdb\./),
       },
@@ -451,15 +460,15 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Formater et linter',
         instruction:
-          'Reperez ce que black/ruff/pyright verifieraient dans le fichier.',
+          'Repérez ce que black/ruff/pyright verifieraient dans le fichier.',
         challengeType: 'explore',
       },
       {
         id: 'refactor-duplication',
         levelMin: 3,
-        title: 'Reduire une duplication',
+        title: 'Réduire une duplication',
         instruction:
-          'Remplacez deux blocs similaires par une fonction, une boucle ou une donnee.',
+          'Remplacez deux blocs similaires par une fonction, une boucle ou une donnée.',
         challengeType: 'modify',
         verify: hasCode(/def\s+\w+\s*\(/, /for\s+\w+\s+in\s+.+:/),
       },
@@ -483,7 +492,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
       {
         id: 'aggregate-data',
         levelMin: 3,
-        title: 'Agreger des donnees',
+        title: 'Agreger des données',
         instruction:
           'Calculez un total, une moyenne, un groupby ou un value_counts.',
         challengeType: 'adapt',
@@ -492,7 +501,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
       {
         id: 'plot-result',
         levelMin: 3,
-        title: 'Visualiser un resultat',
+        title: 'Visualiser un résultat',
         instruction:
           'Produisez un graphique simple avec matplotlib, pandas.plot ou seaborn.',
         challengeType: 'adapt',
@@ -503,7 +512,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Passer du notebook au script',
         instruction:
-          'Ajoutez un point d\'entree main pour transformer une exploration en script rejouable.',
+          'Ajoutez un point d\'entrée main pour transformer une exploration en script rejouable.',
         challengeType: 'modify',
         verify: hasCode(/if\s+__name__\s*==\s*["']__main__["']\s*:/),
       },
@@ -527,7 +536,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
       {
         id: 'build-fastapi-route',
         levelMin: 3,
-        title: 'Creer une route FastAPI',
+        title: 'Créer une route FastAPI',
         instruction:
           'Exposez une fonction via une route FastAPI simple.',
         challengeType: 'adapt',
@@ -536,9 +545,9 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
       {
         id: 'validate-api-schema',
         levelMin: 3,
-        title: 'Valider schema entree/sortie',
+        title: 'Valider schéma entrée/sortie',
         instruction:
-          'Ajoutez un modele de requete/reponse pour eviter les donnees implicites.',
+          'Ajoutez un modèle de requete/reponse pour éviter les données implicites.',
         challengeType: 'adapt',
         verify: hasCodeOr(/response_model\s*=/, /BaseModel/, /pydantic/i),
       },
@@ -547,7 +556,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Auth et pagination',
         instruction:
-          'Reperez comment passer un token et parcourir plusieurs pages de resultats.',
+          'Repérez comment passer un token et parcourir plusieurs pages de résultats.',
         challengeType: 'explore',
         verify: hasCodeOr(/Authorization|Bearer/i, /\b(page|cursor|next)\b/i),
       },
@@ -590,7 +599,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
   },
   {
     id: 'databases',
-    title: 'Bases de donnees',
+    title: 'Bases de données',
     hiddenLabel: 'Persistant local puis preprod',
     conceptIds: ['databases'],
     steps: [
@@ -599,7 +608,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Faire une requete SQLite',
         instruction:
-          'Creez une table locale ou executez un SELECT avec sqlite3.',
+          'Créez une table locale ou exécutez un SELECT avec sqlite3.',
         challengeType: 'adapt',
         verify: hasCodeOr(/sqlite3/, /\bSELECT\b/i, /\.execute\s*\(/),
       },
@@ -617,7 +626,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Utiliser une session ORM',
         instruction:
-          'Lisez ou ecrivez une entite via SQLAlchemy, en fermant correctement la session.',
+          'Lisez ou écrivez une entite via SQLAlchemy, en fermant correctement la session.',
         challengeType: 'adapt',
         verify: hasCodeOr(/Session\s*\(/, /sessionmaker\s*\(/, /select\s*\(/),
       },
@@ -626,7 +635,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Comprendre les migrations',
         instruction:
-          'Expliquez ou ecrivez une migration Alembic simple : upgrade et rollback.',
+          'Expliquez ou écrivez une migration Alembic simple : upgrade et rollback.',
         challengeType: 'explore',
         verify: hasCodeOr(/alembic/i, /upgrade\s*\(/, /downgrade\s*\(/, /migration/i),
       },
@@ -643,7 +652,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Comprendre un CRUD Django',
         instruction:
-          'Reperez modele, vue, formulaire/serializer et route dans un mini CRUD Django.',
+          'Repérez modèle, vue, formulaire/serializer et route dans un mini CRUD Django.',
         challengeType: 'explore',
         verify: hasCodeOr(/django/i, /models\.Model/, /APIView|ViewSet|views\.py/),
       },
@@ -661,7 +670,7 @@ export const GLOBAL_OBJECTIVES: GlobalObjective[] = [
         levelMin: 3,
         title: 'Conteneuriser un service',
         instruction:
-          'Reperez Dockerfile, commande de lancement et variables d\'environnement.',
+          'Repérez Dockerfile, commande de lancement et variables d\'environnement.',
         challengeType: 'explore',
         verify: hasCodeOr(/Dockerfile/i, /\bdocker\b/i, /uvicorn|gunicorn/),
       },

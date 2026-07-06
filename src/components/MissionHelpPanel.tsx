@@ -69,6 +69,7 @@ export default function MissionHelpPanel({
         <button
           type="button"
           onClick={onClose}
+          aria-label="Fermer l'aide"
           className="text-gray-400 hover:text-gray-700 bg-transparent border-none cursor-pointer p-0 flex-shrink-0"
         >
           <span className="material-symbols-outlined text-[16px]">close</span>
@@ -129,7 +130,7 @@ export default function MissionHelpPanel({
               </div>
               <div className="rounded-lg bg-amber-50/80 border border-amber-200 p-2 mb-2">
                 <div className="text-[10px] font-bold text-amber-700 uppercase mb-1">
-                  Flux · étape {hintIndex + 1}/{flow.steps.length}
+                  Pas à pas · étape {hintIndex + 1}/{flow.steps.length}
                 </div>
                 <h4 className="text-sm font-semibold text-gray-900 mb-1">{flowStep.title}</h4>
                 {flowStep.token && (

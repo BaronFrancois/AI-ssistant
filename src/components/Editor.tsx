@@ -28,10 +28,10 @@ import { computeLearningHint } from '../lib/editorLearningHint';
 
 function getContextBubbleTitle(line: string, lineIndex: number): string {
   const trimmed = line.trim();
-  if (trimmed.startsWith('def ')) return 'Definition de fonction';
+  if (trimmed.startsWith('def ')) return 'Définition de fonction';
   if (trimmed.startsWith('return')) return 'Valeur renvoyee';
   if (trimmed.startsWith('print(')) return 'Affichage terminal';
-  if (/^[A-Za-z_]\w*\s*=/.test(trimmed)) return 'Variable creee';
+  if (/^[A-Za-z_]\w*\s*=/.test(trimmed)) return 'Variable créée';
   if (trimmed.includes('(') && trimmed.includes(')')) return 'Appel ou action';
   return `Ligne ${lineIndex + 1}`;
 }
@@ -100,6 +100,8 @@ export default function Editor({
   const [cursorPos, setCursorPos] = useState(0);
   const [scrollTop, setScrollTop] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // Couche d'affichage (coloration) : doit suivre exactement le scroll du textarea.
+  const preRef = useRef<HTMLPreElement>(null);
 
   // Visualizer replaced by inline FlowTracePanel
   const codeContainerRef = useRef<HTMLDivElement>(null);
@@ -418,13 +420,13 @@ export default function Editor({
       const line = lines[active.lineIndex] ?? '';
       onAskMentor?.({
         text: question,
-        systemContext: `Question depuis une bulle contextuelle de l'editeur.
+        systemContext: `Question depuis une bulle contextuelle de l'éditeur.
 Fichier: ${activeFile}
 Ligne ${active.lineIndex + 1}: ${line.trim() || '(ligne vide)'}
 Indice local affiche: ${active.text}
 
 Reponds dans le mentor de droite. Reste ancre dans le code complet.
-Quand c'est pertinent, termine par une seule action UI concrete: ligne a selectionner, flux a ouvrir, mini-exercice a lancer, valeur a modifier ou test a executer.`,
+Quand c'est pertinent, terminé par une seule action UI concrete: ligne a sélectionner, flux a ouvrir, mini-exercice a lancer, valeur a modifier ou test a exécuter.`,
       });
       closeContextBubble();
     },
@@ -564,13 +566,13 @@ ${selectedText}
 
       onAskMentor?.({
         text: question,
-        systemContext: `Demande depuis l'editeur.
+        systemContext: `Demande depuis l'éditeur.
 Fichier: ${activeFile}
 Ligne cible ${lineIndex + 1}: ${line.trim() || '(ligne vide)'}
 ${selectionContext}
 
 Reponds uniquement dans le mentor de droite. Reste ancre dans le code complet.
-Quand c'est pertinent, termine par une seule action UI concrete: ligne a selectionner, flux a ouvrir, mini-exercice a lancer, valeur a modifier ou test a executer.`,
+Quand c'est pertinent, terminé par une seule action UI concrete: ligne a sélectionner, flux a ouvrir, mini-exercice a lancer, valeur a modifier ou test a exécuter.`,
       });
     },
     [activeFile, clearIdleIntent, closeContextBubble, lines, onAskMentor]
@@ -584,7 +586,24 @@ Quand c'est pertinent, termine par une seule action UI concrete: ligne a selecti
       maybeSelectEditSpot(pos);
     }
 
-    const mentorClick = e.ctrlKey || e.metaKey;
+    // Ctrl/Cmd + clic = explication du flux de la ligne (a la demande, non
+    // intrusif). Alt + clic = envoyer la question au mentor de droite.
+    const flowClick = e.ctrlKey || e.metaKey;
+    const mentorClick = e.altKey;
+
+    if (
+      didacticLevel === 3 &&
+      contextModeActive &&
+      flowClick &&
+      !missionHelp?.isOpen &&
+      isHintableLine(lines[lineIndex] ?? '')
+    ) {
+      e.preventDefault();
+      clearIdleIntent();
+      closeContextBubble();
+      openFlowTrace(lineIndex);
+      return;
+    }
 
     if (
       didacticLevel === 3 &&
@@ -702,9 +721,16 @@ Quand c'est pertinent, termine par une seule action UI concrete: ligne a selecti
     }
   };
 
+  const syncPreScroll = () => {
+    if (!preRef.current || !textareaRef.current) return;
+    preRef.current.scrollTop = textareaRef.current.scrollTop;
+    preRef.current.scrollLeft = textareaRef.current.scrollLeft;
+  };
+
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
     clearIdleIntent();
     setScrollTop(e.currentTarget.scrollTop);
+    syncPreScroll();
   };
 
   // Compute Learning Suggestion
@@ -784,6 +810,7 @@ Quand c'est pertinent, termine par une seule action UI concrete: ligne a selecti
     const nextScroll = Math.max(0, lineTop - 80);
     textareaRef.current.scrollTop = nextScroll;
     setScrollTop(nextScroll);
+    syncPreScroll();
   }, [
     flowTrace?.currentStep,
     flowTrace?.loading,
@@ -823,6 +850,7 @@ Quand c'est pertinent, termine par une seule action UI concrete: ligne a selecti
     const nextScroll = Math.max(0, lineTop - 66);
     textareaRef.current.scrollTop = nextScroll;
     setScrollTop(nextScroll);
+    syncPreScroll();
   }, [missionHelp?.isOpen, missionHelp?.anchorLine, clearHoverHint, closeContextBubble]);
 
   useEffect(() => {
@@ -844,6 +872,7 @@ Quand c'est pertinent, termine par une seule action UI concrete: ligne a selecti
     const lineTop = focusSpotRequest.lineIndex * 22;
     textareaRef.current.scrollTop = Math.max(0, lineTop - 66);
     setScrollTop(textareaRef.current.scrollTop);
+    syncPreScroll();
   }, [focusSpotRequest, code]);
 
   const getLevelLabel = (lvl: DidacticLevel) => getLevelConfig(lvl).name;
@@ -1028,7 +1057,7 @@ Quand c'est pertinent, termine par une seule action UI concrete: ligne a selecti
           </button>
           <button type="button" className="editor-top-action" onClick={onOpenProgressTree}>
             <span className="material-symbols-outlined text-[15px]">school</span>
-            Competences
+            Compétences
           </button>
         </div>
 
@@ -1047,9 +1076,9 @@ Quand c'est pertinent, termine par une seule action UI concrete: ligne a selecti
                 </span>
               )}
               {contextModeActive && (
-                <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Double-cliquez une ligne pour le flux pas-a-pas par IA">
+                <span className="text-[10px] font-sans text-gray-500 hidden sm:flex items-center gap-1" title="Double-cliquez une ligne pour voir son exécution pas à pas (IA)">
                   <span className="material-symbols-outlined text-[13px] text-[#0058bd]">ads_click</span>
-                  Double-clic = flux
+                  Double-clic = pas à pas
                 </span>
               )}
             </div>
@@ -1115,7 +1144,7 @@ Quand c'est pertinent, termine par une seule action UI concrete: ligne a selecti
           >
             
             {/* Syntax background overlay */}
-            <pre className="editor-code-pre absolute inset-0 p-4 pl-6 pointer-events-none select-none font-mono text-sm leading-[22px] overflow-auto whitespace-pre-wrap word-break break-all min-h-full">
+            <pre ref={preRef} className="editor-code-pre absolute inset-0 p-4 pl-6 pointer-events-none select-none font-mono text-sm leading-[22px] overflow-hidden whitespace-pre min-h-full">
               <code>{renderHighlightedCode(code)}</code>
             </pre>
 

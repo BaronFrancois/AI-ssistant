@@ -60,7 +60,7 @@ export default function DidacticGuidePopup({ open, onOpenChange }: DidacticGuide
               <strong>Selection</strong> : explique le passage choisi.
             </p>
             <p>
-              <strong>Double-clic</strong> : suit le flux du code.
+              <strong>Double-clic</strong> : suit le code pas à pas.
             </p>
           </div>
         </div>

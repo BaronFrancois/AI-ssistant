@@ -2,7 +2,9 @@ import React from 'react';
 import Sidebar from './components/Sidebar';
 import Editor from './components/Editor';
 import Terminal from './components/Terminal';
-import RightSidebar from './components/RightSidebar';
+import MentorDock from './components/MentorDock';
+import LearningMentor, { MentorExternalControl } from './components/LearningMentor';
+import QuestPopup from './components/QuestPopup';
 import ProgressTree from './components/ProgressTree';
 import { MasteryConcept, TerminalOutput, DidacticLevel } from './types';
 import { runPython, isPyodideReady, preloadPython } from './lib/pythonRuntime';
@@ -36,6 +38,7 @@ import {
   CoachAnnotation,
 } from './lib/coach/annotations';
 import AlgorithmWorkshop from './components/AlgorithmWorkshop';
+import UxLab from './uxlab/UxLab';
 
 type ThemeMode = 'light' | 'dark';
 
@@ -49,7 +52,7 @@ function extractPythonErrorLine(stderr: string[]): string {
       return line;
     }
   }
-  return [...stderr].reverse().find((l) => l.trim())?.trim() || 'Execution failed';
+  return [...stderr].reverse().find((l) => l.trim())?.trim() || 'Exécution failed';
 }
 
 export default function App() {
@@ -60,8 +63,9 @@ export default function App() {
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
-  // Current files in the virtual workspace
-  const [files, setFiles] = React.useState<Record<string, string>>({
+  // Current files in the virtual workspace.
+  // Le code de l'élève est son travail : il survit au rechargement (F5).
+  const DEFAULT_FILES: Record<string, string> = {
     'main.py': `# Premier script Python
 def dire_bonjour(nom):
     """Affiche un message de salutation."""
@@ -71,9 +75,39 @@ def dire_bonjour(nom):
 
 dire_bonjour("Développeur")
 `
+  };
+  const [files, setFiles] = React.useState<Record<string, string>>(() => {
+    try {
+      const saved = window.localStorage.getItem('aissistant-files');
+      if (saved) {
+        const parsed = JSON.parse(saved) as Record<string, string>;
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
+      }
+    } catch {
+      /* stockage indisponible : on continue sans persister */
+    }
+    return DEFAULT_FILES;
   });
 
-  const [activeFile, setActiveFile] = React.useState<string>('main.py');
+  React.useEffect(() => {
+    try {
+      window.localStorage.setItem('aissistant-files', JSON.stringify(files));
+    } catch {
+      /* stockage indisponible : on continue sans persister */
+    }
+  }, [files]);
+
+  const [activeFile, setActiveFile] = React.useState<string>(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('aissistant-files') || 'null');
+      if (saved && typeof saved === 'object' && !saved['main.py']) {
+        return Object.keys(saved)[0] ?? 'main.py';
+      }
+    } catch {
+      /* ignore */
+    }
+    return 'main.py';
+  });
   const [openTabs, setOpenTabs] = React.useState<string[]>(['main.py']);
   
   // Sidebar states
@@ -81,7 +115,23 @@ dire_bonjour("Développeur")
   const [terminalTab, setTerminalTab] = React.useState<string>('terminal');
 
   // Interactive help level (1=minimal, 3=full mentor for beginners)
-  const [didacticLevel, setDidacticLevel] = React.useState<DidacticLevel>(3);
+  const [didacticLevel, setDidacticLevel] = React.useState<DidacticLevel>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('aissistant-didactic-level'));
+      if (saved === 1 || saved === 2 || saved === 3) return saved as DidacticLevel;
+    } catch {
+      /* ignore */
+    }
+    return 3;
+  });
+
+  React.useEffect(() => {
+    try {
+      window.localStorage.setItem('aissistant-didactic-level', String(didacticLevel));
+    } catch {
+      /* stockage indisponible */
+    }
+  }, [didacticLevel]);
 
   // Python CPU & terminal logs
   const [outputs, setOutputs] = React.useState<TerminalOutput[]>([
@@ -127,7 +177,7 @@ dire_bonjour("Développeur")
     { id: 'tests', name: 'Tests', mastered: false, category: 'Tests' },
     { id: 'tdd', name: 'TDD', mastered: false, category: 'Tests' },
     { id: 'debugging', name: 'Debugging', mastered: false, category: 'Quality' },
-    { id: 'quality', name: 'Qualite', mastered: false, category: 'Quality' },
+    { id: 'quality', name: 'Qualité', mastered: false, category: 'Quality' },
     { id: 'pandas', name: 'Pandas', mastered: false, category: 'Pandas' },
     { id: 'data', name: 'Data', mastered: false, category: 'Pandas' },
     { id: 'web', name: 'Web', mastered: false, category: 'Web' },
@@ -240,6 +290,14 @@ dire_bonjour("Développeur")
     text: string;
     systemContext?: string;
   } | null>(null);
+
+  // ─── Fenêtre mentor (MentorDock) : déplaçable, redimensionnable, minimisable ───
+  // openSignal la ré-ouvre depuis l'extérieur ; control pilote l'écoute/le focus
+  // depuis la pastille minimisée ; mode/dockW servent à réserver l'espace à droite.
+  const [mentorOpenSignal, setMentorOpenSignal] = React.useState(0);
+  const [mentorControl, setMentorControl] = React.useState<MentorExternalControl | null>(null);
+  const [mentorMode, setMentorMode] = React.useState<'float' | 'dock' | 'min'>('min');
+  const [mentorDockW, setMentorDockW] = React.useState(380);
   const [microQuest, setMicroQuest] = React.useState<{
     label: string;
     task: string;
@@ -333,14 +391,15 @@ dire_bonjour("Développeur")
     (request: { text: string; systemContext?: string }) => {
       mentorHelpRef.current = true;
       learner.recordMentorOpen();
-      layout.expand('right');
+      // Ré-ouvre la fenêtre mentor si elle était minimisée, puis pousse la requête.
+      setMentorOpenSignal((s) => s + 1);
       setRightMentorRequest({
         id: Date.now(),
         text: request.text,
         systemContext: request.systemContext,
       });
     },
-    [layout, learner]
+    [learner]
   );
 
   React.useEffect(() => {
@@ -411,6 +470,43 @@ dire_bonjour("Développeur")
 
   const [showOnboarding, setShowOnboarding] = React.useState(false);
   const [, setProjectName] = React.useState('Premiers pas Python');
+
+  // ─── Pop-up de quête : engagement immédiat à chaque nouvelle quête ───
+  // S'ouvre UNE fois par étape (id mémorisé en localStorage), jamais pendant
+  // l'onboarding. Miroir du mentor replié à droite.
+  const [questSeen, setQuestSeen] = React.useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('aissistant-quests-seen') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [questPopupOpen, setQuestPopupOpen] = React.useState(false);
+  const currentStepId = currentMission?.step.id ?? null;
+
+  React.useEffect(() => {
+    if (showOnboarding || !currentStepId) return;
+    if (questSeen.includes(currentStepId)) return;
+    // Laisse l'espace de travail s'afficher d'abord : une popup immediate
+    // par-dessus tout le reste surcharge le premier contact.
+    const timer = window.setTimeout(() => setQuestPopupOpen(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, [currentStepId, showOnboarding, questSeen]);
+
+  const dismissQuestPopup = React.useCallback(() => {
+    setQuestPopupOpen(false);
+    if (!currentStepId) return;
+    setQuestSeen((prev) => {
+      if (prev.includes(currentStepId)) return prev;
+      const next = [...prev, currentStepId];
+      try {
+        localStorage.setItem('aissistant-quests-seen', JSON.stringify(next));
+      } catch {
+        /* stockage indisponible : on continue sans persister */
+      }
+      return next;
+    });
+  }, [currentStepId]);
 
   const onSelectFile = (name: string) => {
     if (!files[name]) return;
@@ -698,8 +794,8 @@ dire_bonjour("Développeur")
   };
 
   // Google Calendar alert sync trigger
-  const onScheduleSession = (day: string, hour: string, selectedConcepts: string[]) => {
-    console.log(`Scheduling helper reminder: ${day} at ${hour} for topics: ${selectedConcepts.join(', ')}`);
+  const onScheduleSession = (_day: string, _hour: string, _selectedConcepts: string[]) => {
+    // Rappel local uniquement : pas d'integration calendrier pour l'instant.
   };
 
   return (
@@ -753,7 +849,7 @@ dire_bonjour("Développeur")
                   ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
                   : 'bg-white text-gray-600 hover:bg-gray-100 border border-[#c2c6d5]'
               }`}
-              title="Enregistrer une démonstration experte de l'étape en cours"
+              title="Enregistrer une démonstration experte de l'étape en cours" aria-label="Enregistrer une démonstration experte de l'étape en cours"
             >
               <span className="material-symbols-outlined text-[15px]">
                 {demoRecorder.recording ? 'stop_circle' : 'fiber_manual_record'}
@@ -770,7 +866,15 @@ dire_bonjour("Développeur")
       </header>
 
       {/* Main Workspace Frame */}
-      <div className="flex flex-1 overflow-hidden relative">
+      <div
+        className="flex flex-1 overflow-hidden relative"
+        style={{
+          // En mode « clipsé à droite », on réserve la largeur de la fenêtre
+          // mentor pour qu'elle ne recouvre jamais l'éditeur.
+          paddingRight: mentorMode === 'dock' ? mentorDockW : 0,
+          transition: 'padding-right 0.16s ease',
+        }}
+      >
         
         {/* Left Drawer explorer — redimensionnable / repliable */}
         {layout.left.collapsed ? (
@@ -886,44 +990,55 @@ dire_bonjour("Développeur")
                 onCommandSubmit={onCommandSubmit}
                 currentPath={currentPath}
                 onCollapse={() => layout.collapse('terminal')}
+                onAskMentor={sendToRightMentor}
               />
             </div>
             )}
         </main>
 
-        {/* Right dashboard — redimensionnable / repliable */}
-        {layout.right.collapsed ? (
-          <CollapsedRail side="right" label="Mentor" onExpand={() => layout.expand('right')} />
-        ) : (
-          <div className="relative flex-shrink-0 h-full" style={{ width: layout.right.width }}>
-            <ResizeHandle side="left" onDrag={(dx) => layout.setWidth('right', layout.right.width - dx)} />
-            <RightSidebar
-              didacticLevel={didacticLevel}
-              activeCode={activeCode}
-              activeFile={activeFile}
-              activeError={activeError}
-              currentMission={currentMission}
-              learnerContext={learner.profile.promptContext}
-              comprehensionQuest={learner.quest}
-              onAcceptComprehensionQuest={() => {
-                if (!learner.quest) return;
-                setMicroQuest({
-                  label: learner.quest.title,
-                  task: learner.quest.prompt,
-                });
-                learner.dismissQuest();
-              }}
-              onDismissComprehensionQuest={learner.dismissQuest}
-              onAcceptQuest={(label, task) => setMicroQuest({ label, task })}
-              onQuestAction={acceptMentorQuest}
-              errorHelpTrigger={errorHelpTrigger}
-              onLlmLogged={bumpLlmLog}
-              externalRequest={rightMentorRequest}
-            />
-            <CollapseButton side="right" onCollapse={() => layout.collapse('right')} />
-          </div>
-        )}
       </div>
+
+      {/* Fenêtre mentor : déplaçable (flottante), clipsable à droite ou
+          minimisée en pastille. Présence permanente, jamais bloquante. */}
+      <MentorDock
+        openSignal={mentorOpenSignal}
+        onLayoutChange={(mode, dockW) => {
+          setMentorMode(mode);
+          setMentorDockW(dockW);
+        }}
+        quickActions={{
+          onDialogue: () => setMentorControl({ id: Date.now(), action: 'focus-input' }),
+          onListen: () => setMentorControl({ id: Date.now(), action: 'start-passive' }),
+        }}
+      >
+        <LearningMentor
+          activeCode={activeCode}
+          activeFile={activeFile}
+          activeError={activeError}
+          didacticLevel={didacticLevel}
+          missionHint={currentMission?.step.instruction}
+          missionTitle={currentMission?.step.title}
+          learnerContext={learner.profile.promptContext}
+          comprehensionQuest={learner.quest}
+          onAcceptComprehensionQuest={() => {
+            if (!learner.quest) return;
+            setMicroQuest({
+              label: learner.quest.title,
+              task: learner.quest.prompt,
+            });
+            learner.dismissQuest();
+          }}
+          onDismissComprehensionQuest={learner.dismissQuest}
+          onAcceptQuest={(label, task) => setMicroQuest({ label, task })}
+          onQuestAction={acceptMentorQuest}
+          errorHelpTrigger={errorHelpTrigger}
+          onLlmLogged={bumpLlmLog}
+          externalRequest={rightMentorRequest}
+          externalControl={mentorControl}
+          className="h-full max-h-none min-h-0"
+          showHeader={false}
+        />
+      </MentorDock>
 
       <AlgorithmWorkshop
         open={showAlgorithmWorkshop}
@@ -939,7 +1054,7 @@ dire_bonjour("Développeur")
           className="progress-tree-modal fixed inset-0 z-[80] backdrop-blur-[2px] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Arbre de competences Python"
+          aria-label="Arbre de compétences Python"
           onMouseDown={() => setShowProgressTree(false)}
         >
           <div
@@ -950,7 +1065,7 @@ dire_bonjour("Développeur")
               type="button"
               onClick={() => setShowProgressTree(false)}
               className="absolute right-4 top-4 z-10 h-9 w-9 rounded-full bg-slate-950/90 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer flex items-center justify-center"
-              aria-label="Fermer l'arbre de competences"
+              aria-label="Fermer l'arbre de compétences"
             >
               <span className="material-symbols-outlined text-[18px]">close</span>
             </button>
@@ -998,7 +1113,7 @@ dire_bonjour("Développeur")
       )}
 
       <RunScriptHighlight
-        active={highlightRun}
+        active={highlightRun && !questPopupOpen}
         hint={runHighlightHint}
         onRun={onRunScript}
       />
@@ -1012,6 +1127,22 @@ dire_bonjour("Développeur")
         onFinish={finishGuide}
         title={guideStep ? `Mission : ${guideStep.title}` : 'Découverte'}
       />
+
+      {questPopupOpen && currentMission && (
+        <QuestPopup
+          objectiveTitle={currentMission.objective.title}
+          stepTitle={currentMission.step.title}
+          instruction={currentMission.step.instruction}
+          stepIndex={currentMission.stepIndex}
+          totalSteps={currentMission.totalSteps}
+          onStart={dismissQuestPopup}
+          onExplore={dismissQuestPopup}
+          onClose={dismissQuestPopup}
+        />
+      )}
+
+      {/* UX Lab — surcouche d'atelier UI/UX, dev-only (jamais en prod). */}
+      {import.meta.env.DEV && <UxLab />}
     </div>
   );
 }

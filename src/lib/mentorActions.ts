@@ -10,8 +10,8 @@ export interface MentorChoice {
 }
 
 // Tolerant au LLM : accent optionnel (QUETES/QUÊTES), separateur --- optionnel,
-// espaces/casse libres. Evite que le bloc s'affiche en texte brut quand le modele
-// ecrit "QUETES" sans accent circonflexe.
+// espaces/casse libres. Évite que le bloc s'affiche en texte brut quand le modèle
+// écrit "QUETES" sans accent circonflexe.
 const QUESTS_MARKER_RE = /\n\s*(?:-{3,}\s*\n\s*)?QU[EÊ]TES\s*:\s*\n?/i;
 
 const BULLET = '(?:\\d+\\.|[*•\\u2022\\u2013\\u2014-])';

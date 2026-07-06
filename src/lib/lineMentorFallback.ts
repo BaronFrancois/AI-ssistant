@@ -1,5 +1,8 @@
 /** Réponses hors-ligne / quota API pour le mentor ligne — CTA contextuels, pas de boucle. */
 
+// Fonction du modèle de depart : point d'ancrage des suggestions contextuelles.
+const CONTEXT_FUNCTION = 'dire_bonjour';
+
 export interface LineMentorChoice {
   label: string;
   description: string;
@@ -62,7 +65,7 @@ function emptyLineCTAs(s: LineSnapshot): string {
   const n = s.lineIndex + 1;
   const afterCall = s.lastCall && s.lineIndex > s.lastCall.lineIndex;
 
-  if (afterCall && s.lastCall?.name === 'dire_bonjour') {
+  if (afterCall && s.lastCall?.name === CONTEXT_FUNCTION) {
     const arg = s.lastCall.args.replace(/['"]/g, '') || 'Développeur';
     return formatChoices(
       `Ligne ${n} libre, juste après \`${s.lastCall.name}("${arg}")\`. Choisissez une action :`,
@@ -264,7 +267,7 @@ puis \`dire_bonjour(prenom)\` en dessous. Run Script et répondez dans le termin
 
 function defaultIntentForContext(s: LineSnapshot): string {
   if (
-    s.lastCall?.name === 'dire_bonjour' &&
+    s.lastCall?.name === CONTEXT_FUNCTION &&
     s.isEmpty &&
     s.lineIndex > (s.lastCall.lineIndex ?? -1)
   ) {

@@ -22,7 +22,7 @@ interface DockState {
 const STORAGE_KEY = 'aissistant-mentor-dock';
 const MIN_W = 320;
 const MIN_H = 280;
-const HEADER_OFFSET = 56; // hauteur de la barre d'app
+const HEADER_OFFSET = 42; // hauteur de la barre d'app (.app-header-minimal)
 
 function clamp(v: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, v));
@@ -30,7 +30,8 @@ function clamp(v: number, lo: number, hi: number) {
 
 function loadState(): DockState {
   const fallback: DockState = {
-    mode: 'dock',
+    // Démarrage discret : pastille en bas à droite, l'attention va à l'éditeur.
+    mode: 'min',
     x: 120,
     y: 96,
     w: 460,
@@ -59,13 +60,35 @@ function loadState(): DockState {
 export default function MentorDock({
   children,
   onLayoutChange,
+  openSignal,
+  quickActions,
 }: {
   children: React.ReactNode;
   /** Permet à l'app de pousser le layout (padding droit) en mode dock. */
   onLayoutChange?: (mode: DockMode, dockW: number) => void;
+  /** Compteur : à chaque incrément, la fenêtre se ré-ouvre si elle était minimisée. */
+  openSignal?: number;
+  /** Actions rapides offertes sur la pastille minimisée. */
+  quickActions?: { onDialogue?: () => void; onListen?: () => void };
 }) {
   const [state, setState] = useState<DockState>(loadState);
   const dragRef = useRef<{ kind: 'move' | 'resize' | 'dock-resize'; sx: number; sy: number; o: DockState } | null>(null);
+
+  // Mémorise le dernier mode « ouvert » (dock/float) pour y revenir depuis la
+  // pastille minimisée.
+  const lastOpenModeRef = useRef<DockMode>(state.mode === 'min' ? 'dock' : state.mode);
+  useEffect(() => {
+    if (state.mode !== 'min') lastOpenModeRef.current = state.mode;
+  }, [state.mode]);
+
+  // Demande d'ouverture extérieure (ex. ctrl+clic vers le mentor, atelier algo).
+  const openSignalSeenRef = useRef<number | undefined>(openSignal);
+  useEffect(() => {
+    if (openSignal === undefined) return;
+    if (openSignalSeenRef.current === openSignal) return;
+    openSignalSeenRef.current = openSignal;
+    setState((s) => (s.mode === 'min' ? { ...s, mode: lastOpenModeRef.current || 'dock' } : s));
+  }, [openSignal]);
 
   // Persistance (à chaque changement stabilisé)
   useEffect(() => {
@@ -138,18 +161,41 @@ export default function MentorDock({
 
   const setMode = (mode: DockMode) => setState((s) => ({ ...s, mode }));
 
-  // ── Pastille minimisée ──────────────────────────────────────────────
+  // ── Pastille minimisée : toujours présente, accès rapide écoute + dialogue ──
   if (state.mode === 'min') {
+    const restore = () => setMode(lastOpenModeRef.current || 'dock');
     return (
-      <button
-        type="button"
-        onClick={() => setMode('dock')}
-        className="fixed bottom-4 right-4 z-[60] flex items-center gap-2 rounded-full bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold px-4 py-2.5 shadow-lg border-none cursor-pointer active:scale-95 transition-all"
-        title="Ouvrir le mentor"
+      <div
+        className="fixed bottom-4 right-4 z-[60] flex items-center gap-0.5 rounded-full bg-purple-700 shadow-lg pl-1 pr-1 py-1 select-none"
+        role="group"
+        aria-label="Mentor (minimisé)"
       >
-        <span className="material-symbols-outlined text-[18px]">forum</span>
-        Mentor
-      </button>
+        <button
+          type="button"
+          onClick={() => {
+            restore();
+            quickActions?.onDialogue?.();
+          }}
+          className="flex items-center gap-1.5 rounded-full text-white text-xs font-bold px-3 py-1.5 hover:bg-purple-600 border-none bg-transparent cursor-pointer active:scale-95 transition-all"
+          title="Ouvrir le dialogue avec le mentor" aria-label="Ouvrir le dialogue avec le mentor"
+        >
+          <span className="material-symbols-outlined text-[18px]">forum</span>
+          Mentor
+        </button>
+        <span className="w-px h-5 bg-white/25" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={() => {
+            restore();
+            quickActions?.onListen?.();
+          }}
+          className="flex items-center justify-center rounded-full text-white w-8 h-8 hover:bg-purple-600 border-none bg-transparent cursor-pointer active:scale-95 transition-all"
+          title="Écoute passive (mains libres)"
+          aria-label="Démarrer l'écoute passive"
+        >
+          <span className="material-symbols-outlined text-[18px]">hearing</span>
+        </button>
+      </div>
     );
   }
 
@@ -194,6 +240,7 @@ export default function MentorDock({
             type="button"
             onClick={() => setMode(isDock ? 'float' : 'dock')}
             title={isDock ? 'Détacher en fenêtre flottante' : 'Clipser à droite'}
+            aria-label={isDock ? 'Détacher en fenêtre flottante' : 'Clipser à droite'}
             className="w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-white hover:bg-[#2a2d35] border-none bg-transparent cursor-pointer"
           >
             <span className="material-symbols-outlined text-[15px]">
@@ -203,7 +250,7 @@ export default function MentorDock({
           <button
             type="button"
             onClick={() => setMode('min')}
-            title="Minimiser (Échap)"
+            title="Minimiser (Échap)" aria-label="Minimiser (Échap)"
             className="w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-white hover:bg-[#2a2d35] border-none bg-transparent cursor-pointer"
           >
             <span className="material-symbols-outlined text-[15px]">remove</span>

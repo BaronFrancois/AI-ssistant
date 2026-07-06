@@ -73,7 +73,7 @@ export default function Sidebar({
       <div className="workspace-sidebar__tabs flex items-stretch gap-1 px-2 h-9 flex-shrink-0 overflow-x-auto">
         <button
           onClick={() => setActiveTab('explorer')}
-          title="Fichiers du projet"
+          title="Fichiers du projet" aria-label="Fichiers du projet"
           className={`workspace-sidebar__tab cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'explorer' ? 'workspace-sidebar__tab--active' : ''}`}
         >
           Fichiers
@@ -83,14 +83,14 @@ export default function Sidebar({
           aria-hidden="true"
           tabIndex={-1}
           onClick={() => undefined}
-          title="Variables en mémoire après exécution"
+          title="Variables en mémoire après exécution" aria-label="Variables en mémoire après exécution"
           className="hidden"
         >
           {null}
         </button>
         <button
           onClick={() => setActiveTab('history')}
-          title="Historique des étapes franchies"
+          title="Historique des étapes franchies" aria-label="Historique des étapes franchies"
           className={`workspace-sidebar__tab cursor-pointer px-2 text-[11px] font-semibold whitespace-nowrap border-b-2 ${activeTab === 'history' ? 'workspace-sidebar__tab--active' : ''}`}
         >
           Historique
@@ -179,7 +179,7 @@ export default function Sidebar({
                               setCustomFolders(prev => prev.filter(f => f !== folderName));
                             }}
                             className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-[#ff0000]/20 text-red-400 rounded transition-opacity"
-                            title="Supprimer dossier"
+                            title="Supprimer dossier" aria-label="Supprimer dossier"
                           >
                             <span className="material-symbols-outlined text-[12px]">close</span>
                           </button>
@@ -215,7 +215,7 @@ export default function Sidebar({
                                 onDeleteFile(fileName);
                             }}
                             className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-[#ff0000]/20 text-red-400 rounded transition-opacity"
-                            title="Supprimer"
+                            title="Supprimer" aria-label="Supprimer"
                           >
                             <span className="material-symbols-outlined text-[12px]">close</span>
                           </button>

@@ -32,8 +32,8 @@ const SKILL_DOMAINS: SkillDomain[] = [
   {
     id: 'foundations',
     title: 'Bases Python',
-    subtitle: 'Lire, nommer, choisir, repeter',
-    summary: 'Le socle pour ne plus regarder une page blanche sans savoir par ou commencer.',
+    subtitle: 'Lire, nommer, choisir, répéter',
+    summary: 'Le socle pour ne plus regarder une page blanche sans savoir par où commencer.',
     icon: 'foundation',
     accent: '#38bdf8',
     moduleIds: ['syntax-basics', 'variables', 'control-flow', 'collections'],
@@ -53,7 +53,7 @@ const SKILL_DOMAINS: SkillDomain[] = [
   },
   {
     id: 'reliability',
-    title: 'Fiabilite',
+    title: 'Fiabilité',
     subtitle: 'Types, tests, TDD, debug',
     summary: 'Apprendre a prouver, diagnostiquer et refactorer sans casser.',
     icon: 'verified',
@@ -64,7 +64,7 @@ const SKILL_DOMAINS: SkillDomain[] = [
   },
   {
     id: 'applied',
-    title: 'Python applique',
+    title: 'Python appliqué',
     subtitle: 'Data, API, async',
     summary: 'Brancher Python au monde reel : fichiers, services web et traitements longs.',
     icon: 'hub',
@@ -77,7 +77,7 @@ const SKILL_DOMAINS: SkillDomain[] = [
     id: 'production',
     title: 'Production',
     subtitle: 'DB, frameworks, deploy',
-    summary: 'Le passage preprod : donnees persistantes, service web, CI/CD, monitoring.',
+    summary: 'Le passage preprod : données persistantes, service web, CI/CD, monitoring.',
     icon: 'rocket_launch',
     accent: '#fb7185',
     moduleIds: ['databases', 'frameworks-deploy'],
@@ -126,10 +126,10 @@ function PythonConstellationMark() {
 }
 
 function statusLabel(mastered: boolean, current: boolean, prereqOk: boolean) {
-  if (mastered) return 'Maitrise';
+  if (mastered) return 'Maîtrise';
   if (current) return 'En cours';
   if (prereqOk) return 'Pret';
-  return 'A decouvrir';
+  return 'À découvrir';
 }
 
 function statusClasses(mastered: boolean, current: boolean, prereqOk: boolean) {
@@ -242,13 +242,13 @@ export default function ProgressTree({
             className="flex items-center gap-1.5 rounded-lg bg-white/7 px-3 py-2 text-xs font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/12 focus:outline-none focus:ring-2 focus:ring-sky-300"
           >
             <span className="material-symbols-outlined text-sm">arrow_back</span>
-            Retour editeur
+            Retour éditeur
           </button>
           <div className="h-7 w-px bg-white/12" />
           <div>
             <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-white">
               <span className="material-symbols-outlined text-sky-300">auto_awesome</span>
-              Carte des competences Python
+              Carte des compétences Python
             </h1>
             <p className="text-xs text-slate-400">
               Vue globale, zoom par domaine, puis jalons concrets dans le code.
@@ -258,7 +258,7 @@ export default function ProgressTree({
 
         <div className="flex items-center gap-4 rounded-lg border border-white/10 bg-black/24 px-4 py-3">
           <div className="text-right">
-            <span className="block text-[10px] font-bold uppercase text-slate-400">Maitrise</span>
+            <span className="block text-[10px] font-bold uppercase text-slate-400">Maîtrise</span>
             <span className="text-xl font-black text-sky-300">{progressPercent}%</span>
           </div>
           <div className="h-2 w-28 overflow-hidden rounded-full bg-white/10">
@@ -268,7 +268,7 @@ export default function ProgressTree({
             />
           </div>
           <div className="hidden text-xs text-slate-400 sm:block">
-            {activeCount} / {modules.length} modules maitrises
+            {activeCount} / {modules.length} modules maîtrisés
           </div>
         </div>
       </header>
@@ -388,7 +388,7 @@ export default function ProgressTree({
 
           <div className="mt-4 rounded-lg border border-white/10 bg-black/18 p-3">
             <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-              Zoom competences
+              Zoom compétences
             </div>
             <div className="mt-3 grid gap-2">
               {selectedModules.map((module) => {
@@ -426,7 +426,7 @@ export default function ProgressTree({
             <div className="mt-5 rounded-lg border border-white/10 bg-black/20 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-[10px] font-bold uppercase text-slate-500">Module selectionne</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-500">Module sélectionné</div>
                   <h3 className="mt-1 text-base font-black text-white">{selectedModule.title}</h3>
                 </div>
                 <span
@@ -442,9 +442,14 @@ export default function ProgressTree({
 
               <p className="mt-3 text-xs leading-relaxed text-slate-300">{selectedModule.description}</p>
 
+              <p className="mt-2 flex items-start gap-1.5 text-[11px] font-semibold text-emerald-200/90">
+                <span className="material-symbols-outlined text-[14px] mt-px">target</span>
+                {selectedModule.goal}
+              </p>
+
               <div className="mt-4">
                 <div className="flex justify-between text-[10px] text-slate-500">
-                  <span>Credit obtenu</span>
+                  <span>Crédit obtenu</span>
                   <span>{selectedModule.credited.toFixed(1)} / {selectedModule.max} %</span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
@@ -456,12 +461,29 @@ export default function ProgressTree({
               </div>
 
               <div className="mt-4">
-                <div className="text-[10px] font-bold uppercase text-slate-500">Notions</div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {selectedModule.lessons.map((lesson) => (
-                    <span key={lesson} className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] text-slate-200">
-                      {lesson}
-                    </span>
+                <div className="flex items-center justify-between">
+                  <div className="text-[10px] font-bold uppercase text-slate-500">Sous-compétences</div>
+                  <span className="text-[10px] font-bold text-slate-500">{selectedModule.topics.length}</span>
+                </div>
+                <div className="mt-2 flex flex-col gap-1.5">
+                  {selectedModule.topics.map((topic) => (
+                    <div
+                      key={topic.name}
+                      className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="material-symbols-outlined text-[13px]"
+                          style={{ color: selectedDomain.accent }}
+                        >
+                          check_circle
+                        </span>
+                        <span className="text-[11px] font-bold text-slate-100">{topic.name}</span>
+                      </div>
+                      <p className="mt-0.5 pl-[19px] text-[10px] leading-snug text-slate-400">
+                        {topic.detail}
+                      </p>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -470,7 +492,7 @@ export default function ProgressTree({
 
           {selectedModule && (
             <div className="mt-4">
-              <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Jalons detailles</div>
+              <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Jalons détaillés</div>
               <div className="flex max-h-[286px] flex-col gap-2 overflow-y-auto pr-1">
                 {selectedModule.stepIds.map((stepId) => {
                   const step = stepById.get(stepId);
@@ -488,7 +510,7 @@ export default function ProgressTree({
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold text-white">{step?.title ?? stepId}</span>
                         <span className="text-[10px] font-bold text-slate-400">
-                          {rec ? `${Math.round(HELP_CREDIT[rec.helpLevel] * 100)}%` : 'a faire'}
+                          {rec ? `${Math.round(HELP_CREDIT[rec.helpLevel] * 100)}%` : 'à faire'}
                         </span>
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{step?.instruction}</p>
@@ -500,6 +522,12 @@ export default function ProgressTree({
           )}
         </aside>
       </section>
+      <footer className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[11px] leading-relaxed text-slate-400">
+        <span className="font-bold text-slate-300">Et après cet arbre ?</span>{' '}
+        Ces bases ouvrent plusieurs chemins : données &amp; data science (pandas), web (FastAPI, Django),
+        automatisation de taches, outils en ligne de commande ou jeux (pygame). La meilleure suite :
+        un petit projet concret dans le domaine qui vous attire.
+      </footer>
     </div>
   );
 }

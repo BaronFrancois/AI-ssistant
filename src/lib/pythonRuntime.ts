@@ -42,7 +42,14 @@ interface PyodideApi {
 
 let pyodidePromise: Promise<PyodideApi> | null = null;
 let pyodideInstance: PyodideApi | null = null;
-let loadFailed = false;
+
+/** Learner-visible loading state, so the UI can be honest about what happens. */
+export type PythonLoadStatus = 'idle' | 'loading' | 'ready' | 'failed';
+let loadStatus: PythonLoadStatus = 'idle';
+
+export function getPythonStatus(): PythonLoadStatus {
+  return loadStatus;
+}
 
 function injectScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -50,37 +57,44 @@ function injectScript(src: string): Promise<void> {
       reject(new Error('no document (non-browser environment)'));
       return;
     }
-    const existing = document.querySelector(`script[src="${src}"]`);
-    if (existing) {
-      existing.addEventListener('load', () => resolve());
-      existing.addEventListener('error', () => reject(new Error(`failed to load ${src}`)));
-      if (window.loadPyodide) resolve();
+    if (window.loadPyodide) {
+      resolve();
       return;
     }
+    // A previous attempt may have left a stalled/failed tag: start clean so a
+    // retry actually retries instead of waiting forever on a dead element.
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) existing.remove();
     const el = document.createElement('script');
     el.src = src;
     el.onload = () => resolve();
-    el.onerror = () => reject(new Error(`failed to load ${src}`));
+    el.onerror = () => {
+      el.remove();
+      reject(new Error(`failed to load ${src}`));
+    };
     document.head.appendChild(el);
   });
 }
 
 /** Resolves the Pyodide instance, loading it lazily. Returns null on failure. */
 async function getPyodide(): Promise<PyodideApi | null> {
-  if (loadFailed) return null;
   if (!pyodidePromise) {
+    loadStatus = 'loading';
     pyodidePromise = (async () => {
       await injectScript(`${PYODIDE_BASE}pyodide.js`);
       if (!window.loadPyodide) throw new Error('loadPyodide unavailable after script load');
       const py = await window.loadPyodide({ indexURL: PYODIDE_BASE });
       pyodideInstance = py;
+      loadStatus = 'ready';
       return py;
     })();
   }
   try {
     return await pyodidePromise;
   } catch {
-    loadFailed = true;
+    // Do not latch the failure: the next Run gets a fresh attempt (network may
+    // be back). The learner is told explicitly instead of a silent dead end.
+    loadStatus = 'failed';
     pyodidePromise = null;
     return null;
   }
@@ -127,12 +141,18 @@ function toLines(text: string): string[] {
   return trimmed.length ? trimmed.split('\n') : [];
 }
 
-function diagnosticFallback(code: string, reason: string): PythonResult {
+function diagnosticFallback(
+  code: string,
+  reason: string,
+  exceptionType = 'RuntimeError'
+): PythonResult {
   const diagnostic = diagnosePythonCode(code);
   if (diagnostic) {
     return {
       stdout: [],
-      stderr: [diagnostic.message],
+      // Honest framing: the lint found a real problem, but the code was NOT
+      // executed — never let the learner believe a fake run happened.
+      stderr: [diagnostic.message, `(analyse locale — ${reason})`],
       variables: {},
       hasError: true,
       exceptionType: diagnostic.exceptionType,
@@ -144,9 +164,12 @@ function diagnosticFallback(code: string, reason: string): PythonResult {
     stderr: [reason],
     variables: {},
     hasError: true,
-    exceptionType: 'RuntimeError',
+    exceptionType,
   };
 }
+
+/** How long a Run waits for Pyodide before telling the learner to retry. */
+const RUN_WAIT_BUDGET_MS = 12000;
 
 /**
  * Runs Python code with real CPython semantics. `files` are written to the
@@ -157,11 +180,23 @@ export async function runPython(
   code: string,
   files: Record<string, string> = {}
 ): Promise<PythonResult> {
-  const py = await getPyodide();
+  const py = await Promise.race([
+    getPyodide(),
+    new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), RUN_WAIT_BUDGET_MS)),
+  ]);
+  if (py === 'timeout') {
+    // Still downloading (first use is ~10-30 s on slow networks). Not a crash,
+    // not the learner's fault — say so, and the load continues in background.
+    return diagnosticFallback(
+      code,
+      "Python se prépare encore (premier chargement : jusqu'à 30 s selon la connexion). Votre code n'a pas été exécuté — recliquez sur Run dans quelques secondes.",
+      'PythonEnChargement'
+    );
+  }
   if (!py) {
     return diagnosticFallback(
       code,
-      "Interpréteur Python indisponible (échec du chargement). Vérifiez votre connexion puis réessayez."
+      "Interpréteur Python indisponible : le chargement a échoué (problème de connexion ?). Votre code n'a pas été exécuté. Vérifiez le réseau puis recliquez sur Run : une nouvelle tentative partira automatiquement."
     );
   }
 
