@@ -20,6 +20,11 @@ Nouvel export du design → remplacer les fichiers de `design/v3/`, relancer
 change au point de casser un ancrage, le build **échoue avec un message clair**
 (ajuster alors `scripts/build-v3.mjs`).
 
+Les fichiers `public/v3/vendor/` (React, ReactDOM, Babel) sont suivis dans git
+**et** vérifiés par le build : absents ou tronqués, `build:v3` les retélécharge
+depuis unpkg/jsdelivr, et échoue bruyamment s'il n'y parvient pas — jamais de
+squelette `{{ }}` silencieux en production.
+
 ## Routage
 
 | URL | Sert |

@@ -17,3 +17,6 @@ artifacts/
 
 # UX Lab — bundles d'export générés en local
 ux-exports/
+
+# Export brut du design (déjà décompressé et suivi dans design/v3/)
+AIssistant screens redesign.zip

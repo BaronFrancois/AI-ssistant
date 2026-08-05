@@ -16,7 +16,7 @@
  * échoue avec un message clair au lieu de produire un front silencieusement
  * cassé.
  * ──────────────────────────────────────────────────────────────────────────── */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -34,6 +34,46 @@ function replaceOnce(source, label, pattern, replacement) {
     );
   }
   return source.replace(pattern, replacement);
+}
+
+// ── 0. Runtime vendor : garanti présent, sinon téléchargé ───────────────────
+// Ces trois fichiers sont suivis dans git, mais un environnement qui en serait
+// privé (clone partiel, dossier purgé) produirait une page dont le runtime
+// 404 — le squelette {{ }} en production, sans alerte. Donc : vérification de
+// présence ET de taille, téléchargement CDN si besoin, échec bruyant sinon.
+const VENDORS = [
+  { file: 'public/v3/vendor/react.production.min.js', min: 5_000, pkg: 'react@18.3.1/umd/react.production.min.js' },
+  { file: 'public/v3/vendor/react-dom.production.min.js', min: 80_000, pkg: 'react-dom@18.3.1/umd/react-dom.production.min.js' },
+  { file: 'public/v3/vendor/babel.min.js', min: 1_500_000, pkg: '@babel/standalone@7.29.0/babel.min.js' },
+];
+for (const v of VENDORS) {
+  const target = join(root, v.file);
+  if (existsSync(target) && statSync(target).size >= v.min) continue;
+  const urls = [`https://unpkg.com/${v.pkg}`, `https://cdn.jsdelivr.net/npm/${v.pkg}`];
+  let done = false;
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < v.min) throw new Error(`fichier suspect (${buf.length} octets)`);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, buf);
+      console.log(`[build-v3] vendor téléchargé : ${v.file} (${Math.round(buf.length / 1024)} ko, ${new URL(url).host})`);
+      done = true;
+      break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (!done) {
+    throw new Error(
+      `[build-v3] vendor manquant et téléchargement impossible : ${v.file}\n` +
+      `Dernière erreur : ${lastErr}\n` +
+      `Sans ce fichier, la page servirait le squelette {{ }} (runtime absent).`
+    );
+  }
 }
 
 // ── 1. Charger les sources ──────────────────────────────────────────────────

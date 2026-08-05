@@ -35,7 +35,10 @@ function setSource(res: AnyRes, src: MentorSource) {
 let aiClient: GoogleGenAI | null = null;
 export function getGeminiClient(): GoogleGenAI | null {
   if (!aiClient) {
-    const key = getConfiguredProvider() === 'gemini' ? process.env.LLM_API_KEY || process.env.GEMINI_API_KEY : process.env.GEMINI_API_KEY;
+    // .trim() : une clé copiée via fichier/Secret Manager traîne parfois un
+    // saut de ligne final — il rendrait la clé invalide silencieusement.
+    const raw = getConfiguredProvider() === 'gemini' ? process.env.LLM_API_KEY || process.env.GEMINI_API_KEY : process.env.GEMINI_API_KEY;
+    const key = raw?.trim();
     if (key && key !== 'MY_GEMINI_API_KEY') {
       aiClient = new GoogleGenAI({
         apiKey: key,
@@ -115,10 +118,6 @@ async function pipeOpenRouterStream(
   const key = getOpenRouterKey();
   if (!key) throw new Error('OPENROUTER_API_KEY/LLM_API_KEY is missing');
 
-  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-cache');
-  res.setHeader('Transfer-Encoding', 'chunked');
-
   const response = await fetch(`${getOpenRouterBaseUrl()}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -140,11 +139,19 @@ async function pipeOpenRouterStream(
     throw new Error(`OpenRouter ${response.status}: ${errorText.slice(0, 500)}`);
   }
 
+  // En-têtes de flux posés seulement une fois le flux amont réellement ouvert :
+  // un échec AVANT ce point laisse la réponse vierge, et le repli JSON du
+  // handler reste possible sans en-têtes contradictoires.
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Transfer-Encoding', 'chunked');
+
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
   let full = '';
 
+  try {
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -167,6 +174,12 @@ async function pipeOpenRouterStream(
         // Ignore malformed keepalive chunks.
       }
     }
+  }
+  } catch (err) {
+    // Erreur en plein flux (réseau, upstream coupé) : on termine proprement la
+    // réponse — jamais de connexion pendante — puis on laisse le handler logger.
+    try { if (!res.writableEnded) res.end(); } catch { /* connexion déjà fermée */ }
+    throw err;
   }
 
   res.end();
@@ -296,17 +309,27 @@ async function pipeGenerateContentStream(
   params: { model: string; contents: string; config?: object },
   onComplete?: (fullText: string) => void
 ) {
+  // L'appel amont d'abord : s'il échoue (429 facturation, clé, modèle retiré),
+  // la réponse est encore vierge et le handler peut renvoyer son repli JSON.
+  const stream = await ai.models.generateContentStream(params);
+
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Transfer-Encoding', 'chunked');
 
-  const stream = await ai.models.generateContentStream(params);
   let full = '';
-  for await (const chunk of stream) {
-    if (chunk.text) {
-      full += chunk.text;
-      res.write(chunk.text);
+  try {
+    for await (const chunk of stream) {
+      if (chunk.text) {
+        full += chunk.text;
+        res.write(chunk.text);
+      }
     }
+  } catch (err) {
+    // Erreur en plein flux : réponse terminée proprement, pas de connexion
+    // pendante ; le handler amont loggue l'erreur.
+    try { if (!res.writableEnded) res.end(); } catch { /* déjà fermée */ }
+    throw err;
   }
   res.end();
   onComplete?.(full);

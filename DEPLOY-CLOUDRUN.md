@@ -36,14 +36,24 @@ gcloud secrets create gemini-api-key --replication-policy automatic
 gcloud secrets versions add gemini-api-key --data-file -
 ```
 
-Puis autoriser le compte de service Cloud Run à la lire (une fois ; remplacer
-`PROJECT_NUMBER` — visible via `gcloud projects describe VOTRE_PROJECT_ID`) :
+## 2bis. Compte de service dédié (une fois)
+
+Le service tourne sous une identité dédiée à droits minimaux — pas le compte
+Compute par défaut (qui peut d'ailleurs ne pas exister sur un projet neuf :
+erreur « Service account … does not exist ») :
 
 ```powershell
+gcloud iam service-accounts create aissistant-run --display-name "AIssistant Cloud Run"
 gcloud secrets add-iam-policy-binding gemini-api-key `
-  --member "serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com" `
+  --member "serviceAccount:aissistant-run@aissistant-504617.iam.gserviceaccount.com" `
   --role "roles/secretmanager.secretAccessor"
+gcloud projects add-iam-policy-binding aissistant-504617 `
+  --member "serviceAccount:aissistant-run@aissistant-504617.iam.gserviceaccount.com" `
+  --role "roles/datastore.user"
 ```
+
+Lire le secret Gemini, lire/écrire Firestore : rien d'autre. Le script de
+déploiement passe `--service-account` avec cette identité.
 
 (Alternative rapide, moins propre : `--set-env-vars GEMINI_API_KEY=...` dans la
 commande de déploiement, au lieu de `--set-secrets`.)

@@ -23,6 +23,18 @@ import { getLatestLlmMarkdown, getRecentLlmLogs, llmLogStatus } from './llmLog.t
 
 dotenv.config();
 
+// ── Filets de sécurité processus ────────────────────────────────────────────
+// Une promesse échappée (SDK, flux interrompu…) ne doit JAMAIS tuer le
+// serveur : un crash = 502 pour l'utilisateur + redémarrage à froid. Vu en
+// prod le 5 août (rejet non rattrapé dans le SDK Gemini sur un 429 de
+// facturation → conteneur mort). On loggue, on continue.
+process.on('unhandledRejection', (reason) => {
+  console.error('[unhandledRejection]', reason instanceof Error ? reason.stack || reason.message : reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[uncaughtException]', err instanceof Error ? err.stack || err.message : err);
+});
+
 const app = express();
 
 // Derrière le proxy Cloud Run : req.ip = IP réelle du client (quota invité).
