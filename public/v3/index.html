@@ -111,6 +111,15 @@
  * !important est nécessaire car le template met ses styles inline.
  * ──────────────────────────────────────────────────────────────────────────── */
 
+/* Champ de question du mentor : le template lui pose un fond blanc en dur
+ * (style inline) alors que sa couleur de texte suit le thème via
+ * var(--app-text). En thème sombre le texte est quasi blanc — saisie
+ * invisible, blanc sur blanc. On rend le fond au conteneur, qui lui est
+ * bien thémé (même traitement que le champ du terminal juste à côté). */
+textarea[placeholder^="Votre question"] {
+  background: transparent !important;
+}
+
 /* Poignées de redimensionnement des volets : existaient mais invisibles. */
 [style*="col-resize"] {
   width: 8px !important;
