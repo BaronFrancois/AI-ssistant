@@ -1,0 +1,20 @@
+# Jamais dans l'image — secrets et poids morts.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+.git
+.github
+.vercel
+.claude
+.codex
+.remember
+logs
+test-results
+ux-exports
+artifacts
+e2e
+docs
+*.md
+__wtest*.txt

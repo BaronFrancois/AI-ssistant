@@ -1,0 +1,204 @@
+#!/usr/bin/env node
+/* ────────────────────────────────────────────────────────────────────────────
+ * build-v3 — compile la maquette design v3 en front servi par l'app.
+ *
+ *   design/v3/AIssistant.dc.html  (export Claude design, PRISTINE — ne pas éditer)
+ *   design/v3/support.js          (runtime dc, PRISTINE)
+ *   scripts/v3-bridge.methods.js  (méthodes injectées : mentor → API Gemini)
+ *        │
+ *        ▼  node scripts/build-v3.mjs
+ *   public/v3/index.html          (maquette + pont API, générée)
+ *   public/v3/support.js          (runtime avec React/Babel auto-hébergés)
+ *
+ * Quand un nouvel export du design arrive : remplacer les fichiers de design/v3
+ * puis relancer `npm run build:v3`. Chaque greffe est vérifiée par une
+ * assertion — si l'export a changé au point de casser un ancrage, le build
+ * échoue avec un message clair au lieu de produire un front silencieusement
+ * cassé.
+ * ──────────────────────────────────────────────────────────────────────────── */
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+
+function replaceOnce(source, label, pattern, replacement) {
+  const matches = typeof pattern === 'string'
+    ? source.split(pattern).length - 1
+    : (source.match(pattern) || []).length;
+  if (matches !== 1) {
+    throw new Error(
+      `[build-v3] ancrage « ${label} » trouvé ${matches} fois (attendu : 1).\n` +
+      `L'export du design a probablement changé — ajuster scripts/build-v3.mjs.`
+    );
+  }
+  return source.replace(pattern, replacement);
+}
+
+// ── 1. Charger les sources ──────────────────────────────────────────────────
+let html = read('design/v3/AIssistant.dc.html');
+let support = read('design/v3/support.js');
+const bridge = read('scripts/v3-bridge.methods.js');
+
+// ── 2. Greffe du pont API dans la classe logique ────────────────────────────
+// 2a. Les méthodes du pont entrent en tête de classe.
+html = replaceOnce(
+  html,
+  'classe logique',
+  'class Component extends DCLogic {',
+  'class Component extends DCLogic {\n' + bridge + '\n'
+);
+
+// 2b. La branche « réponse générique scriptée » du chat devient un appel réel
+//     à /api/gemini/explain (streaming). Les branches UI_RE et LOST_RE de
+//     sendDraft restent locales : instantanées, gratuites, voulues.
+const genericBranch =
+  /this\.later\(\(\) => \{\s*const \{ obj \} = this\.currentCtx\(\);\s*this\.say\("Bonne question[^]*?\}, 400\);/;
+html = replaceOnce(html, 'branche générique du chat', genericBranch, 'this.mentorAsk(q);');
+
+// ── 3. Métadonnées de page ──────────────────────────────────────────────────
+html = replaceOnce(html, 'balise html', '<html>', '<html lang="fr">');
+html = replaceOnce(
+  html,
+  'titre',
+  '<meta charset="utf-8">',
+  '<meta charset="utf-8">\n<title>AIssistant — Apprendre Python avec un mentor IA</title>'
+);
+
+// ── 3bis. Adaptations petits écrans ─────────────────────────────────────────
+// Le mode compact de la maquette ne s'activait qu'en dessous de 690 px de
+// hauteur : trop tard pour un Full HD avec barre navigateur (≈ 940 px) ou un
+// portable en échelle 125 % (≈ 864 px). Palier remonté à 780, complété par
+// une feuille de style condensée (scripts/v3-responsive.css) sous 1010 px.
+html = replaceOnce(
+  html,
+  'seuil compact',
+  'const compact = window.innerHeight < 690;',
+  'const compact = window.innerHeight < 780;'
+);
+const responsiveCss = read('scripts/v3-responsive.css');
+html = replaceOnce(
+  html,
+  'injection CSS responsive',
+  '</helmet>',
+  '<style data-v3-responsive>\n' + responsiveCss + '</style>\n</helmet>'
+);
+
+// ── 3ter. Vague 2 : compte réel, feedback réel, progression ─────────────────
+// Les boutons de la maquette (renderVals) sont redirigés vers les méthodes du
+// pont. Sans config Firebase, authSubmit retombe sur le comportement factice
+// d'origine — rien ne casse.
+html = replaceOnce(
+  html,
+  'bouton signIn',
+  `      signIn: () => {
+        if (!(s.authEmail || '').includes('@')) return;
+        this.setState({ user: s.authEmail, authPass: '' });
+      },`,
+  '      signIn: () => this.authSubmit(),'
+);
+html = replaceOnce(
+  html,
+  'bouton signOut',
+  `      signOut: () => this.setState({ user: null }),`,
+  '      signOut: () => this.authSignOut(),'
+);
+// « Créer un compte » avait le même handler que « Se connecter » (décoratif) —
+// et la connexion créait un compte en silence sur simple faute de frappe.
+// Désormais : signIn = connexion stricte, signUp = création explicite.
+html = replaceOnce(
+  html,
+  'val signUp',
+  '      signIn: () => this.authSubmit(),',
+  '      signIn: () => this.authSubmit(),\n      signUp: () => this.authCreate(),'
+);
+// (regex /g : robuste que le design exporte ce bouton en 1 ou plusieurs exemplaires)
+{
+  const pattern = /onClick="\{\{ signIn \}\}"([^>]*>Créer un compte)/g;
+  const found = (html.match(pattern) || []).length;
+  if (found < 1) throw new Error('[build-v3] ancrage « bouton Créer un compte » introuvable.');
+  html = html.replace(pattern, 'onClick="{{ signUp }}"$1');
+  console.log(`[build-v3] bouton « Créer un compte » → signUp (${found} occurrence(s)).`);
+}
+// Les erreurs d'authentification s'affichent DANS la modale (state.authError),
+// à la place du sous-titre, et sont effacées à chaque ouverture.
+html = replaceOnce(
+  html,
+  'authSheetHint avec erreur',
+  `      authSheetHint: s.user ? "Votre progression est liée à ce compte." : "Pour retrouver votre progression sur tous vos appareils.",`,
+  `      authSheetHint: s.authError || (s.user ? "Votre progression est liée à ce compte." : "Pour retrouver votre progression sur tous vos appareils."),
+      authHintColor: s.authError ? 'var(--app-danger, #e5484d)' : 'var(--app-muted)',`
+);
+html = replaceOnce(
+  html,
+  'openAuth reset erreur',
+  '      openAuth: () => this.setState({ authOpen: true }),',
+  "      openAuth: () => this.setState({ authOpen: true, authError: '' }),"
+);
+// Ne pas afficher « Progression synchronisée » quand le serveur répond 5xx :
+// le pont pose s.syncOff (accountRefresh) et le badge dit la vérité.
+html = replaceOnce(
+  html,
+  'badge synchro honnête',
+  "      authSub: s.user ? 'Progression synchronisée' : 'Sauvegarder ma progression',",
+  "      authSub: s.user ? (s.syncOff ? 'Progression locale — serveur indisponible' : 'Progression synchronisée') : 'Sauvegarder ma progression',"
+);
+html = replaceOnce(
+  html,
+  'couleur du hint',
+  '<div style="margin-top:5px;font-size:12.5px;line-height:1.5;color:var(--app-muted);text-wrap:pretty">{{ authSheetHint }}',
+  '<div style="margin-top:5px;font-size:12.5px;line-height:1.5;color:{{ authHintColor }};text-wrap:pretty">{{ authSheetHint }}'
+);
+html = replaceOnce(
+  html,
+  'bouton sendFeedback',
+  `      sendFeedback: () => {
+        if (!(s.fbText || '').trim()) return;
+        this.setState({ fbSent: true, fbText: '' });
+      },`,
+  '      sendFeedback: () => this.feedbackSubmit(),'
+);
+html = replaceOnce(
+  html,
+  'hook componentDidMount',
+  'componentDidMount() {',
+  'componentDidMount() {\n    this.accountBoot && this.accountBoot();'
+);
+html = replaceOnce(
+  html,
+  'hook componentDidUpdate',
+  'componentDidUpdate(prevProps, prevState) {',
+  'componentDidUpdate(prevProps, prevState) {\n    this.progressAutoSave && this.progressAutoSave(prevState);'
+);
+
+// Config web Firebase (valeurs publiques) : scripts/firebase-web-config.json.
+// Absente → null → l'app tourne en mode maquette (compte local factice).
+let fbConfig = 'null';
+try {
+  fbConfig = JSON.stringify(JSON.parse(read('scripts/firebase-web-config.json')));
+  console.log('[build-v3] config Firebase web trouvée — comptes cloud activés.');
+} catch {
+  console.log('[build-v3] pas de scripts/firebase-web-config.json — comptes en mode maquette.');
+}
+html = replaceOnce(
+  html,
+  'injection config Firebase',
+  '<script src="./support.js"></script>',
+  `<script>window.__FB_CONFIG = ${fbConfig};</script>\n<script src="./support.js"></script>`
+);
+
+// ── 4. Runtime auto-hébergé (pas de dépendance unpkg en prod) ───────────────
+for (const [from, to] of [
+  ['https://unpkg.com/react@18.3.1/umd/react.production.min.js', './vendor/react.production.min.js'],
+  ['https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js', './vendor/react-dom.production.min.js'],
+  ['https://unpkg.com/@babel/standalone@7.29.0/babel.min.js', './vendor/babel.min.js'],
+]) {
+  support = replaceOnce(support, `URL ${from.slice(20, 44)}…`, from, to);
+}
+
+// ── 5. Écrire public/v3/ ────────────────────────────────────────────────────
+mkdirSync(join(root, 'public/v3'), { recursive: true });
+writeFileSync(join(root, 'public/v3/index.html'), html);
+writeFileSync(join(root, 'public/v3/support.js'), support);
+console.log('[build-v3] public/v3/index.html + support.js générés (pont API greffé).');

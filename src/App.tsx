@@ -38,6 +38,7 @@ import {
   CoachAnnotation,
 } from './lib/coach/annotations';
 import AlgorithmWorkshop from './components/AlgorithmWorkshop';
+import { Celebration } from './components/Celebration';
 import UxLab from './uxlab/UxLab';
 
 type ThemeMode = 'light' | 'dark';

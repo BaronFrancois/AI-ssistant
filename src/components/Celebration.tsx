@@ -1,4 +1,5 @@
 import React from 'react';
+import './Celebration.css';
 
 /**
  * Celebration — un petit shot de « juice » : confettis + carte « Bravo ».

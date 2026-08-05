@@ -1,0 +1,314 @@
+/* ────────────────────────────────────────────────────────────────────────────
+ * Pont v3 → API Gemini (vague 1).
+ *
+ * Ce fichier contient des MÉTHODES DE CLASSE (pas un module) injectées par
+ * scripts/build-v3.mjs dans la classe logique de la maquette
+ * (design/v3/AIssistant.dc.html → public/v3/index.html).
+ *
+ * Périmètre vague 1 : le chat libre du mentor appelle POST /api/gemini/explain
+ * (streaming). Les branches locales de la maquette sont conservées :
+ *  - visite guidée de l'UI (UI_RE) et détection « utilisateur perdu »
+ *    (LOST_RE) restent instantanées et gratuites ;
+ *  - si l'appel réseau échoue (fichier ouvert en double-clic, API coupée),
+ *    on retombe sur la réponse scriptée d'origine.
+ * Le serveur, lui, a déjà ses propres replis (X-Mentor-Source: offline/fallback).
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+  /** Préfixe d'API (même origine par défaut ; surchargable pour un test local). */
+  apiUrl(p) { return (window.__AISSISTANT_API__ || '') + p; }
+
+  /** Markdown → texte lisible dans les bulles de la maquette (pas de rendu MD).
+   *  Le bloc « QUETES: » du prompt serveur est retiré : il deviendra des
+   *  chips cliquables en vague 2 (sortie structurée), pas du texte brut. */
+  mdLight(t) {
+    return String(t || '')
+      .replace(/\n-{3,}\s*\nQU[EÊ]TES\s*:[\s\S]*$/i, '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/\*\(([^)]*)\)\*/g, '($1)')
+      .replace(/(^|\n)#{1,4}\s+/g, '$1')
+      .replace(/`{3}[a-z]*\n?/g, '')
+      .replace(/`([^`]+)`/g, '$1')
+      .trim();
+  }
+
+  /** Réponse scriptée d'origine de la maquette — sert de repli hors-ligne. */
+  mentorScriptedReply() {
+    const { obj } = this.currentCtx();
+    return "Bonne question — je garde votre écran sous les yeux (étape « " + obj.title + " »). Sélectionnez la ligne concernée dans l'éditeur puis cliquez « Voir le flux » : je vous la désigne et j'explique au fur et à mesure.";
+  }
+
+  /** Ouvre une bulle mentor « en cours de frappe » et renvoie son updater. */
+  mentorThinkStart() {
+    const id = 'live-' + (this._liveSeq = (this._liveSeq || 0) + 1);
+    this.setState((s) => ({ thread: [...s.thread, { role: 'bot', text: '…', liveId: id }] }));
+    return (text, done, ctx) => {
+      this.setState((s) => {
+        const thread = s.thread.map((m) =>
+          m.liveId === id
+            ? Object.assign({}, m, { text: text || '…', ctx: ctx || m.ctx, liveId: done ? undefined : id })
+            : m
+        );
+        return { thread };
+      });
+      this.pinTerminal && this.pinTerminal();
+    };
+  }
+
+  /** Question libre → mentor Gemini (streaming), avec contexte d'interface. */
+  async mentorAsk(q) {
+    const s = this.state;
+    const ctx = this.currentCtx();
+    const turn = s.thread.filter((m) => m.role === 'user').length;
+    const update = this.mentorThinkStart();
+    const question =
+      'Contexte interface : fichier ' + s.activeFile +
+      ', étape ' + (ctx.objIdx + 1) + '/' + ctx.milestones.length +
+      ' « ' + ctx.obj.title + ' » (consigne : ' + ctx.obj.instruction + ').\n' +
+      "Question de l'élève : " + q;
+    try {
+      const res = await this.apiFetch('/api/gemini/explain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: s.files[s.activeFile] != null ? s.files[s.activeFile] : s.code,
+          level: Number(this.props.helpLevel || 3),
+          concept: 'Chat mentor — ' + ctx.obj.title,
+          userQuestion: question,
+          conversationTurn: turn,
+          stream: true,
+        }),
+      });
+      if (res.status === 402) {
+        const data = await res.json().catch(() => null);
+        update((data && data.error) || 'Plus de coups de main disponibles.', true, 'Coups de main épuisés');
+        this.setState({ billingOpen: true });
+        return;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const source = res.headers.get('x-mentor-source') || '';
+      const srcCtx = source === 'offline' || source === 'fallback' ? 'Mode hors-ligne — réponse locale' : undefined;
+      const type = res.headers.get('content-type') || '';
+      if (type.indexOf('application/json') >= 0) {
+        const data = await res.json();
+        update(this.mdLight(data.text || data.error || ''), true, srcCtx);
+        return;
+      }
+      const reader = res.body && res.body.getReader ? res.body.getReader() : null;
+      if (!reader) { update(this.mdLight(await res.text()), true, srcCtx); return; }
+      const decoder = new TextDecoder();
+      let full = '';
+      for (;;) {
+        const r = await reader.read();
+        if (r.done) break;
+        full += decoder.decode(r.value, { stream: true });
+        update(this.mdLight(full), false, srcCtx);
+      }
+      full += decoder.decode();
+      update(this.mdLight(full) || this.mentorScriptedReply(), true, srcCtx);
+    } catch (err) {
+      update(this.mentorScriptedReply(), true, 'Mode hors-ligne — réponse locale');
+    }
+  }
+
+/* ── Vague 2 : compte, crédits, progression, feedback ─────────────────────── */
+
+  /** fetch avec jeton Firebase (si connecté) + synchronisation du solde. */
+  async apiFetch(path, init) {
+    const headers = Object.assign({}, (init && init.headers) || {});
+    if (this._fbUser) {
+      try { headers.Authorization = 'Bearer ' + (await this._fbUser.getIdToken()); } catch (e) {}
+    }
+    const res = await fetch(this.apiUrl(path), Object.assign({}, init, { headers }));
+    const bal = res.headers.get('x-credits-balance');
+    if (bal != null && bal !== '' && !isNaN(Number(bal))) this.setState({ balance: Number(bal) });
+    return res;
+  }
+
+  /** Charge le SDK Firebase Auth à la demande (window.__FB_CONFIG requis). */
+  async fbAuth() {
+    if (!window.__FB_CONFIG) return null;
+    if (this._fbAuthApi) return this._fbAuthApi;
+    const base = 'https://www.gstatic.com/firebasejs/11.6.0/';
+    const appMod = await import(base + 'firebase-app.js');
+    const authMod = await import(base + 'firebase-auth.js');
+    const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(window.__FB_CONFIG);
+    this._fbAuthApi = { auth: authMod.getAuth(app), m: authMod };
+    return this._fbAuthApi;
+  }
+
+  /** Affiche une erreur DANS la modale (via authSheetHint patché). */
+  authFail(msg) { this.setState({ authError: msg }); }
+
+  /** Suite commune après authentification réussie. */
+  authSuccess(cred, welcome) {
+    this._fbUser = cred.user;
+    this.setState({
+      user: cred.user.email || this.state.authEmail,
+      authPass: '',
+      authOpen: false,
+      authError: '',
+    });
+    this.accountRefresh();
+    this.progressPull();
+    this.say(welcome, 'bot', 'Compte');
+  }
+
+  /** « Se connecter » : connexion UNIQUEMENT — ne crée jamais de compte.
+   *  Une faute de frappe dans l'email ne doit pas ouvrir un compte fantôme ;
+   *  la création passe par le bouton « Créer un compte » (authCreate).
+   *  Sans config Firebase : comportement maquette d'origine (compte factice). */
+  async authSubmit() {
+    const s = this.state;
+    const email = (s.authEmail || '').trim();
+    if (!email.includes('@')) return;
+    if (!window.__FB_CONFIG) { this.setState({ user: email, authPass: '', authError: '' }); return; }
+    try {
+      const fb = await this.fbAuth();
+      const cred = await fb.m.signInWithEmailAndPassword(fb.auth, email, s.authPass);
+      this.authSuccess(cred, 'Compte connecté — votre progression est maintenant sauvegardée.');
+    } catch (err) {
+      const code = (err && err.code) || '';
+      // invalid-credential couvre aussi « mot de passe erroné » dans les SDK
+      // récents (protection anti-énumération) : impossible de distinguer.
+      const msg =
+        code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password'
+          ? 'E-mail ou mot de passe incorrect. Premier passage ici ? Cliquez « Créer un compte ».'
+          : code === 'auth/invalid-email' ? 'Adresse e-mail invalide.'
+          : code === 'auth/too-many-requests' ? 'Trop de tentatives — patientez quelques minutes.'
+          : 'Connexion impossible (' + (code || 'erreur réseau') + '). Réessayez.';
+      this.authFail(msg);
+    }
+  }
+
+  /** « Créer un compte » : création EXPLICITE uniquement. */
+  async authCreate() {
+    const s = this.state;
+    const email = (s.authEmail || '').trim();
+    if (!email.includes('@')) { this.authFail('Entrez une adresse e-mail valide.'); return; }
+    if ((s.authPass || '').length < 6) { this.authFail('Mot de passe : 6 caractères minimum.'); return; }
+    if (!window.__FB_CONFIG) { this.setState({ user: email, authPass: '', authError: '' }); return; }
+    try {
+      const fb = await this.fbAuth();
+      const cred = await fb.m.createUserWithEmailAndPassword(fb.auth, email, s.authPass);
+      this.authSuccess(cred, 'Compte créé — bienvenue ! Votre progression est maintenant sauvegardée.');
+    } catch (err) {
+      const code = (err && err.code) || '';
+      const msg =
+        code === 'auth/email-already-in-use' ? 'Ce compte existe déjà — utilisez « Se connecter ».'
+        : code === 'auth/weak-password' ? 'Mot de passe : 6 caractères minimum.'
+        : code === 'auth/invalid-email' ? 'Adresse e-mail invalide.'
+        : 'Création impossible (' + (code || 'erreur réseau') + '). Réessayez.';
+      this.authFail(msg);
+    }
+  }
+
+  authSignOut() {
+    if (this._fbAuthApi) { try { this._fbAuthApi.m.signOut(this._fbAuthApi.auth); } catch (e) {} }
+    this._fbUser = null;
+    this.setState({ user: null });
+  }
+
+  /** Au chargement : reprend la session Firebase si elle existe. */
+  accountBoot() {
+    if (!window.__FB_CONFIG) return;
+    this.fbAuth().then((fb) => {
+      fb.m.onAuthStateChanged(fb.auth, (u) => {
+        this._fbUser = u || null;
+        if (u) {
+          this.setState({ user: u.email || 'compte' });
+          this.accountRefresh();
+          this.progressPull();
+        }
+      });
+    }).catch(function () {});
+  }
+
+  accountRefresh() {
+    this.apiFetch('/api/me').then(async (r) => {
+      if (!r.ok) {
+        // Serveur incapable de servir le compte (ADC/Firestore hors service) :
+        // on l'AFFICHE au lieu de promettre une synchro qui n'a pas lieu.
+        if (r.status >= 500) {
+          this.setState({ syncOff: true });
+          if (!this._saidSyncOff) {
+            this._saidSyncOff = true;
+            this.say('Compte connecté, mais la sauvegarde serveur est indisponible pour le moment — votre progression reste locale.', 'bot', 'Compte');
+          }
+        }
+        return;
+      }
+      this.setState({ syncOff: false });
+      const d = await r.json().catch(() => null);
+      if (d && typeof d.balance === 'number') this.setState({ balance: d.balance });
+    }).catch(function () {});
+  }
+
+  /* ── Progression ── */
+  collectProgress() {
+    const s = this.state;
+    return {
+      objIndex: s.objIndex, doneIds: s.doneIds, doneAssisted: s.doneAssisted,
+      persoDone: s.persoDone, persoObjIndex: s.persoObjIndex,
+      module: s.module, branch: s.branch, algoSolved: s.algoSolved,
+      wsMode: s.wsMode, lang: s.lang, theme: s.theme,
+    };
+  }
+
+  applyProgress(p) {
+    if (!p || typeof p !== 'object') return;
+    const allow = ['objIndex', 'doneIds', 'doneAssisted', 'persoDone', 'persoObjIndex', 'module', 'branch', 'algoSolved', 'wsMode', 'lang', 'theme'];
+    const patch = {};
+    for (const k of allow) if (p[k] != null) patch[k] = p[k];
+    if (Object.keys(patch).length) this.setState(patch);
+  }
+
+  progressPull() {
+    this.apiFetch('/api/progress').then(async (r) => {
+      if (!r.ok) return;
+      const d = await r.json().catch(() => null);
+      if (d) this.applyProgress(d.progress);
+    }).catch(function () {});
+  }
+
+  /** Branché sur componentDidUpdate : sauvegarde débouncée (4 s) des jalons. */
+  progressAutoSave(prevState) {
+    if (!this._fbUser || !prevState) return;
+    const keys = ['objIndex', 'doneIds', 'doneAssisted', 'persoDone', 'persoObjIndex', 'module', 'branch', 'algoSolved', 'wsMode', 'lang', 'theme'];
+    let changed = false;
+    for (const k of keys) if (prevState[k] !== this.state[k]) { changed = true; break; }
+    if (!changed) return;
+    clearTimeout(this._progressTimer);
+    this._progressTimer = setTimeout(() => {
+      this.apiFetch('/api/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ progress: this.collectProgress() }),
+      }).catch(function () {});
+    }, 4000);
+  }
+
+  /* ── Feedback réel (modéré côté serveur, crédits plafonnés) ── */
+  feedbackSubmit() {
+    const s = this.state;
+    const text = (s.fbText || '').trim();
+    if (!text) return;
+    const context = 'Fichier ' + s.activeFile + ' — vue ' + s.view + ' — étape ' + (s.objIndex + 1);
+    this.setState({ fbSent: true, fbText: '' }); // le template affiche son merci
+    this.apiFetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: s.fbKind, text, context }),
+    }).then(async (r) => {
+      const d = await r.json().catch(() => null);
+      if (d && d.stored) {
+        // Toujours relayer la phrase du serveur (merci simple, plafond atteint,
+        // crédits indisponibles…) — c'est elle qui porte le contexte.
+        if (d.message) this.say(d.message, 'bot', 'Feedback');
+        if (d.awarded > 0) this.accountRefresh();
+      } else {
+        this.say("Votre retour n'a pas pu être envoyé (serveur indisponible) — réessayez plus tard.", 'bot', 'Feedback');
+      }
+    }).catch(() => {
+      this.say("Votre retour n'a pas pu être envoyé (hors ligne).", 'bot', 'Feedback');
+    });
+  }

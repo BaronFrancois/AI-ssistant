@@ -1,8 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "vite build",
+  "buildCommand": "npm run build:v3 && vite build",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/", "destination": "/v3/", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|v3/).*)", "destination": "/index.html" }
   ]
 }

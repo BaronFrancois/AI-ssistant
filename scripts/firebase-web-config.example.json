@@ -1,0 +1,7 @@
+{
+  "_commentaire": "Copier ce fichier en firebase-web-config.json avec les vraies valeurs. Console Firebase → Paramètres du projet → Vos applications → Application Web → 'Configuration'. Ce sont des identifiants PUBLICS (pas des secrets) — ils peuvent être commités.",
+  "apiKey": "AIza...",
+  "authDomain": "aissistant-504617.firebaseapp.com",
+  "projectId": "aissistant-504617",
+  "appId": "1:123456789:web:abcdef"
+}

@@ -22,5 +22,12 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "public",
+    "design",
+    "scripts/v3-bridge.methods.js"
+  ]
 }

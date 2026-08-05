@@ -14,7 +14,7 @@ export default defineConfig(() => {
     },
     test: {
       environment: 'node',
-      include: ['src/**/*.{test,spec}.{ts,tsx}'],
+      include: ['src/**/*.{test,spec}.{ts,tsx}', 'api/**/*.{test,spec}.ts'],
     },
     server: {
       // Allow access from Docker-hosted browsers (Playwright MCP) during dev/E2E.

@@ -1,0 +1,19 @@
+# Contrôle ce que `gcloud run deploy --source .` téléverse vers Cloud Build.
+# (Quand ce fichier existe, il remplace le comportement .gitignore.)
+.env
+.env.*
+!.env.example
+node_modules
+dist
+.git
+.github
+.vercel
+.claude
+.codex
+.remember
+logs
+test-results
+ux-exports
+artifacts
+e2e
+__wtest*.txt

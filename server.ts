@@ -3,12 +3,42 @@ import path from 'path';
 import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
-import { handleExplain, handleCoach, handleAnalyze, handleTts } from './api/_lib/core.ts';
+import { handleExplain, handleCoach, handleAnalyze, handleTts, getLiveProvider } from './api/_lib/core.ts';
+import {
+  AccountUnavailable,
+  isInfrastructureError,
+  consumeCredit,
+  createCheckout,
+  getProfile,
+  handleStripeWebhook,
+  loadProgress,
+  refundCredit,
+  saveProgress,
+  stripeConfigured,
+  submitFeedback,
+  verifyBearer,
+  type AuthedUser,
+} from './api/_lib/account.ts';
 import { getLatestLlmMarkdown, getRecentLlmLogs, llmLogStatus } from './llmLog.ts';
 
 dotenv.config();
 
 const app = express();
+
+// Derrière le proxy Cloud Run : req.ip = IP réelle du client (quota invité).
+app.set('trust proxy', true);
+
+// Stripe webhook — AVANT express.json() : la vérification de signature exige
+// le corps brut. Inactif tant que Stripe n'est pas configuré.
+app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), async (req: Request, res: Response) => {
+  if (!stripeConfigured()) return res.status(501).json({ error: 'Stripe non configuré' });
+  try {
+    await handleStripeWebhook(req.body as Buffer, String(req.header('stripe-signature') || ''));
+    res.json({ received: true });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'webhook invalide' });
+  }
+});
 
 // UX Lab — écriture disque du bundle d'export (DEV uniquement).
 // Déclaré AVANT le express.json() global (limité à 100 ko) pour utiliser son
@@ -42,7 +72,9 @@ app.post('/api/uxlab/export', express.json({ limit: '30mb' }), (req: Request, re
 
 app.use(express.json());
 
-const PORT = 3000;
+// Cloud Run injecte le port d'écoute via $PORT (8080 par défaut) ; en local on
+// garde 3000.
+const PORT = Number(process.env.PORT) || 3000;
 
 // Health + log routes
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -59,11 +91,134 @@ app.get('/api/llm-log/latest', (_req: Request, res: Response) => {
   res.type('text/markdown').send(getLatestLlmMarkdown());
 });
 
+// ── Design v3 (interface par défaut) ────────────────────────────────────────
+// La maquette compilée (npm run build:v3) vit dans public/v3/ en dev ; en
+// prod, vite build la copie dans dist/v3 (seul dist/ existe dans l'image
+// Cloud Run). « / » y redirige ; l'ancienne interface React reste accessible
+// sur /legacy via le fallback SPA.
+const v3IndexPath = () =>
+  path.join(
+    process.cwd(),
+    process.env.NODE_ENV === 'production' ? 'dist' : 'public',
+    'v3',
+    'index.html'
+  );
+app.get(['/v3', '/v3/'], (_req: Request, res: Response) => {
+  res.sendFile(v3IndexPath());
+});
+app.get('/', (_req: Request, res: Response) => res.redirect('/v3/'));
+
+// ── Comptes, crédits, progression, feedback (vague 2) ───────────────────────
+// Sans Firestore/ADC : réponses 503 nettes, et les appels mentor passent sans
+// décompte — l'app reste utilisable (mode dégradé documenté).
+const authedOr = async (req: Request): Promise<AuthedUser | null> =>
+  verifyBearer(req.header('authorization') || undefined);
+
+// Firestore/ADC absents : « comptes indisponibles » (503), pas erreur interne
+// (500). Source de vérité unique dans account.ts (isInfrastructureError) —
+// partagée avec verifyBearer pour que jeton valide + infra en panne donnent
+// TOUJOURS 503, jamais un 401 mensonger.
+const isAccountDown = (err: unknown): boolean => isInfrastructureError(err);
+
+app.get('/api/me', async (req: Request, res: Response) => {
+  try {
+    const user = await authedOr(req);
+    if (!user) return res.status(401).json({ error: 'Connexion requise' });
+    res.json(await getProfile(user));
+  } catch (err) {
+    if (isAccountDown(err)) return res.status(503).json({ error: 'Comptes indisponibles (Firestore/ADC non configurés)' });
+    res.status(500).json({ error: err instanceof Error ? err.message : 'profil indisponible' });
+  }
+});
+
+app.get('/api/progress', async (req: Request, res: Response) => {
+  try {
+    const user = await authedOr(req);
+    if (!user) return res.status(401).json({ error: 'Connexion requise' });
+    res.json({ progress: await loadProgress(user) });
+  } catch (err) {
+    if (isAccountDown(err)) return res.status(503).json({ error: 'Comptes indisponibles (Firestore/ADC non configurés)' });
+    res.status(500).json({ error: 'lecture progression impossible' });
+  }
+});
+
+app.post('/api/progress', async (req: Request, res: Response) => {
+  try {
+    const user = await authedOr(req);
+    if (!user) return res.status(401).json({ error: 'Connexion requise' });
+    await saveProgress(user, req.body?.progress);
+    res.json({ ok: true });
+  } catch (err) {
+    if (isAccountDown(err)) return res.status(503).json({ error: 'Comptes indisponibles (Firestore/ADC non configurés)' });
+    res.status(500).json({ error: 'sauvegarde impossible' });
+  }
+});
+
+app.post('/api/feedback', async (req: Request, res: Response) => {
+  try {
+    let user: AuthedUser | null = null;
+    try { user = await authedOr(req); } catch { /* comptes indisponibles → retour anonyme */ }
+    res.json(await submitFeedback(user, req.body || {}));
+  } catch (err) {
+    if (isAccountDown(err)) {
+      return res.status(503).json({ stored: false, awarded: 0, error: 'Comptes indisponibles (Firestore/ADC non configurés)' });
+    }
+    res.status(500).json({ stored: false, awarded: 0, error: 'envoi impossible' });
+  }
+});
+
+app.post('/api/billing/checkout', async (req: Request, res: Response) => {
+  try {
+    const user = await authedOr(req);
+    if (!user) return res.status(401).json({ error: 'Connexion requise pour acheter' });
+    if (!stripeConfigured()) return res.status(501).json({ error: 'Paiement pas encore activé' });
+    const plan = req.body?.plan === 'sub' ? 'sub' : 'pack';
+    const origin = `${req.protocol}://${req.get('host')}`;
+    res.json(await createCheckout(user, plan, origin));
+  } catch (err) {
+    if (isAccountDown(err)) return res.status(503).json({ error: 'Comptes indisponibles (Firestore/ADC non configurés)' });
+    res.status(500).json({ error: err instanceof Error ? err.message : 'checkout impossible' });
+  }
+});
+
+// Décompte d'un « coup de main » autour d'un handler Gemini.
+// Gratuit si le serveur est hors-ligne (pas de clé) ou si les comptes sont
+// indisponibles ; remboursé si l'appel LLM retombe en repli local.
+function withCredit(handler: (body: unknown, res: Response) => Promise<void>) {
+  return async (req: Request, res: Response) => {
+    let user: AuthedUser | null = null;
+    let charged = false;
+    if (getLiveProvider()) {
+      try {
+        user = await authedOr(req);
+        const verdict = await consumeCredit(user, req.ip || '0.0.0.0');
+        if (!verdict.allowed) {
+          res.setHeader('X-Credits-Balance', '0');
+          return res.status(402).json({
+            error: verdict.reason === 'guest-quota'
+              ? "Quota découverte du jour épuisé — créez un compte gratuit pour continuer (30 coups de main par mois)."
+              : 'Plus de coups de main ce mois-ci — rechargez depuis la fenêtre Formules.',
+            reason: verdict.reason,
+          });
+        }
+        charged = true;
+        res.setHeader('X-Credits-Balance', String(verdict.balance));
+      } catch {
+        /* AccountUnavailable → on laisse passer sans décompte */
+      }
+    }
+    await handler(req.body, res);
+    if (charged && res.getHeader('X-Mentor-Source') === 'fallback') {
+      void refundCredit(user);
+    }
+  };
+}
+
 // Gemini endpoints — logic shared with the Vercel serverless functions (api/*)
-app.post('/api/gemini/explain', (req: Request, res: Response) => handleExplain(req.body, res));
-app.post('/api/gemini/coach', (req: Request, res: Response) => handleCoach(req.body, res));
-app.post('/api/gemini/analyze', (req: Request, res: Response) => handleAnalyze(req.body, res));
-app.post('/api/gemini/tts', (req: Request, res: Response) => handleTts(req.body, res));
+app.post('/api/gemini/explain', withCredit(handleExplain));
+app.post('/api/gemini/coach', withCredit(handleCoach));
+app.post('/api/gemini/analyze', withCredit(handleAnalyze));
+app.post('/api/gemini/tts', withCredit(handleTts));
 
 // Start server initialization
 async function setupServer() {

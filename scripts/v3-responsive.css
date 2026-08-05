@@ -1,0 +1,37 @@
+/* ────────────────────────────────────────────────────────────────────────────
+ * Adaptations écrans 1080p et moins — injecté par scripts/build-v3.mjs.
+ *
+ * Deux paliers :
+ *  · ≤ 1010 px de hauteur utile (Full HD avec barre navigateur, portables en
+ *    échelle 125 %) : la carte Objectif se condense — la consigne RESTE
+ *    visible, on gagne ~60 px pour l'éditeur.
+ *  · < 780 px : le mode compact prévu par la maquette prend le relais
+ *    (seuil d'origine 690, remonté par le build) — consigne repliée.
+ *
+ * Les sélecteurs s'appuient sur les ancres stables du template
+ * ([data-main-col], la <section> Objectif, les poignées col-resize) ;
+ * !important est nécessaire car le template met ses styles inline.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/* Poignées de redimensionnement des volets : existaient mais invisibles. */
+[style*="col-resize"] {
+  width: 8px !important;
+  background: color-mix(in srgb, var(--app-muted) 18%, transparent) !important;
+}
+[style*="col-resize"]:hover {
+  background: color-mix(in srgb, var(--app-muted) 48%, transparent) !important;
+}
+
+@media (max-height: 1010px) {
+  /* Colonne centrale : respiration réduite. */
+  [data-main-col] { gap: 8px !important; }
+
+  /* Carte Objectif condensée — consigne toujours visible. */
+  [data-main-col] > section { padding: 7px 14px 9px !important; }
+  [data-main-col] > section > div:first-child { gap: 4px !important; }
+  [data-main-col] > section h1 { font-size: 17px !important; }
+  [data-main-col] > section > div:first-child > div:nth-of-type(2) {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+  }
+}

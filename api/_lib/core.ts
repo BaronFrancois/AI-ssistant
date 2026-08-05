@@ -55,12 +55,12 @@ function getOpenRouterKey(): string | null {
   return key?.trim() ? key.trim() : null;
 }
 
-function getLiveProvider(): LiveProvider | null {
+export function getLiveProvider(): LiveProvider | null {
   if (getConfiguredProvider() === 'openrouter') return getOpenRouterKey() ? 'openrouter' : null;
   return getGeminiClient() ? 'gemini' : null;
 }
 
-function getLiveModel(provider: LiveProvider): string {
+export function getLiveModel(provider: LiveProvider): string {
   return provider === 'openrouter'
     ? process.env.LLM_MODEL || process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash-lite'
     : process.env.LLM_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -173,7 +173,7 @@ async function pipeOpenRouterStream(
   onComplete?.(full);
 }
 
-async function generateLiveText(
+export async function generateLiveText(
   provider: LiveProvider,
   params: { model: string; contents: string; config?: any }
 ): Promise<string> {
