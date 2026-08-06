@@ -212,8 +212,48 @@ async function pipeLiveStream(
   await pipeGenerateContentStream(res, ai, params, onComplete);
 }
 
+// ── Langue du mentor ────────────────────────────────────────────────────────
+// L'interface est trilingue : le mentor doit suivre. La langue vient du client
+// (state.lang du pont v3) ; en son absence on reste en français, langue
+// d'origine du produit.
+export type MentorLang = 'fr' | 'en' | 'es';
+
+export function resolveLang(value: unknown): MentorLang {
+  const v = String(value || '').trim().toLowerCase().slice(0, 2);
+  return v === 'en' || v === 'es' ? v : 'fr';
+}
+
+/** Nom de la langue, écrit dans cette langue — c'est ce que les modèles
+ *  suivent le plus fidèlement. */
+const LANG_NAME: Record<MentorLang, string> = {
+  fr: 'français',
+  en: 'English',
+  es: 'español',
+};
+
+/** Directive de langue à insérer dans un prompt système. Formulée dans la
+ *  langue cible : une consigne « réponds en anglais » écrite en français est
+ *  nettement moins bien respectée qu'une consigne écrite en anglais. */
+export function langRule(lang: MentorLang): string {
+  switch (lang) {
+    case 'en':
+      return 'Reply in English. Always answer in English, whatever language the student writes in.';
+    case 'es':
+      return 'Responde en español. Contesta siempre en español, sea cual sea el idioma en que escriba el estudiante.';
+    case 'fr':
+    default:
+      return "Reponds en francais. Reponds toujours en francais, quelle que soit la langue dans laquelle l'eleve ecrit.";
+  }
+}
+
+/** Même directive, pour les prompts qui produisent du JSON : on cible les
+ *  champs de texte, pas les clés. */
+export function langRuleForJson(lang: MentorLang): string {
+  return `Write every text field in ${LANG_NAME[lang]} (${lang}). Keys stay in English.`;
+}
+
 // Didactic prompt helper based on levels (1 = minimal hints, 5 = full dialogue)
-export function getInstructionForLevel(level: number): string {
+export function getInstructionForLevel(level: number, lang: MentorLang = 'fr'): string {
   switch (level) {
     case 1:
       return "Only provide small, single-sentence cryptic clues. Do NOT give raw code snippet answers under any path. Ask questions to make them reason.";
@@ -221,7 +261,7 @@ export function getInstructionForLevel(level: number): string {
       return "Provide a helpful analogy and outline the general approach. Explain what lines mean, but DO NOT provide full copy-paste code solutions.";
     case 3:
     default:
-      return "Act as an extremely supportive, patient 1-to-1 computer science professor for absolute beginners. Explain line-by-line in simple French, use visual analogies like a video game tutorial, show small clean code examples when helpful, and encourage the student.";
+      return `Act as an extremely supportive, patient 1-to-1 computer science professor for absolute beginners. Explain line-by-line in simple ${LANG_NAME[lang]}, use visual analogies like a video game tutorial, show small clean code examples when helpful, and encourage the student.`;
   }
 }
 
@@ -396,6 +436,7 @@ export async function handleExplain(body: any, res: AnyRes) {
   const targetLevel = Number(level) || 3;
   const wantStream = stream === true;
   const turn = Number(conversationTurn) || 0;
+  const lang = resolveLang(body?.lang);
 
   try {
     const provider = getLiveProvider();
@@ -420,10 +461,13 @@ export async function handleExplain(body: any, res: AnyRes) {
       return;
     }
 
-    const levelDoc = getInstructionForLevel(targetLevel);
+    const levelDoc = getInstructionForLevel(targetLevel, lang);
+    // La salutation doit être dans la langue de l'élève : un « Bonjour » figé
+    // ouvrait les réponses anglaises et espagnoles en français.
+    const greeting = lang === 'en' ? 'Hello.' : lang === 'es' ? 'Hola.' : 'Bonjour.';
     const greetingRule =
       turn <= 1
-        ? 'Premier échange : tu peux commencer par « Bonjour. » (une seule phrase courte), puis enchaîne directement sur le fond.'
+        ? `Premier échange : tu peux commencer par « ${greeting} » (une seule phrase courte, dans la langue de réponse), puis enchaîne directement sur le fond.`
         : 'Échange suivant : INTERDIT de saluer (pas de Bonjour, Salut, félicitations génériques). Va droit au contenu.';
 
     const questionText = String(userQuestion || '');
@@ -439,7 +483,7 @@ REGLES DE STYLE (obligatoires) :
 - Interdit : formules de courtoisie longues, enthousiasme generique, felicitation non demandee.
 - Pas de paragraphe de courtoisie : reponses concises, utiles, actionnables.
 - N'ecris pas de code complet a copier-coller sauf fragment d'une ligne si niveau 3.
-- Reponds en francais, markdown lisible.
+- ${langRule(lang)} Markdown lisible.
 - Si l'eleve rale, panique ou formule mal sa demande, extrait le blocage technique utile et ignore le bruit. Ne moralise pas.
 - Si la demande est ambigue ou complexe, commence par une hypothese courte ("Je pense que tu demandes...") puis reponds. Si l'hypothese est trop incertaine, pose UNE question de clarification.
 - Priorite absolue : repondre a la question posee, meme si des boutons ou options seraient disponibles.
@@ -567,6 +611,7 @@ export async function handleCoach(body: any, res: AnyRes) {
   const wantStream = stream === true;
   const coachMode = mode === 'reveal' ? 'reveal' : mode === 'hint' ? 'hint' : 'evaluate';
   const stepHint = Number(hintIndex) || 0;
+  const lang = resolveLang(body?.lang);
 
   try {
     const provider = getLiveProvider();
@@ -592,11 +637,11 @@ export async function handleCoach(body: any, res: AnyRes) {
       return;
     }
 
-    const levelDoc = getInstructionForLevel(targetLevel);
+    const levelDoc = getInstructionForLevel(targetLevel, lang);
 
     const modeInstructions: Record<string, string> = {
       evaluate: `L'élève vient de dire ce qu'il pense devoir faire. Évalue sa réponse (correcte, partielle ou à orienter) SANS donner la solution complète.
-Réponds en français, markdown concis. Valorise ce qui est juste. Relie votre feedback à UNE étape du flux d'exécution fourni (cite le numéro ou le titre de l'étape).
+${langRule(lang)} Markdown concis. Valorise ce qui est juste. Relie votre feedback à UNE étape du flux d'exécution fourni (cite le numéro ou le titre de l'étape).
 Terminez par une question ou une micro-action concrète dans l'éditeur.`,
       hint: `Donnez l'indice numéro ${stepHint + 1} en vous appuyant sur le flux d'exécution. Expliquez uniquement l'étape courante du flux, sans révéler toute la solution.
 Ton : ${levelDoc}. Pas de copier-coller de code complet sauf un fragment d'une ligne maximum si niveau 3.`,
@@ -610,7 +655,9 @@ Mission : "${missionTitle}" - ${missionInstruction}
 Type de defi : ${challengeType || 'explore'}
 Regle : ne modifie jamais le code toi-meme ; parle dans le panneau d'aide uniquement.
 
-STYLE : commence directement par le fond. Pas de formules d'accueil repetitives. Si l'eleve formule mal sa demande, garde le blocage technique utile et ignore le bruit.`;
+STYLE : commence directement par le fond. Pas de formules d'accueil repetitives. Si l'eleve formule mal sa demande, garde le blocage technique utile et ignore le bruit.
+
+LANGUE : ${langRule(lang)}`;
 
     const userPrompt = `Code actuel :
 \`\`\`python
@@ -688,6 +735,7 @@ export async function handleAnalyze(body: any, res: AnyRes) {
   const { code, level, mode, lineIndex, selection, selectionStartLine, selectionEndLine } = body || {};
   const targetLevel = Number(level) || 3;
   const analyzeMode = mode === 'flow' ? 'flow' : 'scan';
+  const lang = resolveLang(body?.lang);
   const fallbackLineIndex =
     selection != null && selectionStartLine != null
       ? Number(selectionStartLine) || 0
@@ -706,7 +754,7 @@ export async function handleAnalyze(body: any, res: AnyRes) {
       return;
     }
 
-    const levelDoc = getInstructionForLevel(targetLevel);
+    const levelDoc = getInstructionForLevel(targetLevel, lang);
 
     let userQuestion = '';
     let selectionContextForPrompt = '';
@@ -720,7 +768,8 @@ Réponds UNIQUEMENT en JSON valide, SANS markdown, avec ce format exact:
 Règles:
 - lineStart/lineEnd et clés de lineSummaries = numéros de ligne 0-indexés
 - lineSummaries: une entrée pour CHAQUE ligne non vide et non commentaire (#)
-- summary en français simple, 1 phrase max par ligne`;
+- summary : 1 phrase max par ligne, formulation simple
+- ${langRuleForJson(lang)}`;
     } else {
       const codeLines = String(code || '').split('\n');
       const startLine = Number(selectionStartLine) || 0;
@@ -745,7 +794,7 @@ Regles de selection:
 - Si le meme identifiant apparait plusieurs fois, utiliser les lignes de selection comme ancre.
 `
         : '';
-      userQuestion = `Trace le flux d'exécution pas-à-pas en français simple pour ${target} dans le fichier complet.
+      userQuestion = `Trace le flux d'exécution pas-à-pas, en formulation simple, pour ${target} dans le fichier complet.
 Réponds UNIQUEMENT en JSON valide, SANS markdown:
 {
   "steps": [
@@ -757,10 +806,11 @@ Règles:
 - line = numéro 0-indexé dans le fichier COMPLET (pas seulement la sélection)
 - Pour un appel de fonction, enchaîne: appel → définition → paramètres → corps → print → return
 - Explique POURQUOI return est utile si présent
-- 3 à 8 étapes maximum`;
+- 3 à 8 étapes maximum
+- ${langRuleForJson(lang)}`;
     }
 
-    const systemPrompt = `You are AIssistant, a Python tutor. Output ONLY valid JSON. French language for all text fields. Level: ${levelDoc}`;
+    const systemPrompt = `You are AIssistant, a Python tutor. Output ONLY valid JSON. ${langRuleForJson(lang)} Level: ${levelDoc}`;
 
     const responseText = await generateLiveText(provider, {
       model: getLiveModel(provider),

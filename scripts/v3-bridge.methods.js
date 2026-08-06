@@ -100,6 +100,9 @@
           concept: 'Chat mentor — ' + ctx.obj.title,
           userQuestion: question,
           conversationTurn: turn,
+          // Langue de l'interface : sans elle le serveur retombe sur le
+          // français et le mentor répond en décalé avec le reste de l'app.
+          lang: s.lang || 'fr',
           stream: true,
         }),
       });

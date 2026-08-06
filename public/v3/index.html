@@ -112,6 +112,18 @@
  * !important est nécessaire car le template met ses styles inline.
  * ──────────────────────────────────────────────────────────────────────────── */
 
+/* Champ de question du mentor : le template lui pose un fond blanc en dur
+ * (style inline) alors que sa couleur de texte suit le thème via
+ * var(--app-text). En thème sombre le texte est quasi blanc — saisie
+ * invisible, blanc sur blanc. On rend le fond au conteneur, qui lui est
+ * bien thémé (même traitement que le champ du terminal juste à côté).
+ * Régression déjà survenue une fois (règle perdue lors d'une réécriture du
+ * fichier depuis une copie périmée) : ne pas supprimer sans vérifier la
+ * saisie en thème sombre. */
+textarea[placeholder^="Votre question"] {
+  background: transparent !important;
+}
+
 /* Poignée de redimensionnement : un trait fin, discret, plus marqué au survol. */
 [style*="col-resize"] {
   width: 4px !important;
@@ -2645,6 +2657,9 @@ class Component extends DCLogic {
           concept: 'Chat mentor — ' + ctx.obj.title,
           userQuestion: question,
           conversationTurn: turn,
+          // Langue de l'interface : sans elle le serveur retombe sur le
+          // français et le mentor répond en décalé avec le reste de l'app.
+          lang: s.lang || 'fr',
           stream: true,
         }),
       });
