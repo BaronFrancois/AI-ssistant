@@ -381,9 +381,69 @@
     for (const e of window.__I18N || []) {
       out[e.k] = (lang === 'en' && e.en) || (lang === 'es' && e.es) || e.fr;
     }
+    this.applyContentI18n(lang);
     this._i18nLang = lang;
     this._i18nCache = out;
     return out;
+  }
+
+  /* ── i18n du CONTENU (données JS du design) ──────────────────────────────
+   * MODULES et BRANCHES sont lus depuis une dizaine d'endroits chacun ; les
+   * greffer un par un serait fragile. On traduit donc la donnée elle-même,
+   * en place, au changement de langue — un seul point d'accroche.
+   * Le français d'origine est mis de côté au premier passage et sert de repli
+   * pour toute clé absente du fichier de traductions : aucune chaîne ne peut
+   * disparaître, au pire elle reste en français. */
+  applyContentI18n(lang) {
+    const data = window.__CONTENT_I18N;
+    if (!data) return;
+    if (this._contentI18nLang === lang) return;
+
+    const patch = (store, table, fields) => {
+      if (!store) return;
+      // Sauvegarde du français d'origine, une seule fois.
+      if (!this._contentFr) this._contentFr = {};
+      const entries = Array.isArray(store)
+        ? store.map((o) => [o.id, o])
+        : Object.entries(store);
+      for (const [id, obj] of entries) {
+        if (!obj || !id) continue;
+        const key = table + ':' + id;
+        if (!this._contentFr[key]) {
+          const snap = {};
+          for (const f of fields) snap[f] = obj[f];
+          this._contentFr[key] = snap;
+        }
+        const src = lang === 'fr' ? this._contentFr[key] : ((data[table] || {})[lang] || {})[id];
+        for (const f of fields) {
+          const v = src && src[f];
+          obj[f] = v != null ? v : this._contentFr[key][f];
+        }
+      }
+    };
+
+    try {
+      patch(typeof MODULES !== 'undefined' ? MODULES : null, 'modules', ['title', 'goal']);
+      patch(typeof BRANCHES !== 'undefined' ? BRANCHES : null, 'branches', ['title', 'subtitle', 'summary']);
+      patch(typeof LEVELS !== 'undefined' ? LEVELS : null, 'levels', ['label', 'hint']);
+      patch(typeof REF_THEMES !== 'undefined' ? REF_THEMES : null, 'themes', ['label', 'sub']);
+
+      // TIER_LABEL est une table plate id → texte : forme différente des
+      // objets ci-dessus, on la traite à part depuis les mêmes traductions.
+      if (typeof TIER_LABEL !== 'undefined' && TIER_LABEL) {
+        if (!this._tierFr) this._tierFr = Object.assign({}, TIER_LABEL);
+        const lv = lang === 'fr' ? null : (data.levels || {})[lang];
+        for (const id of Object.keys(this._tierFr)) {
+          const t = lv && lv[id] && lv[id].label;
+          TIER_LABEL[id] = t != null ? t : this._tierFr[id];
+        }
+      }
+    } catch (e) {
+      // Traduction de contenu indisponible : l'interface reste utilisable en
+      // français plutôt que de casser le rendu.
+      console.warn('[i18n contenu] application impossible :', e);
+    }
+    this._contentI18nLang = lang;
   }
 
   /* ── Stripe : la modale Formules devient un vrai tunnel d'achat ──────────

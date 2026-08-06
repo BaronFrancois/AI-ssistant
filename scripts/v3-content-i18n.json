@@ -1,0 +1,377 @@
+{
+  "_commentaire": "Traductions du CONTENU (données JS du design) — distinct de v3-i18n-catalog.json qui ne porte que le balisage HTML. Appliqué au changement de langue par le pont (applyContentI18n). Le français reste dans design/v3/, source de vérité : une clé absente ici retombe dessus.",
+  "modules": {
+    "en": {
+      "syntax-basics": {
+        "title": "Syntax & reading",
+        "goal": "Read a Python script and follow its execution line by line."
+      },
+      "variables": {
+        "title": "Variables & simple types",
+        "goal": "Store, name and convert simple data without picking the wrong type."
+      },
+      "control-flow": {
+        "title": "Conditions & loops",
+        "goal": "Let the program make decisions and repeat actions."
+      },
+      "collections": {
+        "title": "Collections",
+        "goal": "Organise groups of data and walk through them efficiently."
+      },
+      "functions": {
+        "title": "Functions & flow",
+        "goal": "Split a program into reusable, testable functions."
+      },
+      "files-errors": {
+        "title": "Files & errors",
+        "goal": "Read and write files, and handle errors without hiding bugs."
+      },
+      "oop": {
+        "title": "Object-oriented programming",
+        "goal": "Model domain concepts with clear classes."
+      },
+      "modules-packaging": {
+        "title": "Modules & packaging",
+        "goal": "Structure a project into modules with dependencies under control."
+      },
+      "typing-contracts": {
+        "title": "Typing & contracts",
+        "goal": "Annotate code to make it safe, readable and self-documented."
+      },
+      "tests-tdd": {
+        "title": "Tests & TDD",
+        "goal": "Prove the code works and change it without fear."
+      },
+      "debug-quality": {
+        "title": "Debugging & quality",
+        "goal": "Diagnose, clean up and keep code readable over time."
+      },
+      "data-python": {
+        "title": "Data with Python",
+        "goal": "Load, clean and analyse real data."
+      },
+      "web-api": {
+        "title": "Web & APIs",
+        "goal": "Consume and expose reliable web services."
+      },
+      "async-python": {
+        "title": "Async & concurrency",
+        "goal": "Handle simultaneous tasks without blocking the program."
+      },
+      "databases": {
+        "title": "Databases",
+        "goal": "Persist and query data reliably."
+      },
+      "frameworks-deploy": {
+        "title": "Frameworks & production",
+        "goal": "Ship a maintainable, observable service to production."
+      },
+      "perf-profiling": {
+        "title": "Performance & profiling",
+        "goal": "Measure before optimising: find the real bottleneck."
+      },
+      "memory-data": {
+        "title": "Memory & structures",
+        "goal": "Pick the data structure that holds up under load and memory limits."
+      },
+      "security": {
+        "title": "Application security",
+        "goal": "Write code that withstands hostile input and protects secrets."
+      },
+      "architecture": {
+        "title": "Architecture & patterns",
+        "goal": "Decouple a system so several people can keep changing it."
+      },
+      "devops-cloud": {
+        "title": "Cloud & CI/CD",
+        "goal": "Automate build, tests and deployment of a real service."
+      },
+      "observability": {
+        "title": "Observability",
+        "goal": "See what the system does in production: logs, metrics, traces."
+      },
+      "open-source": {
+        "title": "Open source contribution",
+        "goal": "Read unfamiliar code, propose a patch, hold a review."
+      },
+      "algo-order": {
+        "title": "Order an algorithm",
+        "goal": "Put the steps of a plan back in order before writing a single line."
+      },
+      "algo-write": {
+        "title": "Write your own algorithm",
+        "goal": "Describe your plan in algorithm language, then translate it into Python."
+      }
+    },
+    "es": {
+      "syntax-basics": {
+        "title": "Sintaxis y lectura",
+        "goal": "Leer un script de Python y seguir su ejecución línea a línea."
+      },
+      "variables": {
+        "title": "Variables y tipos simples",
+        "goal": "Guardar, nombrar y convertir datos simples sin equivocarse de tipo."
+      },
+      "control-flow": {
+        "title": "Condiciones y bucles",
+        "goal": "Hacer que el programa tome decisiones y repita acciones."
+      },
+      "collections": {
+        "title": "Colecciones",
+        "goal": "Organizar grupos de datos y recorrerlos con eficacia."
+      },
+      "functions": {
+        "title": "Funciones y flujo",
+        "goal": "Dividir un programa en funciones reutilizables y comprobables."
+      },
+      "files-errors": {
+        "title": "Archivos y errores",
+        "goal": "Leer y escribir archivos, y gestionar errores sin ocultar fallos."
+      },
+      "oop": {
+        "title": "Programación orientada a objetos",
+        "goal": "Modelar conceptos del dominio con clases claras."
+      },
+      "modules-packaging": {
+        "title": "Módulos y empaquetado",
+        "goal": "Estructurar un proyecto en módulos con dependencias controladas."
+      },
+      "typing-contracts": {
+        "title": "Tipado y contratos",
+        "goal": "Anotar el código para hacerlo seguro, legible y autodocumentado."
+      },
+      "tests-tdd": {
+        "title": "Tests y TDD",
+        "goal": "Demostrar que el código funciona y hacerlo evolucionar sin miedo."
+      },
+      "debug-quality": {
+        "title": "Depuración y calidad",
+        "goal": "Diagnosticar, limpiar y mantener un código legible con el tiempo."
+      },
+      "data-python": {
+        "title": "Datos con Python",
+        "goal": "Cargar, limpiar y analizar datos reales."
+      },
+      "web-api": {
+        "title": "Web y API",
+        "goal": "Consumir y exponer servicios web fiables."
+      },
+      "async-python": {
+        "title": "Async y concurrencia",
+        "goal": "Gestionar tareas simultáneas sin bloquear el programa."
+      },
+      "databases": {
+        "title": "Bases de datos",
+        "goal": "Persistir y consultar datos de forma fiable."
+      },
+      "frameworks-deploy": {
+        "title": "Frameworks y producción",
+        "goal": "Entregar un servicio mantenible y observable en producción."
+      },
+      "perf-profiling": {
+        "title": "Rendimiento y perfilado",
+        "goal": "Medir antes de optimizar: encontrar el cuello de botella real."
+      },
+      "memory-data": {
+        "title": "Memoria y estructuras",
+        "goal": "Elegir la estructura de datos que aguanta la carga y la memoria."
+      },
+      "security": {
+        "title": "Seguridad de aplicaciones",
+        "goal": "Escribir código que resista entradas hostiles y proteja los secretos."
+      },
+      "architecture": {
+        "title": "Arquitectura y patrones",
+        "goal": "Desacoplar un sistema para que siga siendo modificable entre varios."
+      },
+      "devops-cloud": {
+        "title": "Cloud y CI/CD",
+        "goal": "Automatizar build, tests y despliegue de un servicio real."
+      },
+      "observability": {
+        "title": "Observabilidad",
+        "goal": "Ver qué hace el sistema en producción: logs, métricas, trazas."
+      },
+      "open-source": {
+        "title": "Contribución open source",
+        "goal": "Leer código desconocido, proponer un parche, sostener una revisión."
+      },
+      "algo-order": {
+        "title": "Ordenar un algoritmo",
+        "goal": "Poner los pasos de un plan en el orden correcto antes de escribir una línea."
+      },
+      "algo-write": {
+        "title": "Escribir tu algoritmo",
+        "goal": "Describir tu plan en lenguaje de algoritmo y luego traducirlo a Python."
+      }
+    }
+  },
+  "branches": {
+    "en": {
+      "foundations": {
+        "title": "Python basics",
+        "subtitle": "Read, name, choose, repeat",
+        "summary": "The groundwork, so a blank page is no longer a dead end."
+      },
+      "algorithmique": {
+        "title": "Algorithms",
+        "subtitle": "Order, write, translate",
+        "summary": "Think the plan before the code: arrange the steps, then write them yourself."
+      },
+      "craft": {
+        "title": "Structured project",
+        "subtitle": "Functions, files, objects, modules",
+        "summary": "Turn scraps of script into a small, understandable project."
+      },
+      "reliability": {
+        "title": "Reliability",
+        "subtitle": "Types, tests, TDD, debugging",
+        "summary": "Learn to prove, diagnose and refactor without breaking things."
+      },
+      "applied": {
+        "title": "Applied Python",
+        "subtitle": "Data, APIs, async",
+        "summary": "Plug Python into the real world: files, web services and long-running work."
+      },
+      "production": {
+        "title": "Production",
+        "subtitle": "DB, frameworks, deploy",
+        "summary": "The move to pre-production: persistent data, a web service, CI/CD, monitoring."
+      },
+      "performance": {
+        "title": "Performance",
+        "subtitle": "Profiling, memory, security",
+        "summary": "Measure before optimising, and write code that survives the real world."
+      }
+    },
+    "es": {
+      "foundations": {
+        "title": "Bases de Python",
+        "subtitle": "Leer, nombrar, elegir, repetir",
+        "summary": "La base para que una página en blanco deje de ser un callejón sin salida."
+      },
+      "algorithmique": {
+        "title": "Algoritmia",
+        "subtitle": "Ordenar, escribir, traducir",
+        "summary": "Pensar el plan antes que el código: ordenar los pasos y luego escribirlos tú."
+      },
+      "craft": {
+        "title": "Proyecto estructurado",
+        "subtitle": "Funciones, archivos, objetos, módulos",
+        "summary": "Convertir trozos de script en un pequeño proyecto comprensible."
+      },
+      "reliability": {
+        "title": "Fiabilidad",
+        "subtitle": "Tipos, tests, TDD, depuración",
+        "summary": "Aprender a demostrar, diagnosticar y refactorizar sin romper nada."
+      },
+      "applied": {
+        "title": "Python aplicado",
+        "subtitle": "Datos, API, async",
+        "summary": "Conectar Python al mundo real: archivos, servicios web y procesos largos."
+      },
+      "production": {
+        "title": "Producción",
+        "subtitle": "BD, frameworks, despliegue",
+        "summary": "El paso a preproducción: datos persistentes, servicio web, CI/CD, monitorización."
+      },
+      "performance": {
+        "title": "Rendimiento",
+        "subtitle": "Perfilado, memoria, seguridad",
+        "summary": "Medir antes de optimizar y escribir código que resista al mundo real."
+      }
+    }
+  },
+  "themes": {
+    "en": {
+      "jargon": {
+        "label": "Jargon & concepts",
+        "sub": "Developer words, explained"
+      },
+      "bases": {
+        "label": "Basics",
+        "sub": "Print, input, name"
+      },
+      "texte": {
+        "label": "Text",
+        "sub": "String methods"
+      },
+      "collections": {
+        "label": "Lists & dictionaries",
+        "sub": "Group and retrieve data"
+      },
+      "flux": {
+        "label": "Decisions & loops",
+        "sub": "Pick a path, repeat"
+      },
+      "fonctions": {
+        "label": "Functions & errors",
+        "sub": "Reuse and recover"
+      }
+    },
+    "es": {
+      "jargon": {
+        "label": "Jerga y conceptos",
+        "sub": "Las palabras de los desarrolladores, explicadas"
+      },
+      "bases": {
+        "label": "Fundamentos",
+        "sub": "Mostrar, pedir, nombrar"
+      },
+      "texte": {
+        "label": "Texto",
+        "sub": "Los métodos de las cadenas"
+      },
+      "collections": {
+        "label": "Listas y diccionarios",
+        "sub": "Agrupar y recuperar datos"
+      },
+      "flux": {
+        "label": "Decisiones y bucles",
+        "sub": "Elegir un camino, repetir"
+      },
+      "fonctions": {
+        "label": "Funciones y errores",
+        "sub": "Reutilizar y recuperar"
+      }
+    }
+  },
+  "levels": {
+    "en": {
+      "decouverte": {
+        "label": "Discovery",
+        "hint": "You read, you understand, you dare to write"
+      },
+      "aisance": {
+        "label": "Fluency",
+        "hint": "You build a project on your own"
+      },
+      "maitrise": {
+        "label": "Mastery",
+        "hint": "You make code reliable and useful"
+      },
+      "expertise": {
+        "label": "Expertise",
+        "hint": "You handle scale, production, the team"
+      }
+    },
+    "es": {
+      "decouverte": {
+        "label": "Descubrimiento",
+        "hint": "Lees, entiendes y te atreves a escribir"
+      },
+      "aisance": {
+        "label": "Soltura",
+        "hint": "Construyes un proyecto por tu cuenta"
+      },
+      "maitrise": {
+        "label": "Dominio",
+        "hint": "Haces que el código sea fiable y útil"
+      },
+      "expertise": {
+        "label": "Experiencia",
+        "hint": "Sostienes la escala, la producción y el equipo"
+      }
+    }
+  }
+}

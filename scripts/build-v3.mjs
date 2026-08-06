@@ -329,11 +329,23 @@ html = replaceOnce(
   }
   console.log(`[build-v3] i18n : ${hits} emplacements templatisés / ${catalog.length} entrées` +
     (missing.length ? ` — introuvables : ${missing.join(', ')}` : ''));
+  // Traductions du contenu (données JS du design : modules, branches). Le
+  // catalogue ci-dessus ne couvre que le balisage ; celui-ci est appliqué en
+  // place par le pont au changement de langue.
+  const contentI18n = JSON.parse(read('scripts/v3-content-i18n.json'));
+  const contentTables = ['modules', 'branches', 'levels', 'themes'];
+  const contentCount = contentTables.reduce(
+    (n, t) => n + Object.keys((contentI18n[t] || {}).en || {}).length,
+    0
+  );
+  console.log(`[build-v3] i18n contenu : ${contentCount} entrées EN/ES (${contentTables.join(', ')})`);
+
   html = replaceOnce(
     html,
     'catalogue i18n runtime',
     '<script>window.__FB_CONFIG',
-    '<script>window.__I18N = ' + JSON.stringify(catalog) + ';</script>\n<script>window.__FB_CONFIG'
+    '<script>window.__I18N = ' + JSON.stringify(catalog) + ';\n' +
+      'window.__CONTENT_I18N = ' + JSON.stringify(contentI18n) + ';</script>\n<script>window.__FB_CONFIG'
   );
   html = replaceOnce(
     html,
