@@ -54,12 +54,19 @@ section[data-obj-fold] > div[data-obj-drag] {
   left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
-  height: 11px !important;
+  height: 14px !important;
   border-radius: 0 0 20px 20px !important;
   cursor: row-resize !important;
   background: transparent !important;
   transition: background .12s ease !important;
-  z-index: 2 !important;
+  /* Au-dessus du contenu : la section passe en overflow:auto dès qu'une
+     hauteur est imposée, et les chevrons s'y faisaient rogner. */
+  z-index: 5 !important;
+}
+/* La carte réserve la bande de la poignée : sans ça le contenu vient
+   dessous et les chevrons se superposent au texte. */
+section[data-obj-fold="0"] {
+  padding-bottom: 18px !important;
 }
 section[data-obj-fold] > div[data-obj-drag]:hover {
   background: color-mix(in srgb, var(--app-muted) 14%, transparent) !important;
@@ -75,16 +82,17 @@ section[data-obj-fold] > div[data-obj-drag]::after {
   border-color: var(--app-muted) !important;
   opacity: 0.6 !important;
   pointer-events: none !important;
+  z-index: 6 !important;
 }
-/* Chevron haut. */
+/* Chevrons descendus dans la bande : ancrés au bas de la poignée plutôt
+   qu'à son centre, ils ne débordent plus du bord arrondi de la carte. */
 section[data-obj-fold] > div[data-obj-drag]::before {
-  bottom: calc(50% + 1px) !important;
+  bottom: 7px !important;
   border-width: 1.5px 0 0 1.5px !important;
   transform: translateX(-50%) rotate(45deg) !important;
 }
-/* Chevron bas. */
 section[data-obj-fold] > div[data-obj-drag]::after {
-  top: calc(50% + 1px) !important;
+  bottom: 2px !important;
   border-width: 0 1.5px 1.5px 0 !important;
   transform: translateX(-50%) rotate(45deg) !important;
 }

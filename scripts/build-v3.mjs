@@ -324,6 +324,42 @@ html = replaceOnce(
     );
   }
 
+  // Barre d'action de l'Objectif : « Vérifier » devient le bouton principal
+  // (vert plein, texte blanc), et les deux icônes qui le suivaient sont
+  // retirées. Attention, elles portaient les seuls points d'entrée de
+  // « Fais-le pour moi » (doItForMe) et « Je bloque » (askStuck) : ces deux
+  // aides ne sont plus atteignables depuis l'interface.
+  {
+    const countAndCut = (label, re, expected) => {
+      const n = (html.match(re) || []).length;
+      if (n !== expected) {
+        throw new Error(
+          `[build-v3] ancrage « ${label} » : ${n} occurrence(s), ${expected} attendue(s). ` +
+          `L'export a changé — ajuster scripts/build-v3.mjs.`
+        );
+      }
+      html = html.replace(re, '');
+    };
+
+    countAndCut(
+      'bouton « Fais-le pour moi »',
+      /\s*<button type="button" onClick="\{\{ doItForMe \}\}"[\s\S]*?>bolt<\/button>/,
+      1
+    );
+    countAndCut(
+      'bouton « Je bloque » (bloc sc-if showHints)',
+      /\s*<sc-if value="\{\{ showHints \}\}"[\s\S]*?<\/sc-if>/,
+      1
+    );
+
+    html = replaceOnce(
+      html,
+      'bouton « Vérifier » en action principale',
+      'border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">\n                <span class="mso" style="font-size:17px">check_circle</span>{{ verifyLabel }}',
+      'border-radius:999px;background:var(--app-success);color:#ffffff;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,filter .12s ease" style-hover="filter:brightness(1.08)">\n                <span class="mso" style="font-size:17px;color:#ffffff">check_circle</span>{{ verifyLabel }}'
+    );
+  }
+
   // Textes courts assemblés en JS dans le rendu (états de jalon, filtre
   // « Tout », libellé d'écoute, messages du mentor). Ni balisage ni donnée
   // structurée : on branche chaque site sur le helper tUi du pont.
@@ -367,7 +403,16 @@ html = replaceOnce(
   // Clés posées par une greffe explicite ci-dessus : la boucle ne les trouvera
   // pas comme littéral, c'est normal — les exclure du rapport « introuvables »
   // pour qu'il ne signale que de vraies dérives de l'export.
-  const graftedKeys = new Set(['i_a_codeeditor', 'i_a_pseudo']);
+  // + clés dont la cible a été retirée volontairement de l'interface
+  //   (boutons « Fais-le pour moi » et « Je bloque »). Les entrées restent au
+  //   catalogue : si ces aides reviennent un jour, leurs traductions sont là.
+  const graftedKeys = new Set([
+    'i_a_codeeditor',
+    'i_a_pseudo',
+    'i_doforme',
+    'i_stuck',
+    'i_a_doitforme',
+  ]);
 
   let hits = 0;
   const missing = [];
