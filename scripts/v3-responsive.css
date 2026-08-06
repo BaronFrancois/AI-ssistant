@@ -35,28 +35,42 @@ textarea[placeholder^="Votre question"] {
   background: color-mix(in srgb, var(--app-muted) 48%, transparent) !important;
 }
 
-/* Bouton de réduction des volets : une vraie pastille (fond + radius, comme le
-   reste du langage visuel), centrée verticalement, identique des deux côtés. */
-button[title^="Réduire"] {
+/* Bouton de réduction des volets : pastille centrée verticalement sur toute
+   la hauteur du volet, comme dans un IDE.
+ *
+ * Le bouton et la poignée de glissement partagent une colonne, et la poignée
+ * porte flex:1 — elle occupait donc tout l'espace sous le bouton et le
+ * plaquait en haut. On sort la poignée du flux (position absolue, pleine
+ * hauteur) : elle reste saisissable partout, et le bouton peut se centrer.
+ *
+ * Sélecteur structurel (« le conteneur qui a une poignée col-resize ») et non
+ * `button[title^="Réduire"]` : depuis la passe i18n, le title est traduit, et
+ * un sélecteur calé sur le français perdait son style en EN/ES. Il attrapait
+ * aussi le bouton du terminal, qui n'a rien à voir. */
+div:has(> [style*="col-resize"]) {
+  position: relative !important;
+  justify-content: center !important;
+}
+div:has(> [style*="col-resize"]) > [style*="col-resize"] {
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+div:has(> [style*="col-resize"]) > button {
+  position: relative !important;
+  z-index: 2 !important;
   width: 18px !important;
   height: 48px !important;
   border-radius: 999px !important;
   background: var(--app-panel) !important;
   box-shadow: var(--glass-raise) !important;
   color: var(--app-muted) !important;
-  margin: auto 0 !important;
 }
-button[title^="Réduire"]:hover {
+div:has(> [style*="col-resize"]) > button:hover {
   color: var(--app-text) !important;
   box-shadow: var(--glass-press) !important;
-}
-div:has(> button[title^="Réduire"]) {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  align-self: stretch !important;
-  height: auto !important;
 }
 
 @media (max-height: 1010px) {

@@ -874,5 +874,23 @@
     "fr": "DÉBUT\n  DÉFINIR nom ← …\n  SI … ALORS\n  …\nFIN",
     "en": "BEGIN\n  SET name ← …\n  IF … THEN\n  …\nEND",
     "es": "INICIO\n  DEFINIR nombre ← …\n  SI … ENTONCES\n  …\nFIN"
+  },
+  {
+    "k": "i_a_foldpanel",
+    "fr": "Réduire / ouvrir le volet",
+    "en": "Collapse / open the panel",
+    "es": "Contraer / abrir el panel"
+  },
+  {
+    "k": "i_a_foldmentor2",
+    "fr": "Réduire / ouvrir le mentor",
+    "en": "Collapse / open the mentor",
+    "es": "Contraer / abrir el mentor"
+  },
+  {
+    "k": "i_a_sandsend",
+    "fr": "Ferme le bac et envoie votre essai au mentor",
+    "en": "Close the sandbox and send your attempt to the mentor",
+    "es": "Cierra el espacio de pruebas y envía tu intento al mentor"
   }
 ]
