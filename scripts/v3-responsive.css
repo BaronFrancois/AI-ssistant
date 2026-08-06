@@ -64,7 +64,15 @@ div:has(> [style*="col-resize"]) > button {
   width: 18px !important;
   height: 48px !important;
   border-radius: 999px !important;
-  background: var(--app-panel) !important;
+  /* Opaque, sinon le code défile derrière la pastille. --app-panel est
+     translucide en thème sombre (rgba blanc 5,5 %) : on pose d'abord une base
+     opaque (--app-bg, opaque dans les deux thèmes) puis la teinte du panneau
+     par-dessus, en dégradé plat. Le flou couvre le cas où un ancêtre laisse
+     passer quelque chose. */
+  background-color: var(--app-bg) !important;
+  background-image: linear-gradient(var(--app-panel), var(--app-panel)) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
   box-shadow: var(--glass-raise) !important;
   color: var(--app-muted) !important;
 }
