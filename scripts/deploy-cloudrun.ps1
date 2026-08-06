@@ -16,8 +16,10 @@ $RUNTIME_SA = "aissistant-run@$PROJECT.iam.gserviceaccount.com"
 # paiement. Les secrets stripe-secret-key / stripe-webhook-secret doivent alors
 # exister dans Secret Manager (docs/STRIPE.md). Laissés vides : l'app tourne
 # sans paiement (les routes billing répondent 501, proprement).
-$STRIPE_PRICE_SUB  = ""    # ex. price_1Qxxxx…  (abonnement 5,99 €/mois)
-$STRIPE_PRICE_PACK = ""    # ex. price_1Qyyyy…  (pack 5 €)
+$STRIPE_PRICE_SUB  = "price_1U1ZHFI4KzVMrO04HOXdgh47"   # abonnement 5,99 €/mois — tarif du SANDBOX (test)
+$STRIPE_PRICE_PACK = "price_1U1ZHjI4KzVMrO04plv9qyn1"   # pack 5 € — tarif du SANDBOX (test)
+# Passage en live : remplacer ces deux valeurs par les tarifs créés hors
+# sandbox, et ajouter des versions live aux secrets (docs/STRIPE.md §6).
 
 $ENV_VARS = "NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash,GEMINI_LITE_MODEL=gemini-3.5-flash-lite"
 $SECRETS  = "GEMINI_API_KEY=gemini-api-key:latest"

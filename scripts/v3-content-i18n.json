@@ -373,5 +373,357 @@
         "hint": "Sostienes la escala, la producción y el equipo"
       }
     }
+  },
+  "phases": {
+    "en": {
+      "comprendre": {
+        "label": "Understanding",
+        "short": "Understanding",
+        "help": "Read the code and point to the right line."
+      },
+      "accompagne": {
+        "label": "Guided practice",
+        "short": "Guided",
+        "help": "Redo the move, with the demo alongside."
+      },
+      "autonomie": {
+        "label": "Solo practice",
+        "short": "Solo",
+        "help": "Write it yourself, no model."
+      }
+    },
+    "es": {
+      "comprendre": {
+        "label": "Comprensión",
+        "short": "Comprensión",
+        "help": "Leer el código y señalar la línea correcta."
+      },
+      "accompagne": {
+        "label": "Práctica guiada",
+        "short": "Guiada",
+        "help": "Repetir el gesto, con la demo al lado."
+      },
+      "autonomie": {
+        "label": "Práctica autónoma",
+        "short": "Autónoma",
+        "help": "Escribirlo tú mismo, sin modelo."
+      }
+    }
+  },
+  "jargon": {
+    "en": {
+      "j-fonction": {
+        "title": "Function",
+        "desc": "A named recipe: you give it ingredients, it returns a result.",
+        "code": "def area(w, h):\n    return w * h"
+      },
+      "j-methode": {
+        "title": "Method",
+        "desc": "A function attached to a value — you call it with a dot.",
+        "code": "\"cat\".upper()\ngrades.append(18)"
+      },
+      "j-classe": {
+        "title": "Class",
+        "desc": "An object's blueprint: its data and its actions.",
+        "code": "class Dog:\n  def bark(self):\n    print(\"Woof\")"
+      },
+      "j-objet": {
+        "title": "Object",
+        "desc": "A value built from a class — in Python, everything is an object.",
+        "code": "rex = Dog()\nrex.bark()  # Woof"
+      },
+      "j-param": {
+        "title": "Parameter & argument",
+        "desc": "The parameter is the name in the definition; the argument is the value sent.",
+        "code": "def greet(name):   # name = parameter\n    ...\ngreet(\"Alice\")     # \"Alice\" = argument"
+      },
+      "j-module": {
+        "title": "Module & library",
+        "desc": "Code already written that you import so you don't redo everything.",
+        "code": "import random\nrandom.randint(1, 6)"
+      },
+      "j-syntaxe": {
+        "title": "Syntax",
+        "desc": "The language's writing rules: Python's grammar.",
+        "code": "if age > 18    # ← the : is missing\n# SyntaxError"
+      },
+      "j-indent": {
+        "title": "Indentation",
+        "desc": "The 4-space shift that says “this is inside the block”.",
+        "code": "if age >= 18:\n    print(\"adult\")   # inside the if"
+      },
+      "j-bool": {
+        "title": "Boolean",
+        "desc": "A value that can only be True or False.",
+        "code": "adult = age >= 18\nprint(adult)  # True or False"
+      },
+      "j-string": {
+        "title": "String",
+        "desc": "Text between quotes — even “42” can be a string.",
+        "code": "word = \"42\"\nword + 1   # TypeError\nint(word) + 1  # 43"
+      },
+      "j-bug": {
+        "title": "Bug & exception",
+        "desc": "The bug is the logic error; the exception is the error signal Python raises.",
+        "code": "# IndexError, ValueError, TypeError…\n# Read the LAST line of the message"
+      },
+      "j-algo": {
+        "title": "Algorithm",
+        "desc": "The sequence of steps that solves a problem — before writing any code.",
+        "code": "BEGIN → read → sort → display → END"
+      },
+      "j-comment": {
+        "title": "Comment",
+        "desc": "A note for humans, ignored by Python.",
+        "code": "# this is a comment\nprint(\"ok\")  # end of line"
+      }
+    },
+    "es": {
+      "j-fonction": {
+        "title": "Función",
+        "desc": "Una receta con nombre: le das ingredientes y devuelve un resultado.",
+        "code": "def area(l, h):\n    return l * h"
+      },
+      "j-methode": {
+        "title": "Método",
+        "desc": "Una función unida a un valor — se llama con un punto.",
+        "code": "\"gato\".upper()\nnotas.append(18)"
+      },
+      "j-classe": {
+        "title": "Clase",
+        "desc": "El plano de fabricación de un objeto: sus datos y sus acciones.",
+        "code": "class Perro:\n  def ladrar(self):\n    print(\"Guau\")"
+      },
+      "j-objet": {
+        "title": "Objeto",
+        "desc": "Un valor creado a partir de una clase — en Python, todo es un objeto.",
+        "code": "rex = Perro()\nrex.ladrar()  # Guau"
+      },
+      "j-param": {
+        "title": "Parámetro y argumento",
+        "desc": "El parámetro es el nombre en la definición; el argumento es el valor enviado.",
+        "code": "def saludar(nombre):  # nombre = parámetro\n    ...\nsaludar(\"Alicia\")     # \"Alicia\" = argumento"
+      },
+      "j-module": {
+        "title": "Módulo y biblioteca",
+        "desc": "Código ya escrito que se importa para no rehacerlo todo.",
+        "code": "import random\nrandom.randint(1, 6)"
+      },
+      "j-syntaxe": {
+        "title": "Sintaxis",
+        "desc": "Las reglas de escritura del lenguaje: la gramática de Python.",
+        "code": "if edad > 18   # ← falta el :\n# SyntaxError"
+      },
+      "j-indent": {
+        "title": "Indentación",
+        "desc": "El desplazamiento de 4 espacios que dice «esto está dentro del bloque».",
+        "code": "if edad >= 18:\n    print(\"adulto\")   # dentro del if"
+      },
+      "j-bool": {
+        "title": "Booleano",
+        "desc": "Un valor que solo puede ser True o False.",
+        "code": "adulto = edad >= 18\nprint(adulto)  # True o False"
+      },
+      "j-string": {
+        "title": "Cadena (string)",
+        "desc": "Texto entre comillas — incluso «42» puede ser una cadena.",
+        "code": "palabra = \"42\"\npalabra + 1   # TypeError\nint(palabra) + 1  # 43"
+      },
+      "j-bug": {
+        "title": "Bug y excepción",
+        "desc": "El bug es el error de lógica; la excepción es la señal de error que lanza Python.",
+        "code": "# IndexError, ValueError, TypeError…\n# Lee la ÚLTIMA línea del mensaje"
+      },
+      "j-algo": {
+        "title": "Algoritmo",
+        "desc": "La serie de pasos que resuelve un problema — antes incluso de escribir código.",
+        "code": "INICIO → leer → ordenar → mostrar → FIN"
+      },
+      "j-comment": {
+        "title": "Comentario",
+        "desc": "Una nota para los humanos, ignorada por Python.",
+        "code": "# esto es un comentario\nprint(\"ok\")  # fin de línea"
+      }
+    }
+  },
+  "cards": {
+    "en": {
+      "print()": {
+        "cat": "Basics",
+        "desc": "Shows a value in the terminal."
+      },
+      "input()": {
+        "cat": "Basics",
+        "desc": "Asks a question and gets the answer back — always as text."
+      },
+      "Variables": {
+        "cat": "Basics",
+        "desc": "Name a piece of data to reuse it without retyping it."
+      },
+      "len()": {
+        "cat": "Basics",
+        "desc": "The length of a text or a list."
+      },
+      "f-string": {
+        "cat": "Text",
+        "desc": "Slip a variable into a text using braces."
+      },
+      ".upper() / .lower()": {
+        "cat": "Text",
+        "desc": "All uppercase, or all lowercase."
+      },
+      ".strip()": {
+        "cat": "Text",
+        "desc": "Removes spaces at the start and the end."
+      },
+      ".split()": {
+        "cat": "Text",
+        "desc": "Cuts a text into a list of pieces."
+      },
+      ".replace()": {
+        "cat": "Text",
+        "desc": "Replaces one piece of text with another."
+      },
+      "Listes": {
+        "cat": "Lists",
+        "desc": "An ordered sequence of values, numbered from 0."
+      },
+      ".append()": {
+        "cat": "Lists",
+        "desc": "Adds an item at the end of a list."
+      },
+      "Dictionnaires": {
+        "cat": "Lists",
+        "desc": "Key → value pairs, to find things by name."
+      },
+      "if / elif / else": {
+        "cat": "Decisions",
+        "desc": "Pick a path depending on a condition."
+      },
+      "for … in": {
+        "cat": "Loops",
+        "desc": "Repeat an action for each item."
+      },
+      "while": {
+        "cat": "Loops",
+        "desc": "Repeat as long as a condition stays true."
+      },
+      "range()": {
+        "cat": "Loops",
+        "desc": "A sequence of numbers to walk through."
+      },
+      "def / return": {
+        "cat": "Functions",
+        "desc": "Define a reusable recipe that returns a result."
+      },
+      "try / except": {
+        "cat": "Errors",
+        "desc": "Attempt an action and catch the error if it happens."
+      },
+      "sorted()": {
+        "cat": "Lists",
+        "desc": "A sorted copy of the list — the original stays put."
+      }
+    },
+    "es": {
+      "print()": {
+        "cat": "Fundamentos",
+        "desc": "Muestra un valor en el terminal."
+      },
+      "input()": {
+        "cat": "Fundamentos",
+        "desc": "Hace una pregunta y recoge la respuesta — siempre como texto."
+      },
+      "Variables": {
+        "cat": "Fundamentos",
+        "desc": "Nombrar un dato para reutilizarlo sin volver a escribirlo."
+      },
+      "len()": {
+        "cat": "Fundamentos",
+        "desc": "La longitud de un texto o de una lista."
+      },
+      "f-string": {
+        "cat": "Texto",
+        "desc": "Insertar una variable en un texto con llaves."
+      },
+      ".upper() / .lower()": {
+        "cat": "Texto",
+        "desc": "Todo en mayúsculas, o todo en minúsculas."
+      },
+      ".strip()": {
+        "cat": "Texto",
+        "desc": "Quita los espacios al principio y al final."
+      },
+      ".split()": {
+        "cat": "Texto",
+        "desc": "Corta un texto en una lista de trozos."
+      },
+      ".replace()": {
+        "cat": "Texto",
+        "desc": "Reemplaza un trozo de texto por otro."
+      },
+      "Listes": {
+        "cat": "Listas",
+        "desc": "Una secuencia ordenada de valores, numerada desde 0."
+      },
+      ".append()": {
+        "cat": "Listas",
+        "desc": "Añade un elemento al final de una lista."
+      },
+      "Dictionnaires": {
+        "cat": "Listas",
+        "desc": "Pares clave → valor, para encontrar por nombre."
+      },
+      "if / elif / else": {
+        "cat": "Decisiones",
+        "desc": "Elegir un camino según una condición."
+      },
+      "for … in": {
+        "cat": "Bucles",
+        "desc": "Repetir una acción para cada elemento."
+      },
+      "while": {
+        "cat": "Bucles",
+        "desc": "Repetir mientras una condición siga siendo verdadera."
+      },
+      "range()": {
+        "cat": "Bucles",
+        "desc": "Una secuencia de números para recorrer."
+      },
+      "def / return": {
+        "cat": "Funciones",
+        "desc": "Definir una receta reutilizable que devuelve un resultado."
+      },
+      "try / except": {
+        "cat": "Errores",
+        "desc": "Intentar una acción y recuperar el error si ocurre."
+      },
+      "sorted()": {
+        "cat": "Listas",
+        "desc": "Una copia ordenada de la lista — la original no se mueve."
+      }
+    }
+  },
+  "cats": {
+    "en": {
+      "Jargon": "Jargon",
+      "Bases": "Basics",
+      "Texte": "Text",
+      "Listes": "Lists",
+      "Décisions": "Decisions",
+      "Boucles": "Loops",
+      "Fonctions": "Functions",
+      "Erreurs": "Errors"
+    },
+    "es": {
+      "Jargon": "Jerga",
+      "Bases": "Fundamentos",
+      "Texte": "Texto",
+      "Listes": "Listas",
+      "Décisions": "Decisiones",
+      "Boucles": "Bucles",
+      "Fonctions": "Funciones",
+      "Erreurs": "Errores"
+    }
   }
 }

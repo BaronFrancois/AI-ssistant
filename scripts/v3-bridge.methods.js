@@ -270,7 +270,7 @@
           this.setState({ syncOff: true });
           if (!this._saidSyncOff) {
             this._saidSyncOff = true;
-            this.say('Compte connecté, mais la sauvegarde serveur est indisponible pour le moment — votre progression reste locale.', 'bot', 'Compte');
+            this.say(this.tUi('accountLocal'), 'bot', 'Compte');
           }
         }
         return;
@@ -387,6 +387,40 @@
     return out;
   }
 
+  /* ── Textes courts construits en JS (états, filtres, messages) ───────────
+   * Ceux-là ne sont ni du balisage (donc hors catalogue) ni de la donnée
+   * structurée (donc hors applyContentI18n) : ils sont assemblés à la volée
+   * dans le rendu. Un helper suffit, appelé depuis des greffes ciblées. */
+  tUi(key) {
+    const L = {
+      done:      { fr: 'Fait',       en: 'Done',        es: 'Hecho' },
+      assisted:  { fr: 'Fait avec l’IA — à refaire seul', en: 'Done with the AI — redo it alone', es: 'Hecho con la IA — repítelo solo' },
+      current:   { fr: 'En cours',   en: 'In progress', es: 'En curso' },
+      todo:      { fr: 'À faire',    en: 'To do',       es: 'Por hacer' },
+      all:       { fr: 'Tout',       en: 'All',         es: 'Todo' },
+      listenOn:  { fr: 'Écoute active — je propose une aide dès que je vous vois bloquer', en: 'Active listening — I offer help as soon as I see you stuck', es: 'Escucha activa: te propongo ayuda en cuanto te vea atascado' },
+      listenOff: { fr: 'Écoute passive', en: 'Passive listening', es: 'Escucha pasiva' },
+      mentorHello: {
+        fr: 'Je suis votre mentor. Sélectionnez une ligne à gauche puis demandez-moi de la montrer — je vous guide avec ma souris.',
+        en: 'I am your mentor. Select a line on the left, then ask me to point at it — I will guide you with my cursor.',
+        es: 'Soy tu mentor. Selecciona una línea a la izquierda y pídeme que te la señale: te guío con el ratón.',
+      },
+      switched: {
+        fr: 'Interface en français : le chrome, les modules, les fiches et le mentor suivent. main.py est régénéré avec des identifiants anglais — la convention du métier.',
+        en: 'Interface in English: the chrome, modules, cards and mentor all follow. main.py is regenerated with English identifiers — the industry convention.',
+        es: 'Interfaz en español: el chrome, los módulos, las fichas y el mentor lo siguen. main.py se regenera con identificadores en inglés — la convención del sector.',
+      },
+      accountLocal: {
+        fr: 'Compte connecté, mais la sauvegarde serveur est indisponible pour le moment — votre progression reste locale.',
+        en: 'Signed in, but server saving is unavailable right now — your progress stays local.',
+        es: 'Sesión iniciada, pero el guardado en el servidor no está disponible ahora — tu progreso queda local.',
+      },
+    };
+    const lang = (this.state && this.state.lang) || 'fr';
+    const e = L[key];
+    return e ? (e[lang] || e.fr) : '';
+  }
+
   /* ── i18n du CONTENU (données JS du design) ──────────────────────────────
    * MODULES et BRANCHES sont lus depuis une dizaine d'endroits chacun ; les
    * greffer un par un serait fragile. On traduit donc la donnée elle-même,
@@ -399,12 +433,13 @@
     if (!data) return;
     if (this._contentI18nLang === lang) return;
 
-    const patch = (store, table, fields) => {
+    const patch = (store, table, fields, keyField) => {
       if (!store) return;
       // Sauvegarde du français d'origine, une seule fois.
       if (!this._contentFr) this._contentFr = {};
+      const key = keyField || 'id';
       const entries = Array.isArray(store)
-        ? store.map((o) => [o.id, o])
+        ? store.map((o) => [o && o[key], o])
         : Object.entries(store);
       for (const [id, obj] of entries) {
         if (!obj || !id) continue;
@@ -427,6 +462,76 @@
       patch(typeof BRANCHES !== 'undefined' ? BRANCHES : null, 'branches', ['title', 'subtitle', 'summary']);
       patch(typeof LEVELS !== 'undefined' ? LEVELS : null, 'levels', ['label', 'hint']);
       patch(typeof REF_THEMES !== 'undefined' ? REF_THEMES : null, 'themes', ['label', 'sub']);
+      patch(typeof PHASES !== 'undefined' ? PHASES : null, 'phases', ['label', 'short', 'help']);
+      // `code` inclus : les commentaires des extraits sont du matériel
+      // pédagogique, ils doivent suivre la langue comme le reste.
+      patch(typeof JARGON_CARDS !== 'undefined' ? JARGON_CARDS : null, 'jargon', ['title', 'desc', 'code']);
+      // Les fiches de référence n'ont pas d'id : leur titre est technique
+      // (print(), .split()…), donc stable — il sert de clé.
+      patch(typeof REF_CARDS !== 'undefined' ? REF_CARDS : null, 'cards', ['cat', 'desc'], 'title');
+
+      // La catégorie n'est pas qu'un badge : les thèmes filtrent les fiches
+      // par `t.cats.includes(c.cat)`. Traduire l'un sans l'autre viderait
+      // toutes les sections du panneau Connaissances. On traduit donc les
+      // deux avec la MÊME table, dans la même passe.
+      const catMap = lang === 'fr' ? null : (data.cats || {})[lang];
+      const trCat = (v) => (catMap && catMap[v] != null ? catMap[v] : v);
+      if (typeof JARGON_CARDS !== 'undefined' && Array.isArray(JARGON_CARDS)) {
+        for (const card of JARGON_CARDS) {
+          if (!card || !card.id) continue;
+          if (!this._catFr) this._catFr = {};
+          if (this._catFr[card.id] == null) this._catFr[card.id] = card.cat;
+          card.cat = trCat(this._catFr[card.id]);
+        }
+      }
+      if (typeof REF_THEMES !== 'undefined' && Array.isArray(REF_THEMES)) {
+        if (!this._themeCatsFr) this._themeCatsFr = {};
+        for (const t of REF_THEMES) {
+          if (!t || !t.id || !Array.isArray(t.cats)) continue;
+          if (!this._themeCatsFr[t.id]) this._themeCatsFr[t.id] = t.cats.slice();
+          t.cats = this._themeCatsFr[t.id].map(trCat);
+        }
+      }
+
+      // Message d'accueil du mentor : posé dans l'état initial, donc figé en
+      // français au chargement. On ne le retraduit que s'il est resté intact
+      // — jamais question d'écraser une vraie conversation.
+      if (this.state && Array.isArray(this.state.thread) && this.state.thread.length) {
+        const first = this.state.thread[0];
+        if (!this._helloFr && first && first.role === 'bot') this._helloFr = first.text;
+        if (first && first.role === 'bot' && this._helloFr && first.text === this._helloFr) {
+          const translated = this.tUi('mentorHello');
+          if (translated && translated !== first.text) {
+            const thread = this.state.thread.slice();
+            thread[0] = Object.assign({}, first, { text: translated });
+            this._helloFr = translated;
+            setTimeout(() => this.setState({ thread }), 0);
+          }
+        }
+      }
+
+      // Jalons : OBJ_I18N contient déjà leurs traductions, mais le design ne
+      // les appliquait qu'à la carte Objectif — la liste Compétences lisait
+      // obj.title brut. On traduit la donnée elle-même : toutes les vues
+      // suivent, sans greffer chaque point de rendu.
+      if (typeof OBJ_I18N !== 'undefined' && OBJ_I18N) {
+        const lists = [];
+        if (typeof MILESTONES !== 'undefined' && MILESTONES) lists.push(...Object.values(MILESTONES));
+        if (typeof DEFAULT_MILESTONES !== 'undefined') lists.push(DEFAULT_MILESTONES);
+        if (typeof PERSO_ALL_JALONS !== 'undefined') lists.push(PERSO_ALL_JALONS);
+        if (!this._objFr) this._objFr = {};
+        const tr = lang === 'fr' ? null : (OBJ_I18N[lang] || {});
+        for (const list of lists) {
+          if (!Array.isArray(list)) continue;
+          for (const j of list) {
+            if (!j || !j.id) continue;
+            if (!this._objFr[j.id]) this._objFr[j.id] = { t: j.title, i: j.instruction };
+            const e = tr && tr[j.id];
+            j.title = (e && e.t) != null ? e.t : this._objFr[j.id].t;
+            j.instruction = (e && e.i) != null ? e.i : this._objFr[j.id].i;
+          }
+        }
+      }
 
       // TIER_LABEL est une table plate id → texte : forme différente des
       // objets ci-dessus, on la traite à part depuis les mêmes traductions.

@@ -300,6 +300,46 @@ html = replaceOnce(
     'placeholder="{{ i_a_pseudo }}"'
   );
 
+  // Textes courts assemblés en JS dans le rendu (états de jalon, filtre
+  // « Tout », libellé d'écoute, messages du mentor). Ni balisage ni donnée
+  // structurée : on branche chaque site sur le helper tUi du pont.
+  {
+    const swap = (label, from, to, expected) => {
+      const n = html.split(from).length - 1;
+      if (n !== expected) {
+        throw new Error(
+          `[build-v3] ancrage « ${label} » : ${n} occurrence(s), ${expected} attendue(s). ` +
+          `L'export a changé — ajuster scripts/build-v3.mjs.`
+        );
+      }
+      html = html.split(from).join(to);
+    };
+
+    swap(
+      'états de jalon (fait / assisté)',
+      "(assisted ? 'Fait avec l\\u2019IA — à refaire seul' : 'Fait')",
+      "(assisted ? this.tUi('assisted') : this.tUi('done'))",
+      1
+    );
+    swap('état de jalon (fait, liste plate)', "state: done ? 'Fait' :", "state: done ? this.tUi('done') :", 1);
+    swap("états de jalon (en cours / à faire)", "(current ? 'En cours' : 'À faire')", "(current ? this.tUi('current') : this.tUi('todo'))", 2);
+    swap('filtre « Tout » des fiches', "label: 'Tout'", "label: this.tUi('all')", 1);
+    // Le message de bascule annonçait « Leçons et fiches seront traduites par
+    // le LLM en production » — ce n'est plus vrai, elles le sont maintenant.
+    swap(
+      'message de bascule de langue',
+      "this.say('Interface en ' + l.native + ' : chrome traduit et main.py regénéré — identifiants en anglais (bonne pratique de l\\u2019industrie), commentaires et messages dans votre langue. Leçons et fiches seront traduites par le LLM en production.')",
+      "this.say(this.tUi('switched'))",
+      1
+    );
+    swap(
+      "libellé d'écoute passive",
+      `s.listening ? "Écoute active — je propose une aide dès que je vous vois bloquer" : "Écoute passive"`,
+      "s.listening ? this.tUi('listenOn') : this.tUi('listenOff')",
+      1
+    );
+  }
+
   // Clés posées par une greffe explicite ci-dessus : la boucle ne les trouvera
   // pas comme littéral, c'est normal — les exclure du rapport « introuvables »
   // pour qu'il ne signale que de vraies dérives de l'export.
@@ -333,7 +373,7 @@ html = replaceOnce(
   // catalogue ci-dessus ne couvre que le balisage ; celui-ci est appliqué en
   // place par le pont au changement de langue.
   const contentI18n = JSON.parse(read('scripts/v3-content-i18n.json'));
-  const contentTables = ['modules', 'branches', 'levels', 'themes'];
+  const contentTables = ['modules', 'branches', 'levels', 'themes', 'phases', 'jargon', 'cards', 'cats'];
   const contentCount = contentTables.reduce(
     (n, t) => n + Object.keys((contentI18n[t] || {}).en || {}).length,
     0

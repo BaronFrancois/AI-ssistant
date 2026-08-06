@@ -28,19 +28,17 @@ Remove-Item "$env:TEMP\sk.txt"
 gcloud secrets add-iam-policy-binding stripe-secret-key --member "serviceAccount:aissistant-run@aissistant-504617.iam.gserviceaccount.com" --role "roles/secretmanager.secretAccessor"
 ```
 
-(Le secret du webhook arrive à l'étape 4 — même recette.)
+(Le secret du webhook : étape 3, juste après — même recette.)
 
-## 3. Renseigner les prix et déployer
+## 3. Le webhook et son secret (AVANT le déploiement)
 
-Dans `scripts/deploy-cloudrun.ps1`, remplissez `$STRIPE_PRICE_SUB` et
-`$STRIPE_PRICE_PACK`, puis `./scripts/deploy-cloudrun.ps1`. Le script inclut
-alors secrets et prix dans le déploiement — et comme ils sont DANS le script,
-**aucun redéploiement futur ne les effacera** (piège du `--set-env-vars` qui
-remplace tout : neutralisé).
+> Pourquoi avant ? Dès que les prix sont renseignés, le script de déploiement
+> référence les DEUX secrets Stripe : ils doivent exister dans le coffre, sinon
+> Cloud Run refuse la révision. Webhook d'abord = un seul déploiement. (Stripe
+> accepte une URL qui ne répond pas encore : rien n'est testé à la création.)
 
-## 4. Le webhook (après le premier déploiement Stripe)
-
-Dashboard → Développeurs → **Webhooks** → « Ajouter une destination » :
+Dashboard (dans le **sandbox** en mode test) → Développeurs → **Webhooks**
+(ou « Destinations d'événements ») → « Ajouter une destination » :
 
 - URL : `https://aissistant-930057531442.europe-west1.run.app/api/billing/webhook`
 - Événements à sélectionner (exactement ces trois) :
@@ -56,8 +54,13 @@ Remove-Item "$env:TEMP\wh.txt"
 gcloud secrets add-iam-policy-binding stripe-webhook-secret --member "serviceAccount:aissistant-run@aissistant-504617.iam.gserviceaccount.com" --role "roles/secretmanager.secretAccessor"
 ```
 
-Puis un dernier `./scripts/deploy-cloudrun.ps1` pour que le service lise le
-nouveau secret.
+## 4. Renseigner les prix et déployer (une seule fois)
+
+Dans `scripts/deploy-cloudrun.ps1`, remplissez `$STRIPE_PRICE_SUB` et
+`$STRIPE_PRICE_PACK`, puis `./scripts/deploy-cloudrun.ps1`. Le script inclut
+alors secrets et prix dans le déploiement — et comme ils sont DANS le script,
+**aucun redéploiement futur ne les effacera** (piège du `--set-env-vars` qui
+remplace tout : neutralisé).
 
 ## 5. Le test qui fait plaisir (mode test)
 
