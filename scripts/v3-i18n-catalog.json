@@ -1,129 +1,872 @@
 [
-  {"k":"i_ws","fr":"Workspace","en":"Workspace","es":"Espacio de trabajo"},
-  {"k":"i_rename2","fr":"Double-clic pour renommer","en":"Double-click to rename","es":"Doble clic para renombrar"},
-  {"k":"i_rename","fr":"Double-cliquer pour renommer","en":"Double-click to rename","es":"Doble clic para renombrar"},
-  {"k":"i_resize","fr":"Glisser pour redimensionner","en":"Drag to resize","es":"Arrastra para redimensionar"},
-  {"k":"i_down","fr":"Descendre","en":"Move down","es":"Bajar"},
-  {"k":"i_up","fr":"Monter","en":"Move up","es":"Subir"},
-  {"k":"i_done_toggle","fr":"Marquer fait / à faire","en":"Mark done / to do","es":"Marcar hecho / pendiente"},
-  {"k":"i_newfile","fr":"Nouveau fichier","en":"New file","es":"Nuevo archivo"},
-  {"k":"i_delfile","fr":"Supprimer le fichier","en":"Delete file","es":"Eliminar archivo"},
-  {"k":"i_prevstep","fr":"Étape précédente","en":"Previous step","es":"Paso anterior"},
-  {"k":"i_nextstep","fr":"Étape suivante","en":"Next step","es":"Paso siguiente"},
-  {"k":"i_email","fr":"Adresse e-mail","en":"Email address","es":"Correo electrónico"},
-  {"k":"i_screen","fr":"Analyser mon écran (capture)","en":"Analyze my screen (capture)","es":"Analizar mi pantalla (captura)"},
-  {"k":"i_pricing_h","fr":"Apprendre reste gratuit. Le mentor se compte.","en":"Learning stays free. Mentor replies are counted.","es":"Aprender sigue siendo gratis. El mentor se cuenta."},
-  {"k":"i_realproj","fr":"Apprendre sur un vrai projet","en":"Learn on a real project","es":"Aprender con un proyecto real"},
-  {"k":"i_term_tip","fr":"Astuce : Ctrl+clic sur une ligne de résultat pour l'expliquer.","en":"Tip: Ctrl+click an output line to have it explained.","es":"Consejo: Ctrl+clic en una línea del resultado para explicarla."},
-  {"k":"i_algo_h","fr":"Atelier algorithmie","en":"Algorithm workshop","es":"Taller de algoritmos"},
-  {"k":"i_noperso","fr":"Aucun projet perso pour l'instant","en":"No personal project yet","es":"Aún no hay proyecto personal"},
-  {"k":"i_noprereq","fr":"Aucun prérequis — ouvrez ce qui vous intéresse","en":"No prerequisites — open whatever interests you","es":"Sin requisitos: abre lo que te interese"},
-  {"k":"i_sandbox","fr":"Bac d'essai","en":"Sandbox","es":"Zona de pruebas"},
-  {"k":"i_algo_out_ph","fr":"Ce que l'algorithme rend ou affiche","en":"What the algorithm returns or displays","es":"Lo que el algoritmo devuelve o muestra"},
-  {"k":"i_fb_ph","fr":"Ce qui s'est passé, ou ce que vous aimeriez pouvoir faire…","en":"What happened, or what you wish you could do…","es":"Qué pasó, o qué te gustaría poder hacer…"},
-  {"k":"i_theme","fr":"Changer de thème","en":"Switch theme","es":"Cambiar tema"},
-  {"k":"i_theme_all","fr":"Changer de thème — tout est ouvert","en":"Switch theme — everything is open","es":"Cambiar tema: todo está abierto"},
-  {"k":"i_lang_ph","fr":"Chercher une langue…","en":"Search a language…","es":"Buscar un idioma…"},
-  {"k":"i_nextmod","fr":"Choisir le module suivant","en":"Choose the next module","es":"Elegir el siguiente módulo"},
-  {"k":"i_run_hint","fr":"Cliquez « Lancer » pour voir la sortie.","en":"Click “Run” to see the output.","es":"Pulsa «Ejecutar» para ver la salida."},
-  {"k":"i_open_big","fr":"Continuer dans le grand éditeur, sans toucher à la leçon en cours","en":"Continue in the main editor, without touching the current lesson","es":"Continuar en el editor grande, sin tocar la lección en curso"},
-  {"k":"i_signup","fr":"Créer un compte","en":"Create account","es":"Crear una cuenta"},
-  {"k":"i_askplan","fr":"Demander un plan au mentor","en":"Ask the mentor for a plan","es":"Pedir un plan al mentor"},
-  {"k":"i_askai","fr":"Demander à l'IA","en":"Ask the AI","es":"Preguntar a la IA"},
-  {"k":"i_indent_t","fr":"Décaler / ramener à gauche","en":"Indent / outdent","es":"Sangrar / quitar sangría"},
-  {"k":"i_drop_here","fr":"Dépose une étape ici","en":"Drop a step here","es":"Suelta un paso aquí"},
-  {"k":"i_clear_try","fr":"Effacer et essayer","en":"Clear and try","es":"Borrar y probar"},
-  {"k":"i_algo_lang","fr":"En langage d'algo, pas en Python. Une action par ligne.","en":"In algorithm language, not Python. One action per line.","es":"En lenguaje de algoritmo, no en Python. Una acción por línea."},
-  {"k":"i_inputs","fr":"Entrées","en":"Inputs","es":"Entradas"},
-  {"k":"i_send","fr":"Envoyer","en":"Send","es":"Enviar"},
-  {"k":"i_try_sample","fr":"Essayer avec un projet d'exemple","en":"Try with a sample project","es":"Probar con un proyecto de ejemplo"},
-  {"k":"i_try_nonpy","fr":"Essayer avec un projet non-Python","en":"Try with a non-Python project","es":"Probar con un proyecto que no es Python"},
-  {"k":"i_idea_ph","fr":"Ex. : un quiz de capitales, un suivi de dépenses, un pierre-feuille-ciseaux…","en":"E.g.: a capitals quiz, an expense tracker, rock-paper-scissors…","es":"Ej.: un quiz de capitales, un control de gastos, un piedra-papel-tijera…"},
-  {"k":"i_exercises","fr":"Exercices","en":"Exercises","es":"Ejercicios"},
-  {"k":"i_run_t","fr":"Exécuter le script","en":"Run the script","es":"Ejecutar el script"},
-  {"k":"i_doforme","fr":"Fais-le pour moi — le mentor montre où, explique pourquoi, puis exécute","en":"Do it for me — the mentor shows where, explains why, then runs it","es":"Hazlo por mí: el mentor muestra dónde, explica por qué y luego ejecuta"},
-  {"k":"i_close","fr":"Fermer","en":"Close","es":"Cerrar"},
-  {"k":"i_close_tab","fr":"Fermer l'onglet","en":"Close tab","es":"Cerrar pestaña"},
-  {"k":"i_plan_badge","fr":"Formule découverte · progression synchronisée","en":"Free plan · progress synced","es":"Plan gratuito · progreso sincronizado"},
-  {"k":"i_plans","fr":"Formules","en":"Plans","es":"Planes"},
-  {"k":"i_keep_perso","fr":"Garder dans Perso","en":"Keep in Personal","es":"Guardar en Personal"},
-  {"k":"i_drag_center","fr":"Glisse-les au centre, ou clique la flèche.","en":"Drag them to the center, or click the arrow.","es":"Arrástralos al centro o pulsa la flecha."},
-  {"k":"i_import_my","fr":"Importer mon projet","en":"Import my project","es":"Importar mi proyecto"},
-  {"k":"i_import_or","fr":"Importer ou proposer un projet","en":"Import or suggest a project","es":"Importar o proponer un proyecto"},
-  {"k":"i_import_t","fr":"Importer ou proposer un projet — le mentor l'analyse et prépare des exercices personnalisés","en":"Import or suggest a project — the mentor analyzes it and prepares personalized exercises","es":"Importa o propón un proyecto: el mentor lo analiza y prepara ejercicios personalizados"},
-  {"k":"i_stuck","fr":"Je bloque","en":"I'm stuck","es":"Estoy atascado"},
-  {"k":"i_watching","fr":"Je regarde — je valide dès que c'est en place.","en":"I'm watching — I'll validate as soon as it's in place.","es":"Estoy mirando: valido en cuanto esté listo."},
-  {"k":"i_testsee","fr":"Je teste et je vois","en":"I try it and see","es":"Pruebo y veo"},
-  {"k":"i_mystery","fr":"Jeu du nombre mystère","en":"Mystery number game","es":"Juego del número misterioso"},
-  {"k":"i_sol_hint","fr":"La réponse s'affiche sur le code : appliquez-la, ou refaites-la vous-même.","en":"The answer appears on the code: apply it, or redo it yourself.","es":"La respuesta aparece sobre el código: aplícala o rehazla tú mismo."},
-  {"k":"i_run","fr":"Lancer","en":"Run","es":"Ejecutar"},
-  {"k":"i_algo_lang2","fr":"Langage d'algo (à traduire en Python)","en":"Algorithm language (to translate into Python)","es":"Lenguaje de algoritmo (para traducir a Python)"},
-  {"k":"i_lang_t","fr":"Langue de l'interface","en":"Interface language","es":"Idioma de la interfaz"},
-  {"k":"i_fb_attach","fr":"Le fichier ouvert et l'étape en cours sont joints automatiquement.","en":"The open file and current step are attached automatically.","es":"El archivo abierto y el paso actual se adjuntan automáticamente."},
-  {"k":"i_explain_sub","fr":"Le mentor désigne les lignes et explique, sans donner la réponse.","en":"The mentor points at the lines and explains, without giving the answer.","es":"El mentor señala las líneas y explica, sin dar la respuesta."},
-  {"k":"i_mentor_knows","fr":"Le mentor peut répondre à la place des fiches — il connaît tout Python.","en":"The mentor can answer instead of the cards — it knows all of Python.","es":"El mentor puede responder en lugar de las fichas: conoce todo Python."},
-  {"k":"i_algo_in_ph","fr":"Les données que l'algorithme reçoit","en":"The data the algorithm receives","es":"Los datos que recibe el algoritmo"},
-  {"k":"i_lang_note","fr":"Maquette : les onglets changent de langue, la traduction complète du contenu arrive.","en":"The interface switches language; full content translation is rolling out.","es":"La interfaz cambia de idioma; la traducción completa del contenido está en camino."},
-  {"k":"i_mentor_ia","fr":"Mentor IA","en":"AI Mentor","es":"Mentor IA"},
-  {"k":"i_fb_thanks","fr":"Merci — c'est parti. Vous pouvez en envoyer un autre.","en":"Thanks — sent. You can send another one.","es":"Gracias, enviado. Puedes mandar otro."},
-  {"k":"i_myalgos","fr":"Mes propres algos","en":"My own algorithms","es":"Mis propios algoritmos"},
-  {"k":"i_sandbox_note","fr":"Modifiez, cassez, relancez — rien ne sort de ce bac.","en":"Change it, break it, rerun it — nothing leaves this sandbox.","es":"Modifica, rompe, vuelve a ejecutar: nada sale de esta zona."},
-  {"k":"i_showme","fr":"Montre-moi","en":"Show me","es":"Muéstrame"},
-  {"k":"i_show_order","fr":"Montre-moi l'ordre attendu","en":"Show me the expected order","es":"Muéstrame el orden esperado"},
-  {"k":"i_password","fr":"Mot de passe","en":"Password","es":"Contraseña"},
-  {"k":"i_newfolder","fr":"Nouveau dossier","en":"New folder","es":"Nueva carpeta"},
-  {"k":"i_newterm","fr":"Nouveau terminal","en":"New terminal","es":"Nueva terminal"},
-  {"k":"i_goal","fr":"Objectif","en":"Goal","es":"Objetivo"},
-  {"k":"i_goal_set","fr":"Objectif visible, entrées et sorties posées.","en":"Goal visible, inputs and outputs set.","es":"Objetivo visible, entradas y salidas definidas."},
-  {"k":"i_open","fr":"Ouvrir","en":"Open","es":"Abrir"},
-  {"k":"i_open_editor","fr":"Ouvrir dans l'Éditeur","en":"Open in the Editor","es":"Abrir en el Editor"},
-  {"k":"i_open_editor2","fr":"Ouvrir dans l'éditeur","en":"Open in the editor","es":"Abrir en el editor"},
-  {"k":"i_path","fr":"Parcours","en":"Path","es":"Recorrido"},
-  {"k":"i_noaccount","fr":"Pas encore de compte ?","en":"No account yet?","es":"¿Aún sin cuenta?"},
-  {"k":"i_skip","fr":"Passer","en":"Skip","es":"Omitir"},
-  {"k":"i_skip_guide","fr":"Passer le guide","en":"Skip the guide","es":"Omitir la guía"},
-  {"k":"i_put_example","fr":"Pose un exemple complet (usages courants + bug fréquent) dans l'éditeur","en":"Puts a full example (common uses + frequent bug) into the editor","es":"Coloca un ejemplo completo (usos comunes + error frecuente) en el editor"},
-  {"k":"i_suggest","fr":"Proposer une idée de projet","en":"Suggest a project idea","es":"Proponer una idea de proyecto"},
-  {"k":"i_prev","fr":"Précédent","en":"Previous","es":"Anterior"},
-  {"k":"i_algo_goal_ph","fr":"Que doit faire votre algorithme ?","en":"What should your algorithm do?","es":"¿Qué debe hacer tu algoritmo?"},
-  {"k":"i_perso_note","fr":"Questions et exercices préparés par le mentor à partir de VOTRE code.","en":"Questions and exercises prepared by the mentor from YOUR code.","es":"Preguntas y ejercicios preparados por el mentor a partir de TU código."},
-  {"k":"i_order_h","fr":"Ranger le plan, puis l'écrire soi-même","en":"Order the plan, then write it yourself","es":"Ordena el plan y luego escríbelo tú"},
-  {"k":"i_search_ph","fr":"Rechercher…","en":"Search…","es":"Buscar…"},
-  {"k":"i_shuffle","fr":"Remélanger les étapes","en":"Reshuffle the steps","es":"Volver a mezclar los pasos"},
-  {"k":"i_remove","fr":"Retirer","en":"Remove","es":"Quitar"},
-  {"k":"i_theme_fold","fr":"Réduire / agrandir ce thème","en":"Collapse / expand this theme","es":"Plegar / desplegar este tema"},
-  {"k":"i_signin","fr":"Se connecter","en":"Sign in","es":"Iniciar sesión"},
-  {"k":"i_signout","fr":"Se déconnecter","en":"Sign out","es":"Cerrar sesión"},
-  {"k":"i_fb_t","fr":"Signaler un bug ou proposer une idée","en":"Report a bug or suggest an idea","es":"Informar de un error o proponer una idea"},
-  {"k":"i_sim_js","fr":"Simule l'import d'un projet JavaScript","en":"Simulates importing a JavaScript project","es":"Simula la importación de un proyecto JavaScript"},
-  {"k":"i_outputs","fr":"Sorties","en":"Outputs","es":"Salidas"},
-  {"k":"i_next","fr":"Suivant","en":"Next","es":"Siguiente"},
-  {"k":"i_delfolder","fr":"Supprimer le dossier","en":"Delete folder","es":"Eliminar carpeta"},
-  {"k":"i_kbd_t","fr":"Tab / Maj+Tab : indenter · Ctrl+D : dupliquer la ligne · Ctrl+/ : commenter · Ctrl+Z : annuler","en":"Tab / Shift+Tab: indent · Ctrl+D: duplicate line · Ctrl+/: comment · Ctrl+Z: undo","es":"Tab / Mayús+Tab: sangrar · Ctrl+D: duplicar línea · Ctrl+/: comentar · Ctrl+Z: deshacer"},
-  {"k":"i_term_sim","fr":"Terminal — exécution simulée","en":"Terminal — simulated run","es":"Terminal: ejecución simulada"},
-  {"k":"i_all_placed","fr":"Toutes les étapes sont posées. Vérifie l'ordre au centre.","en":"All steps are placed. Check the order in the center.","es":"Todos los pasos están colocados. Revisa el orden en el centro."},
-  {"k":"i_to_python","fr":"Traduire en Python dans l'éditeur","en":"Translate to Python in the editor","es":"Traducir a Python en el editor"},
-  {"k":"i_bug","fr":"Un bug","en":"A bug","es":"Un error"},
-  {"k":"i_fb_sub","fr":"Un bug rencontré, ou quelque chose que vous aimeriez voir. Les deux nous aident autant.","en":"A bug you hit, or something you'd like to see. Both help us equally.","es":"Un error que encontraste o algo que te gustaría ver. Ambos nos ayudan igual."},
-  {"k":"i_help_what","fr":"Un coup de main, c'est quoi ?","en":"What counts as one mentor reply?","es":"¿Qué es una ayuda?"},
-  {"k":"i_idea","fr":"Une idée","en":"An idea","es":"Una idea"},
-  {"k":"i_clearterm","fr":"Vider le terminal","en":"Clear the terminal","es":"Vaciar la terminal"},
-  {"k":"i_flow","fr":"Voir le flux","en":"See the flow","es":"Ver el flujo"},
-  {"k":"i_seeplans","fr":"Voir les formules","en":"See plans","es":"Ver planes"},
-  {"k":"i_algo_empty","fr":"Votre algorithme est vide","en":"Your algorithm is empty","es":"Tu algoritmo está vacío"},
-  {"k":"i_local_note","fr":"Votre progression est enregistrée localement en attendant la connexion au serveur.","en":"Your progress is saved locally until you connect to the server.","es":"Tu progreso se guarda localmente hasta conectar con el servidor."},
-  {"k":"i_ask_ph","fr":"Votre question…","en":"Your question…","es":"Tu pregunta…"},
-  {"k":"i_your_fb","fr":"Votre retour","en":"Your feedback","es":"Tu opinión"},
-  {"k":"i_checkplan","fr":"Vérifier le plan","en":"Check the plan","es":"Comprobar el plan"},
-  {"k":"i_wf_perso","fr":"Workflow perso","en":"Personal workflow","es":"Flujo personal"},
-  {"k":"i_see_ctrl","fr":"pour voir le contrôle du langage","en":"to see the language check","es":"para ver el control de lenguaje"},
-  {"k":"i_cmd_ph","fr":"tapez une commande…","en":"type a command…","es":"escribe un comando…"},
-  {"k":"i_email_ph","fr":"vous@exemple.fr","en":"you@example.com","es":"tu@ejemplo.es"},
-  {"k":"i_mystery2","fr":"« Jeu du nombre mystère » — 2 fichiers Python","en":"“Mystery number game” — 2 Python files","es":"«Juego del número misterioso»: 2 archivos Python"},
-  {"k":"i_clarify","fr":"À clarifier avant de coder","en":"To clarify before coding","es":"Aclarar antes de programar"},
-  {"k":"i_your_turn0","fr":"À toi","en":"Your turn","es":"Te toca"},
-  {"k":"i_your_turn1","fr":"À toi de l'écrire","en":"Your turn to write it","es":"Te toca escribirlo"},
-  {"k":"i_your_turn2","fr":"À vous de jouer","en":"Your turn","es":"Tu turno"},
-  {"k":"i_listen","fr":"Écoute passive","en":"Passive listening","es":"Escucha pasiva"},
-  {"k":"i_shuffled","fr":"Étapes mélangées","en":"Shuffled steps","es":"Pasos mezclados"}
+  {
+    "k": "i_ws",
+    "fr": "Workspace",
+    "en": "Workspace",
+    "es": "Espacio de trabajo"
+  },
+  {
+    "k": "i_rename2",
+    "fr": "Double-clic pour renommer",
+    "en": "Double-click to rename",
+    "es": "Doble clic para renombrar"
+  },
+  {
+    "k": "i_rename",
+    "fr": "Double-cliquer pour renommer",
+    "en": "Double-click to rename",
+    "es": "Doble clic para renombrar"
+  },
+  {
+    "k": "i_resize",
+    "fr": "Glisser pour redimensionner",
+    "en": "Drag to resize",
+    "es": "Arrastra para redimensionar"
+  },
+  {
+    "k": "i_down",
+    "fr": "Descendre",
+    "en": "Move down",
+    "es": "Bajar"
+  },
+  {
+    "k": "i_up",
+    "fr": "Monter",
+    "en": "Move up",
+    "es": "Subir"
+  },
+  {
+    "k": "i_done_toggle",
+    "fr": "Marquer fait / à faire",
+    "en": "Mark done / to do",
+    "es": "Marcar hecho / pendiente"
+  },
+  {
+    "k": "i_newfile",
+    "fr": "Nouveau fichier",
+    "en": "New file",
+    "es": "Nuevo archivo"
+  },
+  {
+    "k": "i_delfile",
+    "fr": "Supprimer le fichier",
+    "en": "Delete file",
+    "es": "Eliminar archivo"
+  },
+  {
+    "k": "i_prevstep",
+    "fr": "Étape précédente",
+    "en": "Previous step",
+    "es": "Paso anterior"
+  },
+  {
+    "k": "i_nextstep",
+    "fr": "Étape suivante",
+    "en": "Next step",
+    "es": "Paso siguiente"
+  },
+  {
+    "k": "i_email",
+    "fr": "Adresse e-mail",
+    "en": "Email address",
+    "es": "Correo electrónico"
+  },
+  {
+    "k": "i_screen",
+    "fr": "Analyser mon écran (capture)",
+    "en": "Analyze my screen (capture)",
+    "es": "Analizar mi pantalla (captura)"
+  },
+  {
+    "k": "i_pricing_h",
+    "fr": "Apprendre reste gratuit. Le mentor se compte.",
+    "en": "Learning stays free. Mentor replies are counted.",
+    "es": "Aprender sigue siendo gratis. El mentor se cuenta."
+  },
+  {
+    "k": "i_realproj",
+    "fr": "Apprendre sur un vrai projet",
+    "en": "Learn on a real project",
+    "es": "Aprender con un proyecto real"
+  },
+  {
+    "k": "i_term_tip",
+    "fr": "Astuce : Ctrl+clic sur une ligne de résultat pour l'expliquer.",
+    "en": "Tip: Ctrl+click an output line to have it explained.",
+    "es": "Consejo: Ctrl+clic en una línea del resultado para explicarla."
+  },
+  {
+    "k": "i_algo_h",
+    "fr": "Atelier algorithmie",
+    "en": "Algorithm workshop",
+    "es": "Taller de algoritmos"
+  },
+  {
+    "k": "i_noperso",
+    "fr": "Aucun projet perso pour l'instant",
+    "en": "No personal project yet",
+    "es": "Aún no hay proyecto personal"
+  },
+  {
+    "k": "i_noprereq",
+    "fr": "Aucun prérequis — ouvrez ce qui vous intéresse",
+    "en": "No prerequisites — open whatever interests you",
+    "es": "Sin requisitos: abre lo que te interese"
+  },
+  {
+    "k": "i_sandbox",
+    "fr": "Bac d'essai",
+    "en": "Sandbox",
+    "es": "Zona de pruebas"
+  },
+  {
+    "k": "i_algo_out_ph",
+    "fr": "Ce que l'algorithme rend ou affiche",
+    "en": "What the algorithm returns or displays",
+    "es": "Lo que el algoritmo devuelve o muestra"
+  },
+  {
+    "k": "i_fb_ph",
+    "fr": "Ce qui s'est passé, ou ce que vous aimeriez pouvoir faire…",
+    "en": "What happened, or what you wish you could do…",
+    "es": "Qué pasó, o qué te gustaría poder hacer…"
+  },
+  {
+    "k": "i_theme",
+    "fr": "Changer de thème",
+    "en": "Switch theme",
+    "es": "Cambiar tema"
+  },
+  {
+    "k": "i_theme_all",
+    "fr": "Changer de thème — tout est ouvert",
+    "en": "Switch theme — everything is open",
+    "es": "Cambiar tema: todo está abierto"
+  },
+  {
+    "k": "i_lang_ph",
+    "fr": "Chercher une langue…",
+    "en": "Search a language…",
+    "es": "Buscar un idioma…"
+  },
+  {
+    "k": "i_nextmod",
+    "fr": "Choisir le module suivant",
+    "en": "Choose the next module",
+    "es": "Elegir el siguiente módulo"
+  },
+  {
+    "k": "i_run_hint",
+    "fr": "Cliquez « Lancer » pour voir la sortie.",
+    "en": "Click “Run” to see the output.",
+    "es": "Pulsa «Ejecutar» para ver la salida."
+  },
+  {
+    "k": "i_open_big",
+    "fr": "Continuer dans le grand éditeur, sans toucher à la leçon en cours",
+    "en": "Continue in the main editor, without touching the current lesson",
+    "es": "Continuar en el editor grande, sin tocar la lección en curso"
+  },
+  {
+    "k": "i_signup",
+    "fr": "Créer un compte",
+    "en": "Create account",
+    "es": "Crear una cuenta"
+  },
+  {
+    "k": "i_askplan",
+    "fr": "Demander un plan au mentor",
+    "en": "Ask the mentor for a plan",
+    "es": "Pedir un plan al mentor"
+  },
+  {
+    "k": "i_askai",
+    "fr": "Demander à l'IA",
+    "en": "Ask the AI",
+    "es": "Preguntar a la IA"
+  },
+  {
+    "k": "i_indent_t",
+    "fr": "Décaler / ramener à gauche",
+    "en": "Indent / outdent",
+    "es": "Sangrar / quitar sangría"
+  },
+  {
+    "k": "i_drop_here",
+    "fr": "Dépose une étape ici",
+    "en": "Drop a step here",
+    "es": "Suelta un paso aquí"
+  },
+  {
+    "k": "i_clear_try",
+    "fr": "Effacer et essayer",
+    "en": "Clear and try",
+    "es": "Borrar y probar"
+  },
+  {
+    "k": "i_algo_lang",
+    "fr": "En langage d'algo, pas en Python. Une action par ligne.",
+    "en": "In algorithm language, not Python. One action per line.",
+    "es": "En lenguaje de algoritmo, no en Python. Una acción por línea."
+  },
+  {
+    "k": "i_inputs",
+    "fr": "Entrées",
+    "en": "Inputs",
+    "es": "Entradas"
+  },
+  {
+    "k": "i_send",
+    "fr": "Envoyer",
+    "en": "Send",
+    "es": "Enviar"
+  },
+  {
+    "k": "i_try_sample",
+    "fr": "Essayer avec un projet d'exemple",
+    "en": "Try with a sample project",
+    "es": "Probar con un proyecto de ejemplo"
+  },
+  {
+    "k": "i_try_nonpy",
+    "fr": "Essayer avec un projet non-Python",
+    "en": "Try with a non-Python project",
+    "es": "Probar con un proyecto que no es Python"
+  },
+  {
+    "k": "i_idea_ph",
+    "fr": "Ex. : un quiz de capitales, un suivi de dépenses, un pierre-feuille-ciseaux…",
+    "en": "E.g.: a capitals quiz, an expense tracker, rock-paper-scissors…",
+    "es": "Ej.: un quiz de capitales, un control de gastos, un piedra-papel-tijera…"
+  },
+  {
+    "k": "i_exercises",
+    "fr": "Exercices",
+    "en": "Exercises",
+    "es": "Ejercicios"
+  },
+  {
+    "k": "i_run_t",
+    "fr": "Exécuter le script",
+    "en": "Run the script",
+    "es": "Ejecutar el script"
+  },
+  {
+    "k": "i_doforme",
+    "fr": "Fais-le pour moi — le mentor montre où, explique pourquoi, puis exécute",
+    "en": "Do it for me — the mentor shows where, explains why, then runs it",
+    "es": "Hazlo por mí: el mentor muestra dónde, explica por qué y luego ejecuta"
+  },
+  {
+    "k": "i_close",
+    "fr": "Fermer",
+    "en": "Close",
+    "es": "Cerrar"
+  },
+  {
+    "k": "i_close_tab",
+    "fr": "Fermer l'onglet",
+    "en": "Close tab",
+    "es": "Cerrar pestaña"
+  },
+  {
+    "k": "i_plan_badge",
+    "fr": "Formule découverte · progression synchronisée",
+    "en": "Free plan · progress synced",
+    "es": "Plan gratuito · progreso sincronizado"
+  },
+  {
+    "k": "i_plans",
+    "fr": "Formules",
+    "en": "Plans",
+    "es": "Planes"
+  },
+  {
+    "k": "i_keep_perso",
+    "fr": "Garder dans Perso",
+    "en": "Keep in Personal",
+    "es": "Guardar en Personal"
+  },
+  {
+    "k": "i_drag_center",
+    "fr": "Glisse-les au centre, ou clique la flèche.",
+    "en": "Drag them to the center, or click the arrow.",
+    "es": "Arrástralos al centro o pulsa la flecha."
+  },
+  {
+    "k": "i_import_my",
+    "fr": "Importer mon projet",
+    "en": "Import my project",
+    "es": "Importar mi proyecto"
+  },
+  {
+    "k": "i_import_or",
+    "fr": "Importer ou proposer un projet",
+    "en": "Import or suggest a project",
+    "es": "Importar o proponer un proyecto"
+  },
+  {
+    "k": "i_import_t",
+    "fr": "Importer ou proposer un projet — le mentor l'analyse et prépare des exercices personnalisés",
+    "en": "Import or suggest a project — the mentor analyzes it and prepares personalized exercises",
+    "es": "Importa o propón un proyecto: el mentor lo analiza y prepara ejercicios personalizados"
+  },
+  {
+    "k": "i_stuck",
+    "fr": "Je bloque",
+    "en": "I'm stuck",
+    "es": "Estoy atascado"
+  },
+  {
+    "k": "i_watching",
+    "fr": "Je regarde — je valide dès que c'est en place.",
+    "en": "I'm watching — I'll validate as soon as it's in place.",
+    "es": "Estoy mirando: valido en cuanto esté listo."
+  },
+  {
+    "k": "i_testsee",
+    "fr": "Je teste et je vois",
+    "en": "I try it and see",
+    "es": "Pruebo y veo"
+  },
+  {
+    "k": "i_mystery",
+    "fr": "Jeu du nombre mystère",
+    "en": "Mystery number game",
+    "es": "Juego del número misterioso"
+  },
+  {
+    "k": "i_sol_hint",
+    "fr": "La réponse s'affiche sur le code : appliquez-la, ou refaites-la vous-même.",
+    "en": "The answer appears on the code: apply it, or redo it yourself.",
+    "es": "La respuesta aparece sobre el código: aplícala o rehazla tú mismo."
+  },
+  {
+    "k": "i_run",
+    "fr": "Lancer",
+    "en": "Run",
+    "es": "Ejecutar"
+  },
+  {
+    "k": "i_algo_lang2",
+    "fr": "Langage d'algo (à traduire en Python)",
+    "en": "Algorithm language (to translate into Python)",
+    "es": "Lenguaje de algoritmo (para traducir a Python)"
+  },
+  {
+    "k": "i_lang_t",
+    "fr": "Langue de l'interface",
+    "en": "Interface language",
+    "es": "Idioma de la interfaz"
+  },
+  {
+    "k": "i_fb_attach",
+    "fr": "Le fichier ouvert et l'étape en cours sont joints automatiquement.",
+    "en": "The open file and current step are attached automatically.",
+    "es": "El archivo abierto y el paso actual se adjuntan automáticamente."
+  },
+  {
+    "k": "i_explain_sub",
+    "fr": "Le mentor désigne les lignes et explique, sans donner la réponse.",
+    "en": "The mentor points at the lines and explains, without giving the answer.",
+    "es": "El mentor señala las líneas y explica, sin dar la respuesta."
+  },
+  {
+    "k": "i_mentor_knows",
+    "fr": "Le mentor peut répondre à la place des fiches — il connaît tout Python.",
+    "en": "The mentor can answer instead of the cards — it knows all of Python.",
+    "es": "El mentor puede responder en lugar de las fichas: conoce todo Python."
+  },
+  {
+    "k": "i_algo_in_ph",
+    "fr": "Les données que l'algorithme reçoit",
+    "en": "The data the algorithm receives",
+    "es": "Los datos que recibe el algoritmo"
+  },
+  {
+    "k": "i_lang_note",
+    "fr": "Maquette : les onglets changent de langue, la traduction complète du contenu arrive.",
+    "en": "The interface switches language; full content translation is rolling out.",
+    "es": "La interfaz cambia de idioma; la traducción completa del contenido está en camino."
+  },
+  {
+    "k": "i_mentor_ia",
+    "fr": "Mentor IA",
+    "en": "AI Mentor",
+    "es": "Mentor IA"
+  },
+  {
+    "k": "i_fb_thanks",
+    "fr": "Merci — c'est parti. Vous pouvez en envoyer un autre.",
+    "en": "Thanks — sent. You can send another one.",
+    "es": "Gracias, enviado. Puedes mandar otro."
+  },
+  {
+    "k": "i_myalgos",
+    "fr": "Mes propres algos",
+    "en": "My own algorithms",
+    "es": "Mis propios algoritmos"
+  },
+  {
+    "k": "i_sandbox_note",
+    "fr": "Modifiez, cassez, relancez — rien ne sort de ce bac.",
+    "en": "Change it, break it, rerun it — nothing leaves this sandbox.",
+    "es": "Modifica, rompe, vuelve a ejecutar: nada sale de esta zona."
+  },
+  {
+    "k": "i_showme",
+    "fr": "Montre-moi",
+    "en": "Show me",
+    "es": "Muéstrame"
+  },
+  {
+    "k": "i_show_order",
+    "fr": "Montre-moi l'ordre attendu",
+    "en": "Show me the expected order",
+    "es": "Muéstrame el orden esperado"
+  },
+  {
+    "k": "i_password",
+    "fr": "Mot de passe",
+    "en": "Password",
+    "es": "Contraseña"
+  },
+  {
+    "k": "i_newfolder",
+    "fr": "Nouveau dossier",
+    "en": "New folder",
+    "es": "Nueva carpeta"
+  },
+  {
+    "k": "i_newterm",
+    "fr": "Nouveau terminal",
+    "en": "New terminal",
+    "es": "Nueva terminal"
+  },
+  {
+    "k": "i_goal",
+    "fr": "Objectif",
+    "en": "Goal",
+    "es": "Objetivo"
+  },
+  {
+    "k": "i_goal_set",
+    "fr": "Objectif visible, entrées et sorties posées.",
+    "en": "Goal visible, inputs and outputs set.",
+    "es": "Objetivo visible, entradas y salidas definidas."
+  },
+  {
+    "k": "i_open",
+    "fr": "Ouvrir",
+    "en": "Open",
+    "es": "Abrir"
+  },
+  {
+    "k": "i_open_editor",
+    "fr": "Ouvrir dans l'Éditeur",
+    "en": "Open in the Editor",
+    "es": "Abrir en el Editor"
+  },
+  {
+    "k": "i_open_editor2",
+    "fr": "Ouvrir dans l'éditeur",
+    "en": "Open in the editor",
+    "es": "Abrir en el editor"
+  },
+  {
+    "k": "i_path",
+    "fr": "Parcours",
+    "en": "Path",
+    "es": "Recorrido"
+  },
+  {
+    "k": "i_noaccount",
+    "fr": "Pas encore de compte ?",
+    "en": "No account yet?",
+    "es": "¿Aún sin cuenta?"
+  },
+  {
+    "k": "i_skip",
+    "fr": "Passer",
+    "en": "Skip",
+    "es": "Omitir"
+  },
+  {
+    "k": "i_skip_guide",
+    "fr": "Passer le guide",
+    "en": "Skip the guide",
+    "es": "Omitir la guía"
+  },
+  {
+    "k": "i_put_example",
+    "fr": "Pose un exemple complet (usages courants + bug fréquent) dans l'éditeur",
+    "en": "Puts a full example (common uses + frequent bug) into the editor",
+    "es": "Coloca un ejemplo completo (usos comunes + error frecuente) en el editor"
+  },
+  {
+    "k": "i_suggest",
+    "fr": "Proposer une idée de projet",
+    "en": "Suggest a project idea",
+    "es": "Proponer una idea de proyecto"
+  },
+  {
+    "k": "i_prev",
+    "fr": "Précédent",
+    "en": "Previous",
+    "es": "Anterior"
+  },
+  {
+    "k": "i_algo_goal_ph",
+    "fr": "Que doit faire votre algorithme ?",
+    "en": "What should your algorithm do?",
+    "es": "¿Qué debe hacer tu algoritmo?"
+  },
+  {
+    "k": "i_perso_note",
+    "fr": "Questions et exercices préparés par le mentor à partir de VOTRE code.",
+    "en": "Questions and exercises prepared by the mentor from YOUR code.",
+    "es": "Preguntas y ejercicios preparados por el mentor a partir de TU código."
+  },
+  {
+    "k": "i_order_h",
+    "fr": "Ranger le plan, puis l'écrire soi-même",
+    "en": "Order the plan, then write it yourself",
+    "es": "Ordena el plan y luego escríbelo tú"
+  },
+  {
+    "k": "i_search_ph",
+    "fr": "Rechercher…",
+    "en": "Search…",
+    "es": "Buscar…"
+  },
+  {
+    "k": "i_shuffle",
+    "fr": "Remélanger les étapes",
+    "en": "Reshuffle the steps",
+    "es": "Volver a mezclar los pasos"
+  },
+  {
+    "k": "i_remove",
+    "fr": "Retirer",
+    "en": "Remove",
+    "es": "Quitar"
+  },
+  {
+    "k": "i_theme_fold",
+    "fr": "Réduire / agrandir ce thème",
+    "en": "Collapse / expand this theme",
+    "es": "Plegar / desplegar este tema"
+  },
+  {
+    "k": "i_signin",
+    "fr": "Se connecter",
+    "en": "Sign in",
+    "es": "Iniciar sesión"
+  },
+  {
+    "k": "i_signout",
+    "fr": "Se déconnecter",
+    "en": "Sign out",
+    "es": "Cerrar sesión"
+  },
+  {
+    "k": "i_fb_t",
+    "fr": "Signaler un bug ou proposer une idée",
+    "en": "Report a bug or suggest an idea",
+    "es": "Informar de un error o proponer una idea"
+  },
+  {
+    "k": "i_sim_js",
+    "fr": "Simule l'import d'un projet JavaScript",
+    "en": "Simulates importing a JavaScript project",
+    "es": "Simula la importación de un proyecto JavaScript"
+  },
+  {
+    "k": "i_outputs",
+    "fr": "Sorties",
+    "en": "Outputs",
+    "es": "Salidas"
+  },
+  {
+    "k": "i_next",
+    "fr": "Suivant",
+    "en": "Next",
+    "es": "Siguiente"
+  },
+  {
+    "k": "i_delfolder",
+    "fr": "Supprimer le dossier",
+    "en": "Delete folder",
+    "es": "Eliminar carpeta"
+  },
+  {
+    "k": "i_kbd_t",
+    "fr": "Tab / Maj+Tab : indenter · Ctrl+D : dupliquer la ligne · Ctrl+/ : commenter · Ctrl+Z : annuler",
+    "en": "Tab / Shift+Tab: indent · Ctrl+D: duplicate line · Ctrl+/: comment · Ctrl+Z: undo",
+    "es": "Tab / Mayús+Tab: sangrar · Ctrl+D: duplicar línea · Ctrl+/: comentar · Ctrl+Z: deshacer"
+  },
+  {
+    "k": "i_term_sim",
+    "fr": "Terminal — exécution simulée",
+    "en": "Terminal — simulated run",
+    "es": "Terminal: ejecución simulada"
+  },
+  {
+    "k": "i_all_placed",
+    "fr": "Toutes les étapes sont posées. Vérifie l'ordre au centre.",
+    "en": "All steps are placed. Check the order in the center.",
+    "es": "Todos los pasos están colocados. Revisa el orden en el centro."
+  },
+  {
+    "k": "i_to_python",
+    "fr": "Traduire en Python dans l'éditeur",
+    "en": "Translate to Python in the editor",
+    "es": "Traducir a Python en el editor"
+  },
+  {
+    "k": "i_bug",
+    "fr": "Un bug",
+    "en": "A bug",
+    "es": "Un error"
+  },
+  {
+    "k": "i_fb_sub",
+    "fr": "Un bug rencontré, ou quelque chose que vous aimeriez voir. Les deux nous aident autant.",
+    "en": "A bug you hit, or something you'd like to see. Both help us equally.",
+    "es": "Un error que encontraste o algo que te gustaría ver. Ambos nos ayudan igual."
+  },
+  {
+    "k": "i_help_what",
+    "fr": "Un coup de main, c'est quoi ?",
+    "en": "What counts as one mentor reply?",
+    "es": "¿Qué es una ayuda?"
+  },
+  {
+    "k": "i_idea",
+    "fr": "Une idée",
+    "en": "An idea",
+    "es": "Una idea"
+  },
+  {
+    "k": "i_clearterm",
+    "fr": "Vider le terminal",
+    "en": "Clear the terminal",
+    "es": "Vaciar la terminal"
+  },
+  {
+    "k": "i_flow",
+    "fr": "Voir le flux",
+    "en": "See the flow",
+    "es": "Ver el flujo"
+  },
+  {
+    "k": "i_seeplans",
+    "fr": "Voir les formules",
+    "en": "See plans",
+    "es": "Ver planes"
+  },
+  {
+    "k": "i_algo_empty",
+    "fr": "Votre algorithme est vide",
+    "en": "Your algorithm is empty",
+    "es": "Tu algoritmo está vacío"
+  },
+  {
+    "k": "i_local_note",
+    "fr": "Votre progression est enregistrée localement en attendant la connexion au serveur.",
+    "en": "Your progress is saved locally until you connect to the server.",
+    "es": "Tu progreso se guarda localmente hasta conectar con el servidor."
+  },
+  {
+    "k": "i_ask_ph",
+    "fr": "Votre question…",
+    "en": "Your question…",
+    "es": "Tu pregunta…"
+  },
+  {
+    "k": "i_your_fb",
+    "fr": "Votre retour",
+    "en": "Your feedback",
+    "es": "Tu opinión"
+  },
+  {
+    "k": "i_checkplan",
+    "fr": "Vérifier le plan",
+    "en": "Check the plan",
+    "es": "Comprobar el plan"
+  },
+  {
+    "k": "i_wf_perso",
+    "fr": "Workflow perso",
+    "en": "Personal workflow",
+    "es": "Flujo personal"
+  },
+  {
+    "k": "i_see_ctrl",
+    "fr": "pour voir le contrôle du langage",
+    "en": "to see the language check",
+    "es": "para ver el control de lenguaje"
+  },
+  {
+    "k": "i_cmd_ph",
+    "fr": "tapez une commande…",
+    "en": "type a command…",
+    "es": "escribe un comando…"
+  },
+  {
+    "k": "i_email_ph",
+    "fr": "vous@exemple.fr",
+    "en": "you@example.com",
+    "es": "tu@ejemplo.es"
+  },
+  {
+    "k": "i_mystery2",
+    "fr": "« Jeu du nombre mystère » — 2 fichiers Python",
+    "en": "“Mystery number game” — 2 Python files",
+    "es": "«Juego del número misterioso»: 2 archivos Python"
+  },
+  {
+    "k": "i_clarify",
+    "fr": "À clarifier avant de coder",
+    "en": "To clarify before coding",
+    "es": "Aclarar antes de programar"
+  },
+  {
+    "k": "i_your_turn0",
+    "fr": "À toi",
+    "en": "Your turn",
+    "es": "Te toca"
+  },
+  {
+    "k": "i_your_turn1",
+    "fr": "À toi de l'écrire",
+    "en": "Your turn to write it",
+    "es": "Te toca escribirlo"
+  },
+  {
+    "k": "i_your_turn2",
+    "fr": "À vous de jouer",
+    "en": "Your turn",
+    "es": "Tu turno"
+  },
+  {
+    "k": "i_listen",
+    "fr": "Écoute passive",
+    "en": "Passive listening",
+    "es": "Escucha pasiva"
+  },
+  {
+    "k": "i_shuffled",
+    "fr": "Étapes mélangées",
+    "en": "Shuffled steps",
+    "es": "Pasos mezclados"
+  },
+  {
+    "k": "i_a_langsearch",
+    "fr": "Chercher une langue",
+    "en": "Search a language",
+    "es": "Buscar un idioma"
+  },
+  {
+    "k": "i_a_trycode",
+    "fr": "Code à essayer",
+    "en": "Code to try",
+    "es": "Código para probar"
+  },
+  {
+    "k": "i_a_foldleft",
+    "fr": "Réduire ou ouvrir le volet gauche",
+    "en": "Collapse or open the left panel",
+    "es": "Contraer o abrir el panel izquierdo"
+  },
+  {
+    "k": "i_a_foldmentor",
+    "fr": "Réduire ou ouvrir le panneau mentor",
+    "en": "Collapse or open the mentor panel",
+    "es": "Contraer o abrir el panel del mentor"
+  },
+  {
+    "k": "i_a_doitforme",
+    "fr": "Fais-le pour moi",
+    "en": "Do it for me",
+    "es": "Hazlo por mí"
+  },
+  {
+    "k": "i_a_searchcode",
+    "fr": "Rechercher dans le code",
+    "en": "Search in the code",
+    "es": "Buscar en el código"
+  },
+  {
+    "k": "i_a_params",
+    "fr": "Paramètres à tester",
+    "en": "Parameters to test",
+    "es": "Parámetros para probar"
+  },
+  {
+    "k": "i_a_command",
+    "fr": "Saisir une commande",
+    "en": "Type a command",
+    "es": "Escribe un comando"
+  },
+  {
+    "k": "i_a_placestep",
+    "fr": "Placer cette étape",
+    "en": "Place this step",
+    "es": "Colocar este paso"
+  },
+  {
+    "k": "i_a_reshuffle",
+    "fr": "Remélanger",
+    "en": "Shuffle again",
+    "es": "Volver a mezclar"
+  },
+  {
+    "k": "i_a_stepup",
+    "fr": "Monter cette étape",
+    "en": "Move this step up",
+    "es": "Subir este paso"
+  },
+  {
+    "k": "i_a_stepdown",
+    "fr": "Descendre cette étape",
+    "en": "Move this step down",
+    "es": "Bajar este paso"
+  },
+  {
+    "k": "i_a_stepshift",
+    "fr": "Décaler cette étape",
+    "en": "Indent this step",
+    "es": "Sangrar este paso"
+  },
+  {
+    "k": "i_a_stepremove",
+    "fr": "Retirer cette étape",
+    "en": "Remove this step",
+    "es": "Quitar este paso"
+  },
+  {
+    "k": "i_a_stepcontent",
+    "fr": "Contenu de l'étape",
+    "en": "Step content",
+    "es": "Contenido del paso"
+  },
+  {
+    "k": "i_a_cardsearch",
+    "fr": "Chercher une fiche",
+    "en": "Search a card",
+    "es": "Buscar una ficha"
+  },
+  {
+    "k": "i_a_analyze",
+    "fr": "Analyser mon écran",
+    "en": "Analyse my screen",
+    "es": "Analizar mi pantalla"
+  },
+  {
+    "k": "i_a_codeeditor",
+    "fr": "Éditeur de code",
+    "en": "Code editor",
+    "es": "Editor de código"
+  }
 ]

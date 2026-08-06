@@ -279,6 +279,22 @@ html = replaceOnce(
 // du design qui évolue) sans casser le build.
 {
   const catalog = JSON.parse(read('scripts/v3-i18n-catalog.json'));
+  // Cas particulier : l'éditeur porte un aria-label qui fige le nom de fichier
+  // (« Éditeur de code main.py »). Il est donc à la fois non traduit et faux
+  // dès qu'un autre fichier est ouvert. On le ramène à un libellé générique
+  // et traduisible.
+  html = replaceOnce(
+    html,
+    'aria-label de l’éditeur de code',
+    'aria-label="Éditeur de code main.py"',
+    'aria-label="{{ i_a_codeeditor }}"'
+  );
+
+  // Clés posées par une greffe explicite ci-dessus : la boucle ne les trouvera
+  // pas comme littéral, c'est normal — les exclure du rapport « introuvables »
+  // pour qu'il ne signale que de vraies dérives de l'export.
+  const graftedKeys = new Set(['i_a_codeeditor']);
+
   let hits = 0;
   const missing = [];
   for (const e of catalog) {
@@ -288,13 +304,17 @@ html = replaceOnce(
       ['>' + e.fr + '\n', '>{{ ' + e.k + ' }}\n'], // texte suivi d'un retour ligne (boutons avec icône)
       ['placeholder="' + e.fr + '"', 'placeholder="{{ ' + e.k + ' }}"'],
       ['title="' + e.fr + '"', 'title="{{ ' + e.k + ' }}"'],
+      // aria-label : invisible à l'œil, mais c'est ce qu'un lecteur d'écran
+      // annonce. Sans cette passe, un utilisateur anglophone ou hispanophone
+      // entend l'interface en français.
+      ['aria-label="' + e.fr + '"', 'aria-label="{{ ' + e.k + ' }}"'],
     ]) {
       while (html.includes(pat)) {
         html = html.replace(pat, rep);
         n += 1;
       }
     }
-    if (n === 0) missing.push(e.k);
+    if (n === 0 && !graftedKeys.has(e.k)) missing.push(e.k);
     hits += n;
   }
   console.log(`[build-v3] i18n : ${hits} emplacements templatisés / ${catalog.length} entrées` +
