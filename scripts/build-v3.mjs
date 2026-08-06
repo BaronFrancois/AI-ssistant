@@ -164,6 +164,14 @@ html = replaceOnce(
   '      signIn: () => this.authSubmit(),',
   '      signIn: () => this.authSubmit(),\n      signUp: () => this.authCreate(),\n      playAsk: () => this.playAskMentor(),'
 );
+// La modale Formules cesse d'être une coquille : les boutons de cartes lancent
+// le vrai Stripe Checkout (billingPick), au lieu de maquiller le solde local.
+html = replaceOnce(
+  html,
+  'boutons Formules → Stripe',
+  '        onPick: () => this.setState({ plan: p.id, balance: p.id === \'free\' ? 30 : (p.id === \'sub\' ? 500 : 300) }),',
+  '        onPick: () => this.billingPick(p.id),'
+);
 
 // « Bloqué ? Fermez le bac et demandez au mentor » : le bac promettait ce
 // geste sans bouton — on l'ajoute, à côté d'« Ouvrir dans l'Éditeur ».

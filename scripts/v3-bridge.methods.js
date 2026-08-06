@@ -242,8 +242,9 @@
     this.setState({ user: null });
   }
 
-  /** Au chargement : reprend la session Firebase si elle existe. */
+  /** Au chargement : retour de paiement éventuel + reprise de session Firebase. */
   accountBoot() {
+    this.billingReturn();
     if (!window.__FB_CONFIG) return;
     this.fbAuth().then((fb) => {
       fb.m.onAuthStateChanged(fb.auth, (u) => {
@@ -380,4 +381,50 @@
     this._i18nLang = lang;
     this._i18nCache = out;
     return out;
+  }
+
+  /* ── Stripe : la modale Formules devient un vrai tunnel d'achat ──────────
+   * Achat = compte requis (le crédit doit atterrir quelque part). Sans config
+   * Stripe côté serveur : 501 → message honnête, rien ne casse. */
+  billingPick(planId) {
+    if (planId === 'free') { this.setState({ billingOpen: false }); return; }
+    const plan = planId === 'sub' ? 'sub' : 'pack';
+    if (!this._fbUser) {
+      this.setState({
+        billingOpen: false,
+        authOpen: true,
+        authError: 'Connectez-vous (ou créez un compte gratuit) pour acheter des coups de main — ils seront liés à votre compte.',
+      });
+      return;
+    }
+    this.apiFetch('/api/billing/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan }),
+    }).then(async (r) => {
+      const d = await r.json().catch(() => null);
+      if (r.ok && d && d.url) { window.location.href = d.url; return; }
+      this.setState({ billingOpen: false });
+      this.say((d && d.error) || 'Paiement indisponible pour le moment — réessayez un peu plus tard.', 'bot', 'Formules');
+    }).catch(() => {
+      this.setState({ billingOpen: false });
+      this.say('Paiement indisponible (hors ligne).', 'bot', 'Formules');
+    });
+  }
+
+  /** Retour de Stripe Checkout (?checkout=success|cancel) : message + solde.
+   *  Le webhook crédite en asynchrone → on rafraîchit le solde en douceur. */
+  billingReturn() {
+    let q = null;
+    try { q = new URLSearchParams(window.location.search).get('checkout'); } catch (e) { return; }
+    if (!q) return;
+    try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+    if (q === 'success') {
+      this.say('Merci pour votre achat ! Vos coups de main arrivent — le solde se met à jour dans quelques secondes.', 'bot', 'Formules');
+      let tries = 0;
+      const poll = () => { this.accountRefresh(); if ((tries += 1) < 5) this.later(poll, 2500); };
+      this.later(poll, 1500);
+    } else if (q === 'cancel') {
+      this.say("Paiement annulé — rien n'a été débité. La formule gratuite continue, tranquillement.", 'bot', 'Formules');
+    }
   }

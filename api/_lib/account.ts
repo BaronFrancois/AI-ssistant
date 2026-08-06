@@ -99,6 +99,7 @@ export type UserDoc = {
   fbAwarded: number;        // crédits feedback accordés ce mois
   fbMonth: string;
   createdAt: number;
+  stripeCustomerId?: string; // mapping client Stripe ↔ compte (renouvellements)
   progress?: unknown;
   progressUpdatedAt?: number;
 };
@@ -345,8 +346,51 @@ export async function createCheckout(
     cancel_url: `${origin}/v3/?checkout=cancel`,
     client_reference_id: user.uid,
     customer_email: user.email ?? undefined,
+    metadata: { uid: user.uid },
+    // L'uid voyage aussi avec l'abonnement : les invoice.paid des
+    // renouvellements savent qui créditer même sans lookup client.
+    ...(plan === 'sub' ? { subscription_data: { metadata: { uid: user.uid } } } : {}),
   });
   return { url: session.url as string };
+}
+
+// ── Décideur webhook (pur, testé unitairement) ──────────────────────────────
+// Règle anti-double-crédit : les +500 de l'abonnement passent UNIQUEMENT par
+// invoice.paid (qui couvre la première facture ET les renouvellements) ;
+// checkout.session.completed(subscription) ne fait qu'activer le plan.
+export type StripeAction =
+  | { kind: 'pack'; uid: string; customer: string | null }
+  | { kind: 'sub-start'; uid: string; customer: string | null }
+  | { kind: 'sub-credit'; customer: string | null; uid: string | null }
+  | { kind: 'sub-end'; customer: string }
+  | { kind: 'ignore'; reason: string };
+
+export function decideStripeAction(event: { type: string; data: { object: any } }): StripeAction {
+  const o = (event.data && event.data.object) || {};
+  if (event.type === 'checkout.session.completed') {
+    const uid = o.client_reference_id || (o.metadata && o.metadata.uid) || null;
+    if (!uid) return { kind: 'ignore', reason: 'checkout sans uid' };
+    const customer = typeof o.customer === 'string' ? o.customer : null;
+    return o.mode === 'subscription'
+      ? { kind: 'sub-start', uid, customer }
+      : { kind: 'pack', uid, customer };
+  }
+  if (event.type === 'invoice.paid') {
+    const uid =
+      (o.subscription_details && o.subscription_details.metadata && o.subscription_details.metadata.uid) ||
+      (o.parent && o.parent.subscription_details && o.parent.subscription_details.metadata && o.parent.subscription_details.metadata.uid) ||
+      (o.lines && o.lines.data && o.lines.data[0] && o.lines.data[0].metadata && o.lines.data[0].metadata.uid) ||
+      null;
+    const customer = typeof o.customer === 'string' ? o.customer : null;
+    if (!uid && !customer) return { kind: 'ignore', reason: 'invoice sans uid ni customer' };
+    return { kind: 'sub-credit', customer, uid };
+  }
+  if (event.type === 'customer.subscription.deleted') {
+    const customer = typeof o.customer === 'string' ? o.customer : '';
+    if (!customer) return { kind: 'ignore', reason: 'subscription sans customer' };
+    return { kind: 'sub-end', customer };
+  }
+  return { kind: 'ignore', reason: event.type };
 }
 
 export async function handleStripeWebhook(rawBody: Buffer, signature: string): Promise<void> {
@@ -355,22 +399,69 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) throw new Error('STRIPE_WEBHOOK_SECRET manquant');
   const event = stripe.webhooks.constructEvent(rawBody, signature, secret);
+  const db = await getDb();
 
-  if (event.type === 'checkout.session.completed') {
-    const session = event.data.object as { client_reference_id?: string | null; mode?: string };
-    const uid = session.client_reference_id;
-    if (!uid) return;
-    const db = await getDb();
-    const ref = db.collection('users').doc(uid);
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      let u = snap.exists ? (snap.data() as UserDoc) : freshUser(null);
-      u = rollMonth(u);
-      if (session.mode === 'subscription') { u.plan = 'sub'; u.paidBalance += 500; }
-      else { u.paidBalance += 300; }
-      tx.set(ref, u, { merge: true });
-    });
+  // Idempotence : Stripe rejoue les webhooks en cas de doute — un événement
+  // ne doit créditer qu'UNE fois. create() échoue si le doc existe déjà.
+  try {
+    await db.collection('stripeEvents').doc(event.id).create({ type: event.type, at: Date.now() });
+  } catch {
+    return; // déjà traité
   }
-  // invoice.paid (renouvellements) → +500 mensuels : à brancher quand
-  // l'abonnement Stripe sera actif (vague 2b).
+
+  const action = decideStripeAction(event as { type: string; data: { object: unknown } });
+  const byUid = (uid: string) => db.collection('users').doc(uid);
+  const refFor = async (uid: string | null, customer: string | null) => {
+    if (uid) return byUid(uid);
+    if (!customer) return null;
+    const snap = await db.collection('users').where('stripeCustomerId', '==', customer).limit(1).get();
+    return snap.empty ? null : snap.docs[0].ref;
+  };
+
+  switch (action.kind) {
+    case 'pack': {
+      await db.runTransaction(async (tx) => {
+        const ref = byUid(action.uid);
+        const snap = await tx.get(ref);
+        let u = snap.exists ? (snap.data() as UserDoc) : freshUser(null);
+        u = rollMonth(u);
+        u.paidBalance += 300;
+        if (action.customer) u.stripeCustomerId = action.customer;
+        tx.set(ref, u, { merge: true });
+      });
+      return;
+    }
+    case 'sub-start': {
+      // Active le plan et mémorise le client — les +500 arrivent par invoice.paid.
+      await byUid(action.uid).set(
+        { plan: 'sub', ...(action.customer ? { stripeCustomerId: action.customer } : {}) },
+        { merge: true }
+      );
+      return;
+    }
+    case 'sub-credit': {
+      const ref = await refFor(action.uid, action.customer);
+      if (!ref) {
+        console.error('[stripe] invoice.paid sans compte identifiable', action.customer);
+        return;
+      }
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        let u = snap.exists ? (snap.data() as UserDoc) : freshUser(null);
+        u = rollMonth(u);
+        u.plan = 'sub';
+        u.paidBalance += 500;
+        if (action.customer) u.stripeCustomerId = action.customer;
+        tx.set(ref, u, { merge: true });
+      });
+      return;
+    }
+    case 'sub-end': {
+      const ref = await refFor(null, action.customer);
+      if (ref) await ref.set({ plan: 'free' }, { merge: true });
+      return;
+    }
+    default:
+      return;
+  }
 }

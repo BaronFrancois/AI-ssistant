@@ -6,6 +6,7 @@ import {
   AccountUnavailable,
   balanceOf,
   computeAward,
+  decideStripeAction,
   freshUser,
   isInfrastructureError,
   rollMonth,
@@ -73,6 +74,40 @@ describe('isInfrastructureError — 503 vs 401', () => {
 
   it('jeton mal formé → PAS infrastructure', () => {
     expect(isInfrastructureError(new Error('Decoding Firebase ID token failed. Make sure you passed the entire string.'))).toBe(false);
+  });
+});
+
+describe('decideStripeAction — pas de double crédit', () => {
+  const ev = (type: string, object: Record<string, unknown>) => ({ type, data: { object } });
+
+  it('pack payé → +300 pour le uid du checkout', () => {
+    const a = decideStripeAction(ev('checkout.session.completed', { mode: 'payment', client_reference_id: 'u1', customer: 'cus_1' }));
+    expect(a).toEqual({ kind: 'pack', uid: 'u1', customer: 'cus_1' });
+  });
+
+  it('checkout abonnement → active le plan SANS créditer (invoice.paid s\'en charge)', () => {
+    const a = decideStripeAction(ev('checkout.session.completed', { mode: 'subscription', client_reference_id: 'u1', customer: 'cus_1' }));
+    expect(a.kind).toBe('sub-start');
+  });
+
+  it('invoice.paid → +500 via l\'uid des métadonnées d\'abonnement', () => {
+    const a = decideStripeAction(ev('invoice.paid', { customer: 'cus_1', subscription_details: { metadata: { uid: 'u1' } } }));
+    expect(a).toEqual({ kind: 'sub-credit', customer: 'cus_1', uid: 'u1' });
+  });
+
+  it('invoice.paid sans métadonnées → retombe sur le customer', () => {
+    const a = decideStripeAction(ev('invoice.paid', { customer: 'cus_9' }));
+    expect(a).toEqual({ kind: 'sub-credit', customer: 'cus_9', uid: null });
+  });
+
+  it('abonnement résilié → retour au plan gratuit', () => {
+    const a = decideStripeAction(ev('customer.subscription.deleted', { customer: 'cus_1' }));
+    expect(a).toEqual({ kind: 'sub-end', customer: 'cus_1' });
+  });
+
+  it('checkout sans uid ou événement inconnu → ignoré', () => {
+    expect(decideStripeAction(ev('checkout.session.completed', { mode: 'payment' })).kind).toBe('ignore');
+    expect(decideStripeAction(ev('charge.refunded', {})).kind).toBe('ignore');
   });
 });
 

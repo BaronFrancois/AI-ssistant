@@ -11,6 +11,24 @@ $SERVICE = "aissistant"
 # Firestore, rien d'autre. Créé une fois — voir DEPLOY-CLOUDRUN.md §2bis.
 $RUNTIME_SA = "aissistant-run@$PROJECT.iam.gserviceaccount.com"
 
+# ── Stripe (optionnel) ────────────────────────────────────────────────────────
+# Renseignez les DEUX price IDs (dashboard Stripe → Produits) pour activer le
+# paiement. Les secrets stripe-secret-key / stripe-webhook-secret doivent alors
+# exister dans Secret Manager (docs/STRIPE.md). Laissés vides : l'app tourne
+# sans paiement (les routes billing répondent 501, proprement).
+$STRIPE_PRICE_SUB  = ""    # ex. price_1Qxxxx…  (abonnement 5,99 €/mois)
+$STRIPE_PRICE_PACK = ""    # ex. price_1Qyyyy…  (pack 5 €)
+
+$ENV_VARS = "NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash,GEMINI_LITE_MODEL=gemini-3.5-flash-lite"
+$SECRETS  = "GEMINI_API_KEY=gemini-api-key:latest"
+if ($STRIPE_PRICE_SUB -and $STRIPE_PRICE_PACK) {
+  $ENV_VARS = "$ENV_VARS,STRIPE_PRICE_SUB=$STRIPE_PRICE_SUB,STRIPE_PRICE_PACK=$STRIPE_PRICE_PACK"
+  $SECRETS  = "$SECRETS,STRIPE_SECRET_KEY=stripe-secret-key:latest,STRIPE_WEBHOOK_SECRET=stripe-webhook-secret:latest"
+  Write-Host "Stripe : ACTIVE (prix + secrets inclus dans le deploiement)"
+} else {
+  Write-Host "Stripe : inactif (renseignez STRIPE_PRICE_SUB / STRIPE_PRICE_PACK pour l'activer)"
+}
+
 gcloud config set project $PROJECT
 
 # Active les APIs nécessaires (sans effet si déjà actives).
@@ -30,8 +48,8 @@ gcloud run deploy $SERVICE `
   --memory 512Mi `
   --cpu 1 `
   --max-instances 3 `
-  --set-env-vars "NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash,GEMINI_LITE_MODEL=gemini-3.5-flash-lite" `
-  --set-secrets "GEMINI_API_KEY=gemini-api-key:latest"
+  --set-env-vars $ENV_VARS `
+  --set-secrets $SECRETS
 
 # URL du service une fois déployé :
 gcloud run services describe $SERVICE --region $REGION --format "value(status.url)"
