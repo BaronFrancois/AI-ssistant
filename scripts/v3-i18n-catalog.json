@@ -868,5 +868,11 @@
     "fr": "Éditeur de code",
     "en": "Code editor",
     "es": "Editor de código"
+  },
+  {
+    "k": "i_a_pseudo",
+    "fr": "DÉBUT\n  DÉFINIR nom ← …\n  SI … ALORS\n  …\nFIN",
+    "en": "BEGIN\n  SET name ← …\n  IF … THEN\n  …\nEND",
+    "es": "INICIO\n  DEFINIR nombre ← …\n  SI … ENTONCES\n  …\nFIN"
   }
 ]

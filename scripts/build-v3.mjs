@@ -290,10 +290,20 @@ html = replaceOnce(
     'aria-label="{{ i_a_codeeditor }}"'
   );
 
+  // Placeholder de l'éditeur d'algo : du pseudo-code sur plusieurs lignes, donc
+  // hors de portée des motifs mono-ligne de la boucle. C'est du matériel
+  // pédagogique — les mots-clés doivent suivre la langue de l'élève.
+  html = replaceOnce(
+    html,
+    'placeholder pseudo-code de l’éditeur d’algo',
+    'placeholder="DÉBUT\n  DÉFINIR nom ← …\n  SI … ALORS\n  …\nFIN"',
+    'placeholder="{{ i_a_pseudo }}"'
+  );
+
   // Clés posées par une greffe explicite ci-dessus : la boucle ne les trouvera
   // pas comme littéral, c'est normal — les exclure du rapport « introuvables »
   // pour qu'il ne signale que de vraies dérives de l'export.
-  const graftedKeys = new Set(['i_a_codeeditor']);
+  const graftedKeys = new Set(['i_a_codeeditor', 'i_a_pseudo']);
 
   let hits = 0;
   const missing = [];
