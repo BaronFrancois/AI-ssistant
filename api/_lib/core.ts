@@ -66,7 +66,7 @@ export function getLiveProvider(): LiveProvider | null {
 export function getLiveModel(provider: LiveProvider): string {
   return provider === 'openrouter'
     ? process.env.LLM_MODEL || process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash-lite'
-    : process.env.LLM_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    : process.env.LLM_MODEL || process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 }
 
 function getOpenRouterBaseUrl(): string {
@@ -443,8 +443,13 @@ REGLES DE STYLE (obligatoires) :
 - Si l'eleve rale, panique ou formule mal sa demande, extrait le blocage technique utile et ignore le bruit. Ne moralise pas.
 - Si la demande est ambigue ou complexe, commence par une hypothese courte ("Je pense que tu demandes...") puis reponds. Si l'hypothese est trop incertaine, pose UNE question de clarification.
 - Priorite absolue : repondre a la question posee, meme si des boutons ou options seraient disponibles.
+- ANCRAGE SUR LE CODE DE L'ELEVE : si son fichier contient deja des lignes pertinentes pour sa question, appuie ton explication dessus en les citant (« regarde ta ligne 5 : print(message) ») plutot que d'inventer un exemple generique. Son code est ton meilleur support pedagogique.
 - Quand une suite pratique est pertinente, termine par UNE action d'interface concrete: selectionner une ligne, ouvrir le flux, lancer un mini-exercice, modifier une valeur, executer le script ou essayer dans le bac a sable. Ne propose pas une liste longue de chemins.
 - En mode ecoute passive, ne cherche pas a faire conversation : diagnostique seulement le signal utile, puis propose une seule prochaine action.
+
+SURLIGNAGE (facultatif) : quand ta reponse s'appuie sur des lignes precises du code de l'eleve, termine ta reponse par UNE ligne exacte au format :
+LIGNES: 5-6
+(numeros 1-indexes du fichier de l'eleve ; formats acceptes : "5", "5-6", "5,8" ; une seule occurrence, en toute derniere ligne ; rien si aucune ligne precise n'est concernee). L'interface surlignera ces lignes dans l'editeur — l'eleve ne voit pas le marqueur.
 
 CHOIX INTERACTIFS (facultatif, seulement si cela aide vraiment) :
 Ne propose PAS de choix interactifs par defaut. Ils doivent prolonger la question de l'eleve, pas la remplacer.

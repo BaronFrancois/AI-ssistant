@@ -30,7 +30,7 @@ gcloud run deploy $SERVICE `
   --memory 512Mi `
   --cpu 1 `
   --max-instances 3 `
-  --set-env-vars "NODE_ENV=production" `
+  --set-env-vars "NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash,GEMINI_LITE_MODEL=gemini-3.5-flash-lite" `
   --set-secrets "GEMINI_API_KEY=gemini-api-key:latest"
 
 # URL du service une fois déployé :

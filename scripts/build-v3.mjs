@@ -81,6 +81,17 @@ let html = read('design/v3/AIssistant.dc.html');
 let support = read('design/v3/support.js');
 const bridge = read('scripts/v3-bridge.methods.js');
 
+// ── 1bis. Contenu additionnel (exercices) ───────────────────────────────────
+// Étend les constantes du design (PLAY_EXOS, OBJ_SPEC, OBJ_SOL, milestones)
+// sans modifier l'export pristine. Audité par scripts/audit-content.mjs.
+const contentAdditions = read('scripts/v3-content-additions.js');
+html = replaceOnce(
+  html,
+  'contenu additionnel exercices',
+  'class Component extends DCLogic {',
+  contentAdditions + '\n\nclass Component extends DCLogic {'
+);
+
 // ── 2. Greffe du pont API dans la classe logique ────────────────────────────
 // 2a. Les méthodes du pont entrent en tête de classe.
 html = replaceOnce(
@@ -151,7 +162,32 @@ html = replaceOnce(
   html,
   'val signUp',
   '      signIn: () => this.authSubmit(),',
-  '      signIn: () => this.authSubmit(),\n      signUp: () => this.authCreate(),'
+  '      signIn: () => this.authSubmit(),\n      signUp: () => this.authCreate(),\n      playAsk: () => this.playAskMentor(),'
+);
+
+// « Bloqué ? Fermez le bac et demandez au mentor » : le bac promettait ce
+// geste sans bouton — on l'ajoute, à côté d'« Ouvrir dans l'Éditeur ».
+html = replaceOnce(
+  html,
+  'bouton Demander au mentor (bac)',
+  `open_in_new</span>Ouvrir dans l'Éditeur
+        </button>`,
+  `open_in_new</span>Ouvrir dans l'Éditeur
+        </button>
+        <button type="button" onClick="{{ playAsk }}" title="Ferme le bac et envoie votre essai au mentor" style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:Inter,sans-serif;font-size:11px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+          <span class="mso" style="font-size:15px;color:var(--app-accent)">school</span>Demander au mentor
+        </button>`
+);
+
+// Le repli des jalons non ouverts trimballait le chip « {nom} » du module
+// Variables sur tous les modules sans contenu : chip et lignes neutralisés.
+html = replaceOnce(
+  html,
+  'fallback objectif sans chip',
+  `  lines: [3], code: '{nom}',
+  hint: "Ce jalon n'est pas encore ouvert.`,
+  `  lines: [], code: '',
+  hint: "Ce jalon n'est pas encore ouvert.`
 );
 // (regex /g : robuste que le design exporte ce bouton en 1 ou plusieurs exemplaires)
 {
@@ -227,6 +263,47 @@ html = replaceOnce(
   '<script src="./support.js"></script>',
   `<script>window.__FB_CONFIG = ${fbConfig};</script>\n<script src="./support.js"></script>`
 );
+
+// ── 3quater. i18n — catalogue FR/EN/ES appliqué au template ─────────────────
+// Les libellés français du template deviennent des interpolations {{ i_* }} ;
+// le pont (i18nVals) sert la bonne langue à chaque rendu. Catalogue :
+// scripts/v3-i18n-catalog.json. Les libellés introuvables sont listés (export
+// du design qui évolue) sans casser le build.
+{
+  const catalog = JSON.parse(read('scripts/v3-i18n-catalog.json'));
+  let hits = 0;
+  const missing = [];
+  for (const e of catalog) {
+    let n = 0;
+    for (const [pat, rep] of [
+      ['>' + e.fr + '<', '>{{ ' + e.k + ' }}<'],
+      ['>' + e.fr + '\n', '>{{ ' + e.k + ' }}\n'], // texte suivi d'un retour ligne (boutons avec icône)
+      ['placeholder="' + e.fr + '"', 'placeholder="{{ ' + e.k + ' }}"'],
+      ['title="' + e.fr + '"', 'title="{{ ' + e.k + ' }}"'],
+    ]) {
+      while (html.includes(pat)) {
+        html = html.replace(pat, rep);
+        n += 1;
+      }
+    }
+    if (n === 0) missing.push(e.k);
+    hits += n;
+  }
+  console.log(`[build-v3] i18n : ${hits} emplacements templatisés / ${catalog.length} entrées` +
+    (missing.length ? ` — introuvables : ${missing.join(', ')}` : ''));
+  html = replaceOnce(
+    html,
+    'catalogue i18n runtime',
+    '<script>window.__FB_CONFIG',
+    '<script>window.__I18N = ' + JSON.stringify(catalog) + ';</script>\n<script>window.__FB_CONFIG'
+  );
+  html = replaceOnce(
+    html,
+    'spread i18n dans renderVals',
+    '      authOpen: s.authOpen,',
+    '      ...this.i18nVals(),\n      authOpen: s.authOpen,'
+  );
+}
 
 // ── 4. Runtime auto-hébergé (pas de dépendance unpkg en prod) ───────────────
 for (const [from, to] of [

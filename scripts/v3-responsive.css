@@ -17,18 +17,46 @@
  * (style inline) alors que sa couleur de texte suit le thème via
  * var(--app-text). En thème sombre le texte est quasi blanc — saisie
  * invisible, blanc sur blanc. On rend le fond au conteneur, qui lui est
- * bien thémé (même traitement que le champ du terminal juste à côté). */
+ * bien thémé (même traitement que le champ du terminal juste à côté).
+ * Régression déjà survenue une fois (règle perdue lors d'une réécriture du
+ * fichier depuis une copie périmée) : ne pas supprimer sans vérifier la
+ * saisie en thème sombre. */
 textarea[placeholder^="Votre question"] {
   background: transparent !important;
 }
 
-/* Poignées de redimensionnement des volets : existaient mais invisibles. */
+/* Poignée de redimensionnement : un trait fin, discret, plus marqué au survol. */
 [style*="col-resize"] {
-  width: 8px !important;
-  background: color-mix(in srgb, var(--app-muted) 18%, transparent) !important;
+  width: 4px !important;
+  border-radius: 2px !important;
+  background: color-mix(in srgb, var(--app-muted) 14%, transparent) !important;
 }
 [style*="col-resize"]:hover {
   background: color-mix(in srgb, var(--app-muted) 48%, transparent) !important;
+}
+
+/* Bouton de réduction des volets : une vraie pastille (fond + radius, comme le
+   reste du langage visuel), centrée verticalement, identique des deux côtés. */
+button[title^="Réduire"] {
+  width: 18px !important;
+  height: 48px !important;
+  border-radius: 999px !important;
+  background: var(--app-panel) !important;
+  box-shadow: var(--glass-raise) !important;
+  color: var(--app-muted) !important;
+  margin: auto 0 !important;
+}
+button[title^="Réduire"]:hover {
+  color: var(--app-text) !important;
+  box-shadow: var(--glass-press) !important;
+}
+div:has(> button[title^="Réduire"]) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: stretch !important;
+  height: auto !important;
 }
 
 @media (max-height: 1010px) {

@@ -23,12 +23,35 @@
   mdLight(t) {
     return String(t || '')
       .replace(/\n-{3,}\s*\nQU[EÊ]TES\s*:[\s\S]*$/i, '')
+      .replace(/\n[-\s]*LIGNES?\s*:\s*[0-9,\-\s]+\s*$/i, '')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/\*\(([^)]*)\)\*/g, '($1)')
       .replace(/(^|\n)#{1,4}\s+/g, '$1')
       .replace(/`{3}[a-z]*\n?/g, '')
       .replace(/`([^`]+)`/g, '$1')
       .trim();
+  }
+
+  /** Marqueur « LIGNES: 5-6 » en fin de réponse mentor → lignes 0-indexées.
+   *  C'est ainsi que le mentor Gemini surligne le code de l'élève : le
+   *  marqueur est retiré de l'affichage (mdLight) et appliqué à `sel`. */
+  mentorParseLines(fullText) {
+    const m = /\n[-\s]*LIGNES?\s*:\s*([0-9,\-\s]+)\s*$/i.exec(String(fullText || ''));
+    if (!m) return null;
+    const out = [];
+    for (const part of m[1].split(',')) {
+      const p = part.trim();
+      const range = /^(\d+)\s*-\s*(\d+)$/.exec(p);
+      if (range) {
+        const a = Number(range[1]), b = Number(range[2]);
+        for (let i = Math.min(a, b); i <= Math.max(a, b) && out.length < 40; i++) out.push(i - 1);
+      } else if (/^\d+$/.test(p)) {
+        out.push(Number(p) - 1);
+      }
+    }
+    const lineCount = String(this.state.code || '').split('\n').length;
+    const valid = out.filter((n) => n >= 0 && n < lineCount);
+    return valid.length ? valid : null;
   }
 
   /** Réponse scriptée d'origine de la maquette — sert de repli hors-ligne. */
@@ -54,8 +77,10 @@
     };
   }
 
-  /** Question libre → mentor Gemini (streaming), avec contexte d'interface. */
-  async mentorAsk(q) {
+  /** Question libre → mentor Gemini (streaming), avec contexte d'interface.
+   *  opts.noHighlight : ignorer un éventuel marqueur LIGNES (ex. Bac d'essai,
+   *  dont le code n'est pas celui de l'éditeur principal). */
+  async mentorAsk(q, opts) {
     const s = this.state;
     const ctx = this.currentCtx();
     const turn = s.thread.filter((m) => m.role === 'user').length;
@@ -105,9 +130,18 @@
       }
       full += decoder.decode();
       update(this.mdLight(full) || this.mentorScriptedReply(), true, srcCtx);
+      if (!(opts && opts.noHighlight)) this.mentorApplyLines(full);
     } catch (err) {
       update(this.mentorScriptedReply(), true, 'Mode hors-ligne — réponse locale');
     }
+  }
+
+  /** Applique le surlignage demandé par le mentor : sélection + défilement. */
+  mentorApplyLines(fullText) {
+    const lines = this.mentorParseLines(fullText);
+    if (!lines) return;
+    this.setState({ view: 'ide', sel: lines });
+    this.later(() => { try { this.ensureVisible(lines[0], 0, 60); } catch (e) {} }, 120);
   }
 
 /* ── Vague 2 : compte, crédits, progression, feedback ─────────────────────── */
@@ -311,4 +345,39 @@
     }).catch(() => {
       this.say("Votre retour n'a pas pu être envoyé (hors ligne).", 'bot', 'Feedback');
     });
+  }
+
+  /* ── Bac d'essai : « Demander au mentor » ───────────────────────────────
+   * Le bac promettait « Fermez le bac et demandez au mentor, il voit votre
+   * essai » — voici le geste : fermeture + question contextuelle avec le code
+   * du bac et sa sortie. Pas de surlignage (le code du bac n'est pas main.py).
+   */
+  playAskMentor() {
+    const s = this.state;
+    const code = String(s.playCode || '').trim();
+    const outs = (s.playOut || []).map((o) => (o && o.text) || '').filter(Boolean).join('\n');
+    this.setState({ playOpen: false });
+    this.say('Je bloque dans le Bac d’essai « ' + (s.playTitle || 'essai') + ' » — peux-tu m’aider ?', 'user');
+    const q =
+      'CONTEXTE : l’élève travaille dans le « Bac d’essai » de la fiche « ' + (s.playTitle || '') + ' » — un mini-éditeur jetable, distinct de main.py.\n' +
+      'Son code d’essai :\n```python\n' + (code || '# (vide)') + '\n```\n' +
+      (outs ? 'Dernière sortie du terminal simulé :\n' + outs + '\n' : '') +
+      'Les défis du bac : 1) modifier une valeur et prédire la sortie avant de relancer ; 2) provoquer volontairement une erreur, lire sa dernière ligne, la corriger.\n' +
+      'Aide-le à comprendre et à avancer PAS À PAS sans faire les défis à sa place. IMPORTANT : ne cite pas de numéros de lignes de main.py et ne termine pas par un marqueur LIGNES — ce code n’est pas dans l’éditeur principal.';
+    this.mentorAsk(q, { noHighlight: true });
+  }
+
+  /* ── i18n : sert le catalogue FR/EN/ES aux interpolations {{ i_* }} ──────
+   * Catalogue injecté par build-v3 (window.__I18N). Repli : français.
+   * Mémoïsé par langue — renderVals tourne à chaque frappe. */
+  i18nVals() {
+    const lang = this.state.lang || 'fr';
+    if (this._i18nLang === lang && this._i18nCache) return this._i18nCache;
+    const out = {};
+    for (const e of window.__I18N || []) {
+      out[e.k] = (lang === 'en' && e.en) || (lang === 'es' && e.es) || e.fr;
+    }
+    this._i18nLang = lang;
+    this._i18nCache = out;
+    return out;
   }

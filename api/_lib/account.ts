@@ -242,7 +242,7 @@ export function computeAward(review: FeedbackReview | null, alreadyAwarded: numb
 async function reviewFeedback(kind: string, text: string): Promise<FeedbackReview | null> {
   const provider = getLiveProvider();
   if (!provider) return null;
-  const model = process.env.GEMINI_LITE_MODEL || 'gemini-2.5-flash-lite';
+  const model = process.env.GEMINI_LITE_MODEL || 'gemini-3.5-flash-lite';
   try {
     const out = await generateLiveText(provider, {
       model,
