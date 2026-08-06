@@ -300,6 +300,26 @@ html = replaceOnce(
     'placeholder="{{ i_a_pseudo }}"'
   );
 
+  // Carte Objectif repliable : attribut d'état sur la <section> (le repli lui
+  // -même est en CSS) et bouton discret, même geste que les volets latéraux.
+  {
+    const objOpen =
+      '<section data-demo-target="objective" style="position:relative;margin:0;padding:12px 16px;' +
+      'border:0;border-radius:20px;background:var(--app-objective);' +
+      'box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);flex:0 0 auto">';
+    html = replaceOnce(
+      html,
+      'carte Objectif repliable (attribut + bouton)',
+      objOpen,
+      objOpen.replace(
+        '<section data-demo-target="objective"',
+        '<section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}"'
+      ) +
+        '\n          <button type="button" data-obj-foldbtn="1" onClick="{{ toggleObjFold }}"' +
+        ' title="{{ objFoldTitle }}" aria-label="{{ objFoldTitle }}" class="mso">{{ objFoldIcon }}</button>'
+    );
+  }
+
   // Textes courts assemblés en JS dans le rendu (états de jalon, filtre
   // « Tout », libellé d'écoute, messages du mentor). Ni balisage ni donnée
   // structurée : on branche chaque site sur le helper tUi du pont.
@@ -391,7 +411,12 @@ html = replaceOnce(
     html,
     'spread i18n dans renderVals',
     '      authOpen: s.authOpen,',
-    '      ...this.i18nVals(),\n      authOpen: s.authOpen,'
+    '      ...this.i18nVals(),\n' +
+      '      objFoldAttr: s.objFolded ? \'1\' : \'0\',\n' +
+      '      objFoldIcon: s.objFolded ? \'expand_more\' : \'expand_less\',\n' +
+      '      objFoldTitle: this.tUi(\'foldObj\'),\n' +
+      '      toggleObjFold: () => this.toggleObjFold(),\n' +
+      '      authOpen: s.authOpen,'
   );
 }
 

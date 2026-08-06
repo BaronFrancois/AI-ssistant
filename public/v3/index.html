@@ -113,6 +113,79 @@ window.__CONTENT_I18N = {"_commentaire":"Traductions du CONTENU (données JS du 
  * !important est nécessaire car le template met ses styles inline.
  * ──────────────────────────────────────────────────────────────────────────── */
 
+/* ── Carte Objectif repliable ────────────────────────────────────────────
+ * Même geste que les volets : bouton discret dans le coin, chevron
+ * indicateur au centre du bord vers lequel la carte se replie.
+ * Replié, on garde le fil d'Ariane et le titre — on ne perd jamais de vue
+ * sur quoi on travaille — et on masque consigne, boutons et « Ensuite ». */
+section[data-obj-fold] > button[data-obj-foldbtn] {
+  position: absolute !important;
+  top: 8px !important;
+  right: 10px !important;
+  z-index: 2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 26px !important;
+  height: 20px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background-color: var(--app-bg) !important;
+  background-image: linear-gradient(var(--app-panel), var(--app-panel)) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  box-shadow: var(--glass-raise) !important;
+  color: var(--app-muted) !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+section[data-obj-fold] > button[data-obj-foldbtn]:hover {
+  color: var(--app-text) !important;
+  box-shadow: var(--glass-press) !important;
+}
+
+/* Chevron indicateur, centré sur le bord bas — non cliquable, comme sur les
+   volets : il signale l'affordance, le bouton fait le geste. */
+section[data-obj-fold]::after {
+  content: '' !important;
+  position: absolute !important;
+  left: 50% !important;
+  bottom: 5px !important;
+  width: 5px !important;
+  height: 5px !important;
+  border-style: solid !important;
+  border-color: var(--app-muted) !important;
+  border-width: 0 1.5px 1.5px 0 !important;
+  transform: translate(-50%, 0) rotate(45deg) !important;
+  opacity: 0.55 !important;
+  pointer-events: none !important;
+}
+section[data-obj-fold="1"]::after {
+  border-width: 1.5px 0 0 1.5px !important;
+}
+
+/* Replié : consigne, boutons et ligne « Ensuite » masqués. */
+section[data-obj-fold="1"] > div:first-of-type > *:nth-child(n + 3) {
+  display: none !important;
+}
+section[data-obj-fold="1"] > div:nth-of-type(2) {
+  display: none !important;
+}
+section[data-obj-fold="1"] {
+  padding-bottom: 14px !important;
+}
+
+/* Volet gauche : même habillage que le panneau mentor à droite — fond de
+   panneau et coins arrondis. Le template le laissait transparent et carré,
+   ce qui déséquilibrait les deux bords de l'écran. */
+aside[data-demo-target="workspace"] {
+  background: var(--app-panel) !important;
+  border-radius: 20px !important;
+  padding: 10px !important;
+}
+
 /* Champ de question du mentor : le template lui pose un fond blanc en dur
  * (style inline) alors que sa couleur de texte suit le thème via
  * var(--app-text). En thème sombre le texte est quasi blanc — saisie
@@ -149,7 +222,34 @@ textarea[placeholder^="Votre question"] {
  * aussi le bouton du terminal, qui n'a rien à voir. */
 div:has(> [style*="col-resize"]) {
   position: relative !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
+}
+
+/* Chevron indicateur, au milieu du séparateur : signale qu'on peut replier,
+   sans être un bouton. Dessiné en CSS (deux bords d'un carré tourné) pour ne
+   dépendre d'aucune police d'icônes, et neutre au pointeur pour ne pas voler
+   le glissement de redimensionnement. */
+div:has(> [style*="col-resize"])::after {
+  content: '' !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 5px !important;
+  height: 5px !important;
+  border-style: solid !important;
+  border-color: var(--app-muted) !important;
+  border-width: 1.5px 1.5px 0 0 !important;
+  opacity: 0.55 !important;
+  pointer-events: none !important;
+  z-index: 3 !important;
+}
+/* Volet gauche : il se replie vers la gauche, le chevron pointe à gauche. */
+aside + div:has(> [style*="col-resize"])::after {
+  transform: translate(-40%, -50%) rotate(-135deg) !important;
+}
+/* Volet droit : chevron vers la droite. */
+div:has(> [style*="col-resize"]):not(aside + div)::after {
+  transform: translate(-60%, -50%) rotate(45deg) !important;
 }
 div:has(> [style*="col-resize"]) > [style*="col-resize"] {
   position: absolute !important;
@@ -565,7 +665,8 @@ div:has(> [style*="col-resize"]) > button:hover {
 
       <main data-main-col="1" style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:transparent">
 
-        <section data-demo-target="objective" style="position:relative;margin:0;padding:12px 16px;border:0;border-radius:20px;background:var(--app-objective);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);flex:0 0 auto">
+        <section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}" style="position:relative;margin:0;padding:12px 16px;border:0;border-radius:20px;background:var(--app-objective);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);flex:0 0 auto">
+          <button type="button" data-obj-foldbtn="1" onClick="{{ toggleObjFold }}" title="{{ objFoldTitle }}" aria-label="{{ objFoldTitle }}" class="mso">{{ objFoldIcon }}</button>
           <div style="display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center">
 
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center">
@@ -2963,6 +3064,17 @@ class Component extends DCLogic {
     return out;
   }
 
+  /* ── Repli de la carte Objectif ──────────────────────────────────────────
+   * Même geste que les volets latéraux : un bouton discret, et un chevron
+   * indicateur au centre du bord. Replié, on garde le fil d'Ariane et le
+   * titre — on ne doit jamais perdre de vue sur quoi on travaille — et on
+   * masque la consigne, les boutons et la ligne « Ensuite ».
+   * Le design a déjà un mode `compact` piloté par la hauteur d'écran : il
+   * reste indépendant, celui-ci est un choix de l'utilisateur. */
+  toggleObjFold() {
+    this.setState({ objFolded: !this.state.objFolded });
+  }
+
   /* ── Textes courts construits en JS (états, filtres, messages) ───────────
    * Ceux-là ne sont ni du balisage (donc hors catalogue) ni de la donnée
    * structurée (donc hors applyContentI18n) : ils sont assemblés à la volée
@@ -2974,6 +3086,7 @@ class Component extends DCLogic {
       current:   { fr: 'En cours',   en: 'In progress', es: 'En curso' },
       todo:      { fr: 'À faire',    en: 'To do',       es: 'Por hacer' },
       all:       { fr: 'Tout',       en: 'All',         es: 'Todo' },
+      foldObj:   { fr: "Réduire / ouvrir l'objectif", en: 'Collapse / open the goal', es: 'Contraer / abrir el objetivo' },
       listenOn:  { fr: 'Écoute active — je propose une aide dès que je vous vois bloquer', en: 'Active listening — I offer help as soon as I see you stuck', es: 'Escucha activa: te propongo ayuda en cuanto te vea atascado' },
       listenOff: { fr: 'Écoute passive', en: 'Passive listening', es: 'Escucha pasiva' },
       mentorHello: {
@@ -4861,6 +4974,10 @@ class Component extends DCLogic {
         onPick: () => this.billingPick(p.id),
       })),
       ...this.i18nVals(),
+      objFoldAttr: s.objFolded ? '1' : '0',
+      objFoldIcon: s.objFolded ? 'expand_more' : 'expand_less',
+      objFoldTitle: this.tUi('foldObj'),
+      toggleObjFold: () => this.toggleObjFold(),
       authOpen: s.authOpen,
       openAuth: () => this.setState({ authOpen: true, authError: '' }),
       closeAuth: () => this.setState({ authOpen: false }),

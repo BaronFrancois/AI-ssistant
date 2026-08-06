@@ -387,6 +387,17 @@
     return out;
   }
 
+  /* ── Repli de la carte Objectif ──────────────────────────────────────────
+   * Même geste que les volets latéraux : un bouton discret, et un chevron
+   * indicateur au centre du bord. Replié, on garde le fil d'Ariane et le
+   * titre — on ne doit jamais perdre de vue sur quoi on travaille — et on
+   * masque la consigne, les boutons et la ligne « Ensuite ».
+   * Le design a déjà un mode `compact` piloté par la hauteur d'écran : il
+   * reste indépendant, celui-ci est un choix de l'utilisateur. */
+  toggleObjFold() {
+    this.setState({ objFolded: !this.state.objFolded });
+  }
+
   /* ── Textes courts construits en JS (états, filtres, messages) ───────────
    * Ceux-là ne sont ni du balisage (donc hors catalogue) ni de la donnée
    * structurée (donc hors applyContentI18n) : ils sont assemblés à la volée
@@ -398,6 +409,7 @@
       current:   { fr: 'En cours',   en: 'In progress', es: 'En curso' },
       todo:      { fr: 'À faire',    en: 'To do',       es: 'Por hacer' },
       all:       { fr: 'Tout',       en: 'All',         es: 'Todo' },
+      foldObj:   { fr: "Réduire / ouvrir l'objectif", en: 'Collapse / open the goal', es: 'Contraer / abrir el objetivo' },
       listenOn:  { fr: 'Écoute active — je propose une aide dès que je vous vois bloquer', en: 'Active listening — I offer help as soon as I see you stuck', es: 'Escucha activa: te propongo ayuda en cuanto te vea atascado' },
       listenOff: { fr: 'Écoute passive', en: 'Passive listening', es: 'Escucha pasiva' },
       mentorHello: {
