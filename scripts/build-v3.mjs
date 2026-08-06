@@ -311,12 +311,16 @@ html = replaceOnce(
       html,
       'carte Objectif repliable (attribut + bouton)',
       objOpen,
-      objOpen.replace(
-        '<section data-demo-target="objective"',
-        '<section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}"'
-      ) +
+      objOpen
+        .replace(
+          '<section data-demo-target="objective"',
+          '<section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}"'
+        )
+        .replace('style="position:relative;', 'style="{{ objHStyle }}position:relative;') +
         '\n          <button type="button" data-obj-foldbtn="1" onClick="{{ toggleObjFold }}"' +
-        ' title="{{ objFoldTitle }}" aria-label="{{ objFoldTitle }}" class="mso">{{ objFoldIcon }}</button>'
+        ' title="{{ objFoldTitle }}" aria-label="{{ objFoldTitle }}" class="mso">{{ objFoldIcon }}</button>' +
+        '\n          <div data-obj-drag="1" onMouseDown="{{ dragObj }}" onDoubleClick="{{ resetObjH }}"' +
+        ' title="{{ i_resize }}"></div>'
     );
   }
 
@@ -416,6 +420,9 @@ html = replaceOnce(
       '      objFoldIcon: s.objFolded ? \'expand_more\' : \'expand_less\',\n' +
       '      objFoldTitle: this.tUi(\'foldObj\'),\n' +
       '      toggleObjFold: () => this.toggleObjFold(),\n' +
+      '      objHStyle: (!s.objFolded && s.objH) ? (\'height:\' + s.objH + \'px;overflow:auto;\') : \'\',\n' +
+      '      dragObj: (e) => this.dragObj(e),\n' +
+      '      resetObjH: () => this.resetObjH(),\n' +
       '      authOpen: s.authOpen,'
   );
 }

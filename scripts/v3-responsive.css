@@ -46,24 +46,47 @@ section[data-obj-fold] > button[data-obj-foldbtn]:hover {
   box-shadow: var(--glass-press) !important;
 }
 
-/* Chevron indicateur, centré sur le bord bas — non cliquable, comme sur les
-   volets : il signale l'affordance, le bouton fait le geste. */
-section[data-obj-fold]::after {
+/* Poignée de redimensionnement sur le bord bas : bande discrète, curseur
+   row-resize, double-clic pour revenir à la hauteur naturelle. Elle porte la
+   double flèche haut/bas, même langage que les séparateurs latéraux. */
+section[data-obj-fold] > div[data-obj-drag] {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: 11px !important;
+  border-radius: 0 0 20px 20px !important;
+  cursor: row-resize !important;
+  background: transparent !important;
+  transition: background .12s ease !important;
+  z-index: 2 !important;
+}
+section[data-obj-fold] > div[data-obj-drag]:hover {
+  background: color-mix(in srgb, var(--app-muted) 14%, transparent) !important;
+}
+section[data-obj-fold] > div[data-obj-drag]::before,
+section[data-obj-fold] > div[data-obj-drag]::after {
   content: '' !important;
   position: absolute !important;
   left: 50% !important;
-  bottom: 5px !important;
-  width: 5px !important;
-  height: 5px !important;
+  width: 4px !important;
+  height: 4px !important;
   border-style: solid !important;
   border-color: var(--app-muted) !important;
-  border-width: 0 1.5px 1.5px 0 !important;
-  transform: translate(-50%, 0) rotate(45deg) !important;
-  opacity: 0.55 !important;
+  opacity: 0.6 !important;
   pointer-events: none !important;
 }
-section[data-obj-fold="1"]::after {
+/* Chevron haut. */
+section[data-obj-fold] > div[data-obj-drag]::before {
+  bottom: calc(50% + 1px) !important;
   border-width: 1.5px 0 0 1.5px !important;
+  transform: translateX(-50%) rotate(45deg) !important;
+}
+/* Chevron bas. */
+section[data-obj-fold] > div[data-obj-drag]::after {
+  top: calc(50% + 1px) !important;
+  border-width: 0 1.5px 1.5px 0 !important;
+  transform: translateX(-50%) rotate(45deg) !important;
 }
 
 /* Replié : consigne, boutons et ligne « Ensuite » masqués. */
@@ -74,7 +97,12 @@ section[data-obj-fold="1"] > div:nth-of-type(2) {
   display: none !important;
 }
 section[data-obj-fold="1"] {
-  padding-bottom: 14px !important;
+  padding-bottom: 16px !important;
+}
+/* Replié, la hauteur est dictée par le contenu : pas de poignée, sinon on
+   pourrait tirer une carte dont le contenu est masqué. */
+section[data-obj-fold="1"] > div[data-obj-drag] {
+  display: none !important;
 }
 
 /* Volet gauche : même habillage que le panneau mentor à droite — fond de
@@ -125,31 +153,45 @@ div:has(> [style*="col-resize"]) {
   justify-content: flex-start !important;
 }
 
-/* Chevron indicateur, au milieu du séparateur : signale qu'on peut replier,
-   sans être un bouton. Dessiné en CSS (deux bords d'un carré tourné) pour ne
-   dépendre d'aucune police d'icônes, et neutre au pointeur pour ne pas voler
-   le glissement de redimensionnement. */
+/* Le conteneur du séparateur droit porte `margin: 12px -5px 12px 0` là où le
+   gauche a `0 -5px` : le volet mentor était tiré de 5 px DANS le conteneur,
+   si bien que le bouton le chevauchait de 7 px alors qu'il gardait 5 px de
+   marge à gauche. On rétablit la symétrie côté droit — même gouttière des
+   deux bords, donc même écart pour un bouton centré. */
+div:has(> [style*="col-resize"]):not(aside + div) {
+  margin-right: 7px !important;
+}
+
+/* Double flèche de redimensionnement, de part et d'autre du trait, à 1 px de
+   celui-ci : deux chevrons opposés se lisent immédiatement comme « on peut
+   tirer des deux côtés », là où un chevron unique évoquait une direction.
+   Dessinés en CSS (bords d'un carré tourné) pour ne dépendre d'aucune police
+   d'icônes, et neutres au pointeur pour ne pas voler le glissement. */
+div:has(> [style*="col-resize"])::before,
 div:has(> [style*="col-resize"])::after {
   content: '' !important;
   position: absolute !important;
   top: 50% !important;
-  left: 50% !important;
-  width: 5px !important;
-  height: 5px !important;
+  width: 4px !important;
+  height: 4px !important;
   border-style: solid !important;
   border-color: var(--app-muted) !important;
-  border-width: 1.5px 1.5px 0 0 !important;
-  opacity: 0.55 !important;
+  opacity: 0.6 !important;
   pointer-events: none !important;
   z-index: 3 !important;
 }
-/* Volet gauche : il se replie vers la gauche, le chevron pointe à gauche. */
-aside + div:has(> [style*="col-resize"])::after {
-  transform: translate(-40%, -50%) rotate(-135deg) !important;
+/* Chevron gauche — le trait fait 4 px, donc son bord est à 50 % ± 2 px :
+   3 px laissent exactement 1 px de blanc. */
+div:has(> [style*="col-resize"])::before {
+  right: calc(50% + 3px) !important;
+  border-width: 1.5px 0 0 1.5px !important;
+  transform: translateY(-50%) rotate(-45deg) !important;
 }
-/* Volet droit : chevron vers la droite. */
-div:has(> [style*="col-resize"]):not(aside + div)::after {
-  transform: translate(-60%, -50%) rotate(45deg) !important;
+/* Chevron droit. */
+div:has(> [style*="col-resize"])::after {
+  left: calc(50% + 3px) !important;
+  border-width: 1.5px 1.5px 0 0 !important;
+  transform: translateY(-50%) rotate(45deg) !important;
 }
 div:has(> [style*="col-resize"]) > [style*="col-resize"] {
   position: absolute !important;

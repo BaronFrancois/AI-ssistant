@@ -398,6 +398,35 @@
     this.setState({ objFolded: !this.state.objFolded });
   }
 
+  /** Redimensionnement vertical de la carte Objectif, même patron que
+   *  dragPanel du design : on suit la souris, on borne, et un double-clic
+   *  rend la hauteur automatique. Replier annule la hauteur imposée pour que
+   *  les deux gestes ne se contredisent pas. */
+  dragObj(e) {
+    e.preventDefault();
+    const sec = e.currentTarget && e.currentTarget.closest
+      ? e.currentTarget.closest('section[data-obj-fold]')
+      : document.querySelector('section[data-obj-fold]');
+    if (!sec) return;
+    const startY = e.clientY;
+    const start = sec.getBoundingClientRect().height;
+    const move = (ev) => {
+      const h = Math.max(64, Math.min(420, start + (ev.clientY - startY)));
+      this.setState({ objH: Math.round(h), objFolded: false });
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  }
+
+  /** Double-clic sur la poignée : retour à la hauteur naturelle. */
+  resetObjH() {
+    this.setState({ objH: 0 });
+  }
+
   /* ── Textes courts construits en JS (états, filtres, messages) ───────────
    * Ceux-là ne sont ni du balisage (donc hors catalogue) ni de la donnée
    * structurée (donc hors applyContentI18n) : ils sont assemblés à la volée
