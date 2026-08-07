@@ -360,6 +360,16 @@ html = replaceOnce(
     "      runScript: () => { this.runPythonReal(); },"
   );
 
+  // Badge de catégorie traduit — sans toucher à la clé de regroupement.
+  // `cat` reste français partout (les thèmes filtrent dessus) ; seule la
+  // valeur affichée sur la fiche est traduite, ici, au rendu.
+  html = replaceOnce(
+    html,
+    'badge de catégorie traduit',
+    '        return {\n          ...c,\n          quizOpen: open && hasQuiz,',
+    '        return {\n          ...c,\n          cat: this.libelleCategorie(c.cat),\n          quizOpen: open && hasQuiz,'
+  );
+
   // Honnêteté de la progression : avoir lu la réponse compte pour moitié.
   //
   // 1. Fermer le panneau solution efface la sélection. Sans cela, la bonne

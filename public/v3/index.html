@@ -3471,6 +3471,16 @@ class Component extends DCLogic {
     this.pushOut(lignes.map((l, i) => ({ id: 'o' + tag + '-' + i, kind: l.kind, text: l.text })));
   }
 
+  /** Libellé AFFICHÉ d'une catégorie de fiche. La valeur stockée (`cat`) reste
+   *  française : c'est la clé de regroupement des thèmes, elle ne doit jamais
+   *  être traduite. Seul ce libellé l'est, au moment du rendu. */
+  libelleCategorie(cat) {
+    const lang = (this.state && this.state.lang) || 'fr';
+    if (lang === 'fr') return cat;
+    const table = ((window.__CONTENT_I18N || {}).cats || {})[lang];
+    return table && table[cat] != null ? table[cat] : cat;
+  }
+
   /* ── Honnêteté de la progression ─────────────────────────────────────────
    * Afficher 100 % sur un jalon dont l'élève a lu la réponse, c'est lui mentir
    * sur ce qu'il sait faire. On retient donc l'ouverture du panneau solution,
@@ -3673,30 +3683,21 @@ class Component extends DCLogic {
       patch(typeof JARGON_CARDS !== 'undefined' ? JARGON_CARDS : null, 'jargon', ['title', 'desc', 'code']);
       // Les fiches de référence n'ont pas d'id : leur titre est technique
       // (print(), .split()…), donc stable — il sert de clé.
-      patch(typeof REF_CARDS !== 'undefined' ? REF_CARDS : null, 'cards', ['cat', 'desc'], 'title');
+      // `cat` volontairement absent : c'est la clé de regroupement (voir plus bas).
+      patch(typeof REF_CARDS !== 'undefined' ? REF_CARDS : null, 'cards', ['desc'], 'title');
 
-      // La catégorie n'est pas qu'un badge : les thèmes filtrent les fiches
-      // par `t.cats.includes(c.cat)`. Traduire l'un sans l'autre viderait
-      // toutes les sections du panneau Connaissances. On traduit donc les
-      // deux avec la MÊME table, dans la même passe.
-      const catMap = lang === 'fr' ? null : (data.cats || {})[lang];
-      const trCat = (v) => (catMap && catMap[v] != null ? catMap[v] : v);
-      if (typeof JARGON_CARDS !== 'undefined' && Array.isArray(JARGON_CARDS)) {
-        for (const card of JARGON_CARDS) {
-          if (!card || !card.id) continue;
-          if (!this._catFr) this._catFr = {};
-          if (this._catFr[card.id] == null) this._catFr[card.id] = card.cat;
-          card.cat = trCat(this._catFr[card.id]);
-        }
-      }
-      if (typeof REF_THEMES !== 'undefined' && Array.isArray(REF_THEMES)) {
-        if (!this._themeCatsFr) this._themeCatsFr = {};
-        for (const t of REF_THEMES) {
-          if (!t || !t.id || !Array.isArray(t.cats)) continue;
-          if (!this._themeCatsFr[t.id]) this._themeCatsFr[t.id] = t.cats.slice();
-          t.cats = this._themeCatsFr[t.id].map(trCat);
-        }
-      }
+      // La catégorie (`cat`) n'est PAS traduite : c'est la clé de regroupement,
+      // les thèmes filtrent les fiches par `t.cats.includes(c.cat)`. Elle reste
+      // en français partout. Seul le badge affiché est traduit, au rendu, par
+      // libelleCategorie() — voir la greffe « badge de catégorie traduit ».
+      //
+      // Traduire la clé avait fait disparaître 19 fiches sur 32 hors français :
+      // ALL_CARDS est construit une fois au chargement et COPIE les REF_CARDS
+      // (`...REF_CARDS.map((c) => ({ ...c }))`), alors qu'il partage les
+      // références des JARGON_CARDS. Muter REF_CARDS n'atteignait donc jamais
+      // les fiches rendues : leur `cat` restait français pendant que les thèmes
+      // passaient en anglais. Seul « Jargon » survivait — le seul mot identique
+      // dans les deux langues.
 
       // Message d'accueil du mentor : posé dans l'état initial, donc figé en
       // français au chargement. On ne le retraduit que s'il est resté intact
@@ -4808,6 +4809,7 @@ class Component extends DCLogic {
         const hasQuiz = !!c.quiz;
         return {
           ...c,
+          cat: this.libelleCategorie(c.cat),
           quizOpen: open && hasQuiz,
           quizQ: hasQuiz ? c.quiz.q : '',
           quizOpts: hasQuiz ? c.quiz.opts.map((o, i) => ({
