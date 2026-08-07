@@ -5329,7 +5329,7 @@ class Component extends DCLogic {
           id, title: (MODULES[id] || {}).title || id, branchTitle: b.title, accent: b.accent,
           fg: id === s.module ? 'var(--app-text)' : 'var(--app-text-soft)',
           sh: id === s.module ? 'var(--glass-press)' : 'none',
-          onPick: () => this.setState({ branch: b.id, module: id, tier: b.level, objIndex: 0, modPickerOpen: false, verdict: '', verdictKind: 'info' }),
+          onPick: () => this.setState({ branch: b.id, module: id, tier: b.level, view: VUE_MODULE[id] || 'ide', objIndex: 0, modPickerOpen: false, verdict: '', verdictKind: 'info' }),
         }))),
       })),
       balance: s.balance,

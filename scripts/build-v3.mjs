@@ -387,7 +387,17 @@ html = replaceOnce(
       "{ module: id, view: VUE_MODULE[id] || 'ide', objIndex: 0,",
       1
     );
-    console.log('[build-v3] vue par module : 4 handlers recâblés (atelier Algo).');
+    // Sélecteur de module de la carte Objectif (modPickerGroups → G.items).
+    // Chemin bien VIVANT, et le seul des cinq à porter `tier:` — il échappait
+    // donc aux motifs ci-dessus. Sans lui, changer de module depuis la carte
+    // laissait l'algo sur l'éditeur.
+    recabler(
+      'sélecteur de module de la carte Objectif',
+      '{ branch: b.id, module: id, tier: b.level, objIndex: 0,',
+      "{ branch: b.id, module: id, tier: b.level, view: VUE_MODULE[id] || 'ide', objIndex: 0,",
+      1
+    );
+    console.log('[build-v3] vue par module : 5 handlers recâblés (atelier Algo).');
   }
 
   // Application des solutions : point d'insertion résistant à la dérive.
