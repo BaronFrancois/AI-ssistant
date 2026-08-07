@@ -2533,6 +2533,65 @@ const DEFAULT_MILESTONES = [
 function shuffled(exId) { return [...exById(exId).shuffle]; }
 
 /* ────────────────────────────────────────────────────────────────────────────
+ * Où insérer une solution — ancre STRUCTURELLE, pas textuelle.
+ *
+ * Les solutions s'ancraient sur `dire_bonjour("`. Mesuré : ce texte n'existe
+ * qu'en français. buildStartCode(l) régénère main.py par langue, et la
+ * fonction s'appelle say_hello en EN comme en ES. L'ancre ne matchait donc
+ * pas, et le runtime retombait EN SILENCE sur l'index absolu — ce qui ramène
+ * exactement la dérive que les ancres corrigeaient.
+ *
+ * Sur un fichier neuf l'écart est invisible (ancre et repli tombent au même
+ * endroit). Il apparaît en cascade : dans syntax-basics, `print("fini")`
+ * s'insère après l'appel en FR, et AVANT lui en EN — alors que sa note affirme
+ * qu'il s'exécute après.
+ *
+ * L'invariant retenu : la DERNIÈRE LIGNE D'APPEL DE PREMIER NIVEAU. C'est-à-
+ * dire une ligne non vide, non indentée (donc exécutée au lancement), qui
+ * n'est ni un commentaire ni une déclaration, et qui contient un appel. Aucun
+ * identifiant n'y intervient : elle se résout dans n'importe quelle langue.
+ *
+ * Ce fichier est la SOURCE UNIQUE : il est injecté dans la page par
+ * build-v3.mjs et évalué par audit-content.mjs. Deux copies auraient dérivé,
+ * et l'audit aurait cessé de prouver quoi que ce soit.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/** Index de la dernière ligne d'appel de premier niveau, ou -1. */
+function ligneAppelTopLevel(lignes) {
+  for (var i = lignes.length - 1; i >= 0; i--) {
+    var l = lignes[i];
+    if (!l.trim()) continue;
+    if (/^\s/.test(l)) continue;                       // indentée : dans un bloc
+    if (/^#/.test(l.trim())) continue;                 // commentaire
+    if (/^(def|class|import|from|@)\b/.test(l.trim())) continue; // déclaration
+    if (/[A-Za-z_]\w*\s*\(/.test(l)) return i;         // un appel
+  }
+  return -1;
+}
+
+/** Point d'insertion d'une solution dans le code courant.
+ *
+ *  · `anchor: 'appel'`  → ancre structurelle (recommandé, insensible à la langue)
+ *  · `anchor: '<texte>'` → ancien comportement, conservé pour compatibilité
+ *  · pas d'ancre         → index absolu du fichier de départ
+ *
+ *  `after: true` insère APRÈS la ligne trouvée.
+ */
+function resoudreInsertion(lignes, sol) {
+  if (!sol) return 0;
+  if (sol.anchor === 'appel') {
+    var i = ligneAppelTopLevel(lignes);
+    if (i >= 0) return sol.after ? i + 1 : i;
+    return sol.line;
+  }
+  if (sol.anchor) {
+    var j = lignes.findIndex(function (l) { return l.includes(sol.anchor); });
+    if (j >= 0) return sol.after ? j + 1 : j;
+  }
+  return sol.line;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
  * Contenu additionnel — exercices (nuit du 5 au 6 août).
  *
  * Injecté par build-v3.mjs JUSTE AVANT la classe logique : les constantes du
@@ -2760,7 +2819,7 @@ Object.assign(OBJ_I18N.es, {
  * ──────────────────────────────────────────────────────────────────────────── */
 Object.assign(OBJ_SOL, {
   'outside-block': {
-    anchor: 'dire_bonjour("',
+    anchor: 'appel',
     after: true,
     line: 8,
     del: 0,
@@ -2768,7 +2827,7 @@ Object.assign(OBJ_SOL, {
     note: "Collée à gauche, cette ligne est HORS de la fonction : elle s'exécute après l'appel, quand la fonction a fini son travail. C'est l'indentation, et elle seule, qui décide de ce qui appartient au bloc.",
   },
   'write-goodbye': {
-    anchor: 'dire_bonjour("',
+    anchor: 'appel',
     after: true,
     line: 8,
     del: 0,
@@ -2855,22 +2914,22 @@ Object.assign(OBJ_SPEC, {
 
 Object.assign(OBJ_SOL, {
   'fn-read-flow': {
-    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    anchor: 'appel', after: true, line: 8, del: 0,
     add: ['', 'def crier(texte):', '    return texte.upper()', '', 'print("avant l\'appel")', 'print(crier("on y va"))'],
     note: "Le corps de crier ne s'exécute PAS à la ligne def : Python le met de côté. Lancez Run — « avant l'appel » s'affiche d'abord, alors que la fonction est écrite plus haut. C'est l'appel, en dernière ligne, qui déclenche le travail.",
   },
   'fn-return': {
-    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    anchor: 'appel', after: true, line: 8, del: 0,
     add: ['', 'def doubler(n):', '    return n * 2', '', 'total = doubler(4) + doubler(5)', 'print("total :", total)'],
     note: "return rend une valeur à l'appelant, au lieu de l'afficher et de l'oublier. C'est ce qui permet de la RÉUTILISER : ici les deux résultats s'additionnent. Avec un simple affichage dans la fonction, ce calcul serait impossible.",
   },
   'fn-write': {
-    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    anchor: 'appel', after: true, line: 8, del: 0,
     add: ['', 'def aire_rectangle(largeur, hauteur):', '    return largeur * hauteur', '', 'print("aire 3x4 :", aire_rectangle(3, 4))', 'print("aire 10x2 :", aire_rectangle(10, 2))'],
     note: "Deux paramètres, un return, et deux appels avec des valeurs différentes. La même recette sert pour n'importe quel rectangle — c'est exactement pour ça qu'on écrit une fonction plutôt que de recopier le calcul.",
   },
   'fn-compose': {
-    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    anchor: 'appel', after: true, line: 8, del: 0,
     add: ['', 'def nettoyer(texte):', '    return texte.strip().lower()', '', 'def presenter(texte):', '    propre = nettoyer(texte)', '    return propre.capitalize()', '', 'print(presenter("   bONJOUR le monde   "))'],
     note: "presenter ne refait pas le nettoyage : elle APPELLE nettoyer. Chaque fonction garde une seule responsabilité, et corriger le nettoyage se fera à un seul endroit. C'est ce découpage qui empêche un programme de devenir illisible.",
   },
@@ -4186,12 +4245,7 @@ class Component extends DCLogic {
     const { spec, sol } = this.currentCtx();
     if (sol && !sol.select) {
       const lines = this.state.code.split('\n');
-      let at = sol.line;
-      if (sol.anchor) {
-        const i = lines.findIndex((l) => l.includes(sol.anchor));
-        if (i >= 0) at = sol.after ? i + 1 : i;
-      }
-      lines.splice(at, sol.del, ...sol.add);
+      lines.splice(resoudreInsertion(lines, sol), sol.del, ...sol.add);
       this.setState({ code: lines.join('\n'), solOpen: false, solMode: 'diff' }, () => this.verifyObjective(true));
     } else {
       this.setState({ sel: spec.lines, solOpen: false, solMode: 'diff' }, () => this.verifyObjective(true));
@@ -5342,7 +5396,7 @@ class Component extends DCLogic {
           ...b, pct,
           border: on ? '2px solid ' + b.accent : '1px solid var(--app-border)',
           bg: on ? 'var(--app-panel-strong)' : 'var(--app-panel)',
-          onSelect: () => this.setState({ branch: b.id, module: b.modules[0], view: VUE_MODULE[b.modules[0]] || 'ide', objIndex: 0, verdict: '', verdictKind: 'info' }),
+          onSelect: () => this.setState({ branch: b.id, module: b.modules[0], view: VUE_MODULE[b.modules[0]] || this.state.view, objIndex: 0, verdict: '', verdictKind: 'info' }),
         };
       }),
       tiers: LEVELS.map((L) => {
@@ -5375,7 +5429,7 @@ class Component extends DCLogic {
               title: m.title, pct: this.modPct(id),
               fg: on ? 'var(--app-text)' : 'var(--app-text-soft)',
               sh: on ? 'var(--glass-press)' : 'var(--glass-raise)',
-              onSelect: () => this.setState({ branch: b.id, module: id, view: VUE_MODULE[id] || 'ide', objIndex: 0, verdict: '', verdictKind: 'info' }),
+              onSelect: () => this.setState({ branch: b.id, module: id, view: VUE_MODULE[id] || this.state.view, objIndex: 0, verdict: '', verdictKind: 'info' }),
             };
           }),
         };
@@ -5389,7 +5443,7 @@ class Component extends DCLogic {
           return {
             ...b, pct,
             sh: on ? 'var(--glass-press)' : 'var(--glass-raise)',
-            onSelect: () => this.setState({ branch: b.id, module: b.modules[0], view: VUE_MODULE[b.modules[0]] || 'ide', objIndex: 0, verdict: '', verdictKind: 'info' }),
+            onSelect: () => this.setState({ branch: b.id, module: b.modules[0], view: VUE_MODULE[b.modules[0]] || this.state.view, objIndex: 0, verdict: '', verdictKind: 'info' }),
           };
         }),
       })),
@@ -5401,7 +5455,7 @@ class Component extends DCLogic {
           id, title: (MODULES[id] || {}).title || id, branchTitle: b.title, accent: b.accent,
           fg: id === s.module ? 'var(--app-text)' : 'var(--app-text-soft)',
           sh: id === s.module ? 'var(--glass-press)' : 'none',
-          onPick: () => this.setState({ branch: b.id, module: id, tier: b.level, view: VUE_MODULE[id] || 'ide', objIndex: 0, modPickerOpen: false, verdict: '', verdictKind: 'info' }),
+          onPick: () => this.setState({ branch: b.id, module: id, tier: b.level, view: VUE_MODULE[id] || this.state.view, objIndex: 0, modPickerOpen: false, verdict: '', verdictKind: 'info' }),
         }))),
       })),
       balance: s.balance,
@@ -5486,7 +5540,7 @@ class Component extends DCLogic {
           title: m.title, pct: this.modPct(id),
           border: on ? '2px solid ' + branch.accent : '1px solid var(--app-border)',
           bg: on ? 'var(--app-panel-strong)' : 'var(--app-panel)',
-          onSelect: () => this.setState({ module: id, view: VUE_MODULE[id] || 'ide', objIndex: 0, verdict: '', verdictKind: 'info' }),
+          onSelect: () => this.setState({ module: id, view: VUE_MODULE[id] || this.state.view, objIndex: 0, verdict: '', verdictKind: 'info' }),
         };
       }),
       moduleTitle: mod.title, moduleGoal: mod.goal,

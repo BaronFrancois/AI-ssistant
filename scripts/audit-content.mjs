@@ -41,6 +41,16 @@ const OBJ_I18N = { en: {}, es: {} };
  * l'audit couvre AUSSI le contenu du design, pas seulement nos ajouts. Sans
  * cela, les défauts historiques (fonction jamais appelée, sortie muette)
  * passaient sous le radar. */
+/* Résolution du point d'insertion : MÊME source que la page (injectée par
+ * build-v3.mjs). Une réimplémentation ici aurait dérivé du runtime, et la
+ * simulation de cascade aurait cessé de prouver quoi que ce soit. */
+const { ligneAppelTopLevel, resoudreInsertion } = (() => {
+  const src = readFileSync(join(root, 'scripts/ancre-structurelle.js'), 'utf8');
+  const boite = {};
+  new Function('o', src + '\no.ligneAppelTopLevel = ligneAppelTopLevel; o.resoudreInsertion = resoudreInsertion;')(boite);
+  return boite;
+})();
+
 const designSrc = readFileSync(join(root, 'design/v3/AIssistant.dc.html'), 'utf8');
 const extraireConstante = (nom) => {
   const i = designSrc.indexOf('const ' + nom + ' = ');
@@ -139,21 +149,18 @@ const appliquerEnCascade = (jalons, mod) => {
   for (const j of jalons) {
     const sol = OBJ_SOL[j.id];
     if (!sol || sol.select) continue;
-    let at = sol.line;
-    if (sol.anchor) {
-      // L'ancre doit exister ET être unique. Sinon le runtime retomberait en
-      // silence sur l'index absolu (ou viserait la mauvaise ligne) : c'est
-      // précisément la dérive qu'on cherche à supprimer.
-      const trouvees = lines.reduce((acc, l, i) => (l.includes(sol.anchor) ? [...acc, i] : acc), []);
-      if (!trouvees.length) {
-        errors.push(`${mod}/${j.id}: ancre « ${sol.anchor} » introuvable — le runtime retomberait en silence sur la ligne ${sol.line}`);
-      } else if (trouvees.length > 1) {
-        errors.push(`${mod}/${j.id}: ancre « ${sol.anchor} » ambiguë (${trouvees.length} lignes) — préciser l'ancre`);
-      } else {
-        at = sol.after ? trouvees[0] + 1 : trouvees[0];
-      }
+    // Même résolution qu'au runtime : la fonction vient du fichier partagé
+    // scripts/ancre-structurelle.js, pas d'une copie qui dériverait.
+    if (sol.anchor && sol.anchor !== 'appel') {
+      errors.push(
+        `${mod}/${j.id}: ancre textuelle « ${sol.anchor} » — elle n'existe qu'en français ` +
+        `(buildStartCode régénère main.py par langue). Utiliser l'ancre structurelle 'appel'.`
+      );
     }
-    lines.splice(at, sol.del, ...sol.add);
+    if (sol.anchor === 'appel' && ligneAppelTopLevel(lines) < 0) {
+      errors.push(`${mod}/${j.id}: aucune ligne d'appel de premier niveau — l'ancre retomberait sur la ligne ${sol.line}`);
+    }
+    lines.splice(resoudreInsertion(lines, sol), sol.del, ...sol.add);
   }
   return lines.join('\n');
 };

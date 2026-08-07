@@ -226,7 +226,7 @@ Object.assign(OBJ_I18N.es, {
  * ──────────────────────────────────────────────────────────────────────────── */
 Object.assign(OBJ_SOL, {
   'outside-block': {
-    anchor: 'dire_bonjour("',
+    anchor: 'appel',
     after: true,
     line: 8,
     del: 0,
@@ -234,7 +234,7 @@ Object.assign(OBJ_SOL, {
     note: "Collée à gauche, cette ligne est HORS de la fonction : elle s'exécute après l'appel, quand la fonction a fini son travail. C'est l'indentation, et elle seule, qui décide de ce qui appartient au bloc.",
   },
   'write-goodbye': {
-    anchor: 'dire_bonjour("',
+    anchor: 'appel',
     after: true,
     line: 8,
     del: 0,
@@ -321,22 +321,22 @@ Object.assign(OBJ_SPEC, {
 
 Object.assign(OBJ_SOL, {
   'fn-read-flow': {
-    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    anchor: 'appel', after: true, line: 8, del: 0,
     add: ['', 'def crier(texte):', '    return texte.upper()', '', 'print("avant l\'appel")', 'print(crier("on y va"))'],
     note: "Le corps de crier ne s'exécute PAS à la ligne def : Python le met de côté. Lancez Run — « avant l'appel » s'affiche d'abord, alors que la fonction est écrite plus haut. C'est l'appel, en dernière ligne, qui déclenche le travail.",
   },
   'fn-return': {
-    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    anchor: 'appel', after: true, line: 8, del: 0,
     add: ['', 'def doubler(n):', '    return n * 2', '', 'total = doubler(4) + doubler(5)', 'print("total :", total)'],
     note: "return rend une valeur à l'appelant, au lieu de l'afficher et de l'oublier. C'est ce qui permet de la RÉUTILISER : ici les deux résultats s'additionnent. Avec un simple affichage dans la fonction, ce calcul serait impossible.",
   },
   'fn-write': {
-    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    anchor: 'appel', after: true, line: 8, del: 0,
     add: ['', 'def aire_rectangle(largeur, hauteur):', '    return largeur * hauteur', '', 'print("aire 3x4 :", aire_rectangle(3, 4))', 'print("aire 10x2 :", aire_rectangle(10, 2))'],
     note: "Deux paramètres, un return, et deux appels avec des valeurs différentes. La même recette sert pour n'importe quel rectangle — c'est exactement pour ça qu'on écrit une fonction plutôt que de recopier le calcul.",
   },
   'fn-compose': {
-    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    anchor: 'appel', after: true, line: 8, del: 0,
     add: ['', 'def nettoyer(texte):', '    return texte.strip().lower()', '', 'def presenter(texte):', '    propre = nettoyer(texte)', '    return propre.capitalize()', '', 'print(presenter("   bONJOUR le monde   "))'],
     note: "presenter ne refait pas le nettoyage : elle APPELLE nettoyer. Chaque fonction garde une seule responsabilité, et corriger le nettoyage se fera à un seul endroit. C'est ce découpage qui empêche un programme de devenir illisible.",
   },

@@ -84,7 +84,11 @@ const bridge = read('scripts/v3-bridge.methods.js');
 // ── 1bis. Contenu additionnel (exercices) ───────────────────────────────────
 // Étend les constantes du design (PLAY_EXOS, OBJ_SPEC, OBJ_SOL, milestones)
 // sans modifier l'export pristine. Audité par scripts/audit-content.mjs.
-const contentAdditions = read('scripts/v3-content-additions.js');
+// Résolution du point d'insertion des solutions. Fichier partagé avec
+// audit-content.mjs : une seule source, sinon la simulation de l'audit cesse
+// de refléter le runtime et ne prouve plus rien.
+const ancreStructurelle = read('scripts/ancre-structurelle.js');
+const contentAdditions = ancreStructurelle + '\n' + read('scripts/v3-content-additions.js');
 html = replaceOnce(
   html,
   'contenu additionnel exercices',
@@ -476,19 +480,19 @@ html = replaceOnce(
     recabler(
       'sélection de branche (premier module)',
       '{ branch: b.id, module: b.modules[0], objIndex: 0,',
-      "{ branch: b.id, module: b.modules[0], view: VUE_MODULE[b.modules[0]] || 'ide', objIndex: 0,",
+      "{ branch: b.id, module: b.modules[0], view: VUE_MODULE[b.modules[0]] || this.state.view, objIndex: 0,",
       2
     );
     recabler(
       'sélection de module dans une branche',
       '{ branch: b.id, module: id, objIndex: 0,',
-      "{ branch: b.id, module: id, view: VUE_MODULE[id] || 'ide', objIndex: 0,",
+      "{ branch: b.id, module: id, view: VUE_MODULE[id] || this.state.view, objIndex: 0,",
       1
     );
     recabler(
       'sélection de module (liste des axes)',
       '{ module: id, objIndex: 0,',
-      "{ module: id, view: VUE_MODULE[id] || 'ide', objIndex: 0,",
+      "{ module: id, view: VUE_MODULE[id] || this.state.view, objIndex: 0,",
       1
     );
     // Sélecteur de module de la carte Objectif (modPickerGroups → G.items).
@@ -498,7 +502,7 @@ html = replaceOnce(
     recabler(
       'sélecteur de module de la carte Objectif',
       '{ branch: b.id, module: id, tier: b.level, objIndex: 0,',
-      "{ branch: b.id, module: id, tier: b.level, view: VUE_MODULE[id] || 'ide', objIndex: 0,",
+      "{ branch: b.id, module: id, tier: b.level, view: VUE_MODULE[id] || this.state.view, objIndex: 0,",
       1
     );
     console.log('[build-v3] vue par module : 5 handlers recâblés (atelier Algo).');
@@ -516,12 +520,7 @@ html = replaceOnce(
     html,
     'insertion de solution résistante à la dérive des lignes',
     '      lines.splice(sol.line, sol.del, ...sol.add);',
-    '      let at = sol.line;\n' +
-      '      if (sol.anchor) {\n' +
-      '        const i = lines.findIndex((l) => l.includes(sol.anchor));\n' +
-      '        if (i >= 0) at = sol.after ? i + 1 : i;\n' +
-      '      }\n' +
-      '      lines.splice(at, sol.del, ...sol.add);'
+    '      lines.splice(resoudreInsertion(lines, sol), sol.del, ...sol.add);'
   );
 
   // Barre d'action de l'Objectif : « Vérifier » devient le bouton principal
