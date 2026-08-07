@@ -524,6 +524,38 @@ html = replaceOnce(
   );
 }
 
+// ── 3sexies. Boîte à retours (dev uniquement) ───────────────────────────────
+// Surcouche d'annotation : François épingle un commentaire à l'endroit exact,
+// la capture et l'état de l'app partent avec. Jamais en production —
+// `npm run build` pose RETOURS=0, et la surcouche se re-vérifie elle-même en
+// refusant de démarrer ailleurs qu'en local.
+// `--sans-retours` (posé par `npm run build`) ou RETOURS=0 désactivent la
+// surcouche : elle ne doit jamais partir en production.
+const sansRetours = process.argv.includes('--sans-retours') || process.env.RETOURS === '0';
+if (!sansRetours) {
+  const overlay = read('scripts/v3-retours-overlay.js');
+  // html-to-image sert à la capture. Vendorisé depuis node_modules : ni CDN,
+  // ni dépendance réseau au moment où l'on veut justement signaler un bug.
+  const h2iSrc = join(root, 'node_modules/html-to-image/dist/html-to-image.js');
+  if (!existsSync(h2iSrc)) {
+    throw new Error(
+      '[build-v3] html-to-image introuvable dans node_modules — `npm install`, ' +
+      'ou construire avec --sans-retours pour se passer de la boîte à retours.'
+    );
+  }
+  mkdirSync(join(root, 'public/v3/vendor'), { recursive: true });
+  writeFileSync(join(root, 'public/v3/vendor/html-to-image.js'), readFileSync(h2iSrc));
+
+  html = replaceOnce(
+    html,
+    'surcouche boîte à retours',
+    '</body>',
+    '<script src="./vendor/html-to-image.js"></script>\n' +
+      '<script>\n' + overlay + '\n</script>\n</body>'
+  );
+  console.log('[build-v3] boîte à retours : surcouche injectée (dev).');
+}
+
 // ── 4. Runtime auto-hébergé (pas de dépendance unpkg en prod) ───────────────
 for (const [from, to] of [
   ['https://unpkg.com/react@18.3.1/umd/react.production.min.js', './vendor/react.production.min.js'],

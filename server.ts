@@ -82,6 +82,73 @@ app.post('/api/uxlab/export', express.json({ limit: '30mb' }), (req: Request, re
   }
 });
 
+// ── Boîte à retours (DÉVELOPPEMENT UNIQUEMENT) ──────────────────────────────
+// La surcouche d'annotation dépose ici capture + commentaires + contexte.
+// Cette route ÉCRIT sur le disque : elle est fermée en production, et refusée
+// depuis autre chose que la machine locale. Les deux gardes sont volontaires —
+// un endpoint d'écriture ouvert est une porte, même sur un projet de concours.
+app.post('/api/retours', express.json({ limit: '25mb' }), (req: Request, res: Response) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(404).json({ error: 'indisponible' });
+  }
+  const ip = (req.ip || '').replace('::ffff:', '');
+  if (!['127.0.0.1', '::1', 'localhost'].includes(ip)) {
+    return res.status(403).json({ error: 'réservé à la machine locale' });
+  }
+  try {
+    const { general, epingles, contexte, image } = req.body || {};
+    const horodatage = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    // Nom de dossier tiré du commentaire, borné et débarrassé de tout ce qui
+    // pourrait sortir du répertoire.
+    const source = String(general || (epingles && epingles[0] && epingles[0].commentaire) || 'retour');
+    const slug = source
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'retour';
+    const dir = path.join(process.cwd(), '.retours', `${horodatage}-${slug}`);
+    fs.mkdirSync(dir, { recursive: true });
+
+    const lignes: string[] = [`# ${source.slice(0, 80)}`, ''];
+    if (general && String(general).trim()) lignes.push(String(general).trim(), '');
+    if (Array.isArray(epingles) && epingles.length) {
+      lignes.push('## Épingles', '');
+      for (const e of epingles) {
+        lignes.push(`### ${e.n}. ${e.commentaire}`);
+        lignes.push(`- élément : \`${e.element}\``);
+        lignes.push(`- chemin : \`${e.chemin}\``);
+        lignes.push(`- position : x=${e.clic?.x} y=${e.clic?.y} — boîte ${e.rect?.w}×${e.rect?.h}`);
+        lignes.push('');
+      }
+    }
+    if (contexte) {
+      lignes.push('## Contexte', '');
+      lignes.push(`- vue : ${contexte.vue} · langue : ${contexte.langue} · fenêtre : ${contexte.fenetre} · zoom : ${contexte.zoom}`);
+      if (contexte.fichierActif) lignes.push(`- mentor voit : ${String(contexte.fichierActif).trim()}`);
+      if (contexte.etape) lignes.push(`- ${contexte.etape}`);
+      if (contexte.erreursConsole?.length) {
+        lignes.push('', '### Erreurs console', '', ...contexte.erreursConsole.map((e: string) => `- \`${e}\``));
+      }
+      if (contexte.journal?.length) {
+        lignes.push('', '### Dernières actions', '', ...contexte.journal.map((j: { t: string; type: string; detail: string }) => `- ${j.t} ${j.type} — ${j.detail}`));
+      }
+    }
+    fs.writeFileSync(path.join(dir, 'retour.md'), lignes.join('\n'), 'utf8');
+    fs.writeFileSync(path.join(dir, 'contexte.json'), JSON.stringify({ general, epingles, contexte }, null, 2), 'utf8');
+
+    if (typeof image === 'string' && image.startsWith('data:image/')) {
+      const b64 = image.split(',')[1] ?? '';
+      const ext = image.slice(11, image.indexOf(';')) === 'png' ? 'png' : 'jpg';
+      fs.writeFileSync(path.join(dir, 'capture.' + ext), Buffer.from(b64, 'base64'));
+    }
+    res.json({ dossier: path.relative(process.cwd(), dir) });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'enregistrement impossible' });
+  }
+});
+
 app.use(express.json());
 
 // Cloud Run injecte le port d'écoute via $PORT (8080 par défaut) ; en local on
@@ -92,6 +159,8 @@ const PORT = Number(process.env.PORT) || 3000;
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', time: new Date().toISOString() });
 });
+
+
 
 app.get('/api/llm-log/recent', (req: Request, res: Response) => {
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 15));

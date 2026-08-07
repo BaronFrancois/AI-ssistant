@@ -7,7 +7,7 @@
     "dev": "npm run build:v3 && tsx server.ts",
     "build:v3": "node scripts/build-v3.mjs",
     "audit:content": "node scripts/audit-content.mjs",
-    "build": "npm run build:v3 && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "build": "node scripts/build-v3.mjs --sans-retours && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "vercel-build": "echo \"frontend built via vercel.json buildCommand\"",
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist server.js",

@@ -1,69 +1,71 @@
 # Boîte à retours
 
-Déposez ici ce qui ne va pas. Lancez ensuite `/retours` dans Claude Code :
-je lis tout, je corrige, je vérifie au navigateur, je commite, et je vous
-réponds dans `traites/`.
+Un bouton dans l'app, en bas à droite. Vous signalez ce qui ne va pas là où
+ça ne va pas — la capture et le contexte partent tout seuls.
 
-## Comment déposer
+Puis, dans Claude Code : `/retours`.
 
-**Le plus simple** — glissez vos captures d'écran directement dans ce dossier.
-Le nom du fichier me sert de description :
+## Le geste
 
-```
-.retours/
-  bouton-verifier-trop-petit.png
-  menu-langue-coupe-en-espagnol.png
-```
+1. **Cliquez « Retour »** (bas à droite). Le pointeur passe en mode annotation :
+   la zone survolée se surligne.
+2. **Cliquez l'endroit qui pose problème.** Une boîte s'ouvre : écrivez ce que
+   vous constatez. Une épingle numérotée reste posée à l'écran.
+3. **Recommencez** autant de fois que nécessaire — plusieurs épingles par
+   retour, sur des zones différentes.
+4. **Échap** pour sortir du mode. Le panneau récapitulatif s'ouvre : vous
+   pouvez ajouter un commentaire général et retirer une épingle (`✕`).
+5. **Envoyer.**
 
-**Avec des explications** — ajoutez un `.md` ou un `.txt`. Toute image dont le
-nom commence pareil lui est rattachée :
+Rien à décrire sur le « où » ni le « dans quelles conditions » : c'est joint.
 
-```
-.retours/
-  terminal.md              ← ce que vous constatez
-  terminal-1.png           ← la capture
-  terminal-2.png           ← une autre
-```
+## Ce qui part automatiquement
 
-Vous pouvez aussi tout mettre dans un sous-dossier, un retour par dossier :
+- **La capture** de l'écran tel que vous le voyez (la surcouche s'efface le
+  temps de la prise).
+- **Pour chaque épingle** : l'élément visé, son chemin dans le DOM, sa taille
+  et la position exacte de votre clic.
+- **L'état de l'app** : vue courante, langue, taille de fenêtre, zoom, fichier
+  ouvert, étape en cours.
+- **Vos dernières actions** — jusqu'à 40. C'est souvent ça qui explique le bug :
+  « ça a cassé après avoir changé de langue » se lit tout seul dans le journal.
+- **Les erreurs console** survenues avant l'envoi.
 
-```
-.retours/
-  2026-08-07-terminal/
-    note.md
-    avant.png
-```
+## Où ça atterrit
 
-## Quoi écrire
-
-Pas de format imposé. Ce qui m'aide le plus, dans l'ordre :
-
-1. **Où** — quelle vue, quelle langue, quel thème (`Compétences`, en ES, thème clair)
-2. **Ce que vous voyez** — factuel
-3. **Ce que vous attendiez** — si ce n'est pas évident
-
-Un exemple qui suffit largement :
+Un dossier par retour, dans `.retours/` :
 
 ```
-Vue Connaissances, en anglais.
-Les badges de catégorie sur les fiches sont restés en français.
-Attendu : traduits comme le reste.
+.retours/2026-08-07-16-13-34-le-bouton-verifier/
+  capture.jpg      ← l'écran
+  retour.md        ← lisible : vos mots + le contexte
+  contexte.json    ← le détail brut
 ```
 
-Si vous ne savez pas décrire, la capture seule suffit. Je mesure dans le DOM
-plutôt que de deviner.
+## Ce que j'en fais
 
-## Ce que je fais de mon côté
-
-Pour chaque retour : je reproduis dans l'app, je mesure la cause (jamais de
-supposition), je corrige, je revérifie, je commite et je pousse.
+Sur `/retours` : je lis tout, je reproduis **dans les mêmes conditions** que
+la capture (même vue, même langue, même thème — vos bugs d'i18n ne se voyaient
+qu'en anglais), je mesure la cause dans le DOM, je corrige, je revérifie, je
+commite et je pousse.
 
 Puis je déplace le retour dans `traites/` avec un `REPONSE.md` : ce que j'ai
 trouvé, ce que j'ai changé, le commit, et ce que je n'ai **pas** fait avec la
-raison. Un retour que je ne sais pas reproduire est déplacé aussi, en le
-disant — jamais silencieusement.
+raison. Un retour que je ne sais pas reproduire est archivé aussi, en le
+disant — jamais de disparition silencieuse.
 
-## Ce dossier n'est pas versionné
+## Vous pouvez aussi déposer des fichiers à la main
 
-`.retours/` est dans `.gitignore` : vos captures ne partent pas sur GitHub.
-Les réponses non plus — elles sont là pour vous, pas pour l'historique.
+Le bouton est le chemin confortable, mais tout ce que vous glissez dans
+`.retours/` est lu : une capture seule (son nom sert de description), une note
+`.md` accompagnée d'images qui partagent son préfixe, ou un sous-dossier.
+
+## Deux points à savoir
+
+**Le bouton n'existe qu'en local.** Il n'est pas injecté par `npm run build`,
+et la surcouche refuse de démarrer ailleurs que sur `localhost`. Vos visiteurs
+ne le verront jamais.
+
+**Ce dossier n'est pas versionné.** Captures et réponses restent chez vous ;
+seul ce mode d'emploi part sur GitHub, pour que le dossier existe dans un
+clone neuf.

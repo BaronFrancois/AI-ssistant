@@ -17,16 +17,23 @@ sur une hypothèse non vérifiée est un bug déplacé, pas un bug résolu.
 ls -la .retours/ .retours/traites/
 ```
 
-Regrouper en retours distincts :
+Deux origines possibles :
 
-- un **sous-dossier** = un retour ;
-- sinon, un **`.md`/`.txt`** + toutes les images dont le nom partage son
-  préfixe = un retour ;
-- une **image orpheline** = un retour à elle seule, son nom de fichier est la
-  description.
+**Déposé par la surcouche d'annotation** (le cas normal) — un dossier
+horodaté contenant `retour.md`, `contexte.json` et `capture.jpg`. Le
+`retour.md` porte déjà tout : les commentaires épinglés avec le chemin DOM de
+chaque élément visé, l'état de l'app au moment du signalement (vue, langue,
+fenêtre, zoom, fichier, étape), les erreurs console et le journal des
+dernières actions.
 
-Lire chaque note, **et regarder chaque image avec l'outil Read** — une capture
-montre presque toujours plus que la description.
+Ce journal est souvent la clé : il dit ce qui s'est passé **juste avant**. Un
+bug qui suit un changement de langue ou de thème s'y lit directement.
+
+**Déposé à la main** — un sous-dossier, ou un `.md`/`.txt` avec les images qui
+partagent son préfixe, ou une image seule dont le nom sert de description.
+
+Dans les deux cas : lire la note **et regarder la capture avec l'outil Read**.
+L'image montre presque toujours ce que les mots ne disent pas.
 
 Ignorer `LISEZ-MOI.md` et tout ce qui est déjà dans `traites/`.
 
@@ -44,8 +51,13 @@ préambule.
 
 Serveur de dev lancé (`npm run dev`, http://localhost:3000/v3/), puis
 chrome-devtools MCP. Reproduire dans **les mêmes conditions** que la capture :
-même vue, même langue, même thème. Les bugs d'i18n et de thème ne se voient
-que dans le bon état.
+même vue, même langue, même thème, et si possible même taille de fenêtre —
+`contexte.json` les donne toutes. Les bugs d'i18n et de mise en page ne se
+voient que dans le bon état.
+
+Quand le retour vient de la surcouche, le champ `chemin` de chaque épingle est
+un sélecteur CSS : `document.querySelector(chemin)` mène droit à l'élément
+visé, sans chercher.
 
 ### Mesurer la cause
 
