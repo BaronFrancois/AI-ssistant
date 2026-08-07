@@ -494,6 +494,40 @@
     this.pushOut(lignes.map((l, i) => ({ id: 'o' + tag + '-' + i, kind: l.kind, text: l.text })));
   }
 
+  /* ── Filet des démonstrations guidées ────────────────────────────────────
+   * Une bulle ne doit pas seulement tomber DANS le fichier : elle doit tomber
+   * sur le fichier ATTENDU. Se contenter des bornes remplacerait « bulle dans
+   * le vide + avertissement » par « bulle sur le mauvais code + silence », ce
+   * qui est pire : mesuré, la démo d'un jalon se posait sur le code du jalon
+   * précédent en annonçant « deux paramètres » sur une fonction qui n'en a
+   * qu'un.
+   *
+   * Deux conditions, toutes deux nécessaires :
+   *  1. chaque ancre tombe dans le fichier courant ;
+   *  2. si le jalon sait se vérifier (spec.test), sa démo a été écrite pour
+   *     l'état où il est vérifiable — donc on exige que ce test passe.
+   *
+   * Les 10 jalons d'origine du design n'ont pas de spec.test : ils valident
+   * par sélection de ligne et leurs démos sont écrites pour le fichier de
+   * départ. La condition 1 suffit pour eux, la 2 ne s'applique pas.
+   * ──────────────────────────────────────────────────────────────────────── */
+  demoJouable(spec, steps) {
+    if (!spec) return false;
+    const nbLignes = String(this.state.code || '').split('\n').length;
+    const horsBornes = (steps || []).some(
+      (s) => s && s.line != null && (s.line < 0 || s.line >= nbLignes)
+    );
+    if (horsBornes) return false;
+    if (typeof spec.test === 'function' && !spec.test(this.state.code)) return false;
+    return true;
+  }
+
+  /** Refus explicite : on dit pourquoi, et quoi faire ensuite. Une démo qui
+   *  ne se lance pas sans un mot laisserait croire à une panne. */
+  refuserDemo() {
+    this.say(this.tUi('demoPasPrete'), 'bot', 'Démo');
+  }
+
   /* ── Repli de la carte Objectif ──────────────────────────────────────────
    * Même geste que les volets latéraux : un bouton discret, et un chevron
    * indicateur au centre du bord. Replié, on garde le fil d'Ariane et le
@@ -546,6 +580,11 @@
       todo:      { fr: 'À faire',    en: 'To do',       es: 'Por hacer' },
       all:       { fr: 'Tout',       en: 'All',         es: 'Todo' },
       foldObj:   { fr: "Réduire / ouvrir l'objectif", en: 'Collapse / open the goal', es: 'Contraer / abrir el objetivo' },
+      demoPasPrete: {
+        fr: "Cette démonstration est écrite pour le script d'entraînement de cette étape, et votre fichier ne le contient pas encore. Ouvrez « Montre-moi » → « Montre-moi la solution », appliquez, puis relancez la démonstration.",
+        en: 'This walkthrough is written for this step’s practice script, and your file does not contain it yet. Open “Show me” → “Show me the solution”, apply it, then start the walkthrough again.',
+        es: 'Esta demostración está escrita para el script de práctica de este paso, y tu archivo aún no lo contiene. Abre «Muéstrame» → «Muéstrame la solución», aplícalo y vuelve a lanzar la demostración.',
+      },
       pyLoading: {
         fr: 'Démarrage du moteur Python… (quelques secondes la première fois)',
         en: 'Starting the Python engine… (a few seconds the first time)',

@@ -356,6 +356,39 @@ html = replaceOnce(
     "      runScript: () => { this.runPythonReal(); },"
   );
 
+  // Filet des démonstrations guidées : ne jouer une démo que si le fichier
+  // courant est celui pour lequel elle a été écrite. Greffé sur les trois
+  // points de lancement — pas dans playStep, qui porte aussi la visite d'UI
+  // (étapes sans `line`) et le flux sur sélection (lignes vides légitimes).
+  {
+    const garde = (label, appel, remplacement) => {
+      const n = html.split(appel).length - 1;
+      if (n !== 1) {
+        throw new Error(
+          `[build-v3] ancrage « ${label} » : ${n} occurrence(s), 1 attendue. ` +
+          `L'export a changé — ajuster scripts/build-v3.mjs.`
+        );
+      }
+      html = html.split(appel).join(remplacement);
+    };
+    garde(
+      'démo « Explique-moi »',
+      "this.later(() => this.runDemo(steps, 'Explication : ' + obj.title), 150);",
+      "this.later(() => { if (this.demoJouable(spec, steps)) this.runDemo(steps, 'Explication : ' + obj.title); else this.refuserDemo(); }, 150);"
+    );
+    garde(
+      'démo « Fais-le pour moi »',
+      "this.runDemo(steps, 'Je le fais avec vous');",
+      "if (this.demoJouable(spec, steps)) this.runDemo(steps, 'Je le fais avec vous'); else this.refuserDemo();"
+    );
+    garde(
+      'démo de mission',
+      "this.runDemo(steps, 'Mission : ' + obj.title);",
+      "if (this.demoJouable(spec, steps)) this.runDemo(steps, 'Mission : ' + obj.title); else this.refuserDemo();"
+    );
+    console.log('[build-v3] filet des démos : 3 points de lancement gardés.');
+  }
+
   // Vue par module : ouvrir un module d'algorithmique doit mener à l'atelier
   // Algo, pas rester sur l'éditeur. Quatre handlers de sélection à recâbler —
   // la spec n'en listait que trois, le quatrième aurait laissé un chemin
