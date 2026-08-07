@@ -354,6 +354,42 @@ html = replaceOnce(
     "      runScript: () => { this.runPythonReal(); },"
   );
 
+  // Vue par module : ouvrir un module d'algorithmique doit mener à l'atelier
+  // Algo, pas rester sur l'éditeur. Quatre handlers de sélection à recâbler —
+  // la spec n'en listait que trois, le quatrième aurait laissé un chemin
+  // cassé. La table VUE_MODULE vient de v3-content-additions.js.
+  {
+    const recabler = (label, from, to, attendu) => {
+      const n = html.split(from).length - 1;
+      if (n !== attendu) {
+        throw new Error(
+          `[build-v3] ancrage « ${label} » : ${n} occurrence(s), ${attendu} attendue(s). ` +
+          `L'export a changé — ajuster scripts/build-v3.mjs.`
+        );
+      }
+      html = html.split(from).join(to);
+    };
+    recabler(
+      'sélection de branche (premier module)',
+      '{ branch: b.id, module: b.modules[0], objIndex: 0,',
+      "{ branch: b.id, module: b.modules[0], view: VUE_MODULE[b.modules[0]] || 'ide', objIndex: 0,",
+      2
+    );
+    recabler(
+      'sélection de module dans une branche',
+      '{ branch: b.id, module: id, objIndex: 0,',
+      "{ branch: b.id, module: id, view: VUE_MODULE[id] || 'ide', objIndex: 0,",
+      1
+    );
+    recabler(
+      'sélection de module (liste des axes)',
+      '{ module: id, objIndex: 0,',
+      "{ module: id, view: VUE_MODULE[id] || 'ide', objIndex: 0,",
+      1
+    );
+    console.log('[build-v3] vue par module : 4 handlers recâblés (atelier Algo).');
+  }
+
   // Application des solutions : point d'insertion résistant à la dérive.
   // Le design insère à `sol.line`, un index absolu calculé sur le fichier de
   // départ — mais il insère dans le code COURANT. Dès que l'élève a appliqué

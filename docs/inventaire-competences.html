@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIssistant — inventaire des compétences</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --plan: #f9f9f7; --surface: #fcfcfb;
+    --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #898781;
+    --trait: #e1e0d9; --bord: rgba(11,11,11,0.10);
+    --st-good: #0ca30c; --st-warn: #fab219; --st-crit: #d03b3b; --st-info: #2a78d6;
+    --jauge-fond: #e1e0d9; --jauge-plein: #2a78d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --plan: #0d0d0d; --surface: #1a1a19;
+      --ink: #ffffff; --ink-2: #c3c2b7; --ink-3: #898781;
+      --trait: #2c2c2a; --bord: rgba(255,255,255,0.10);
+      --jauge-fond: #2c2c2a; --jauge-plein: #3987e5;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 64px;
+    background: var(--plan); color: var(--ink);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .page { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .chapeau { color: var(--ink-2); margin: 0 0 28px; max-width: 68ch; }
+  h2 { font-size: 17px; margin: 36px 0 12px; }
+  .tuiles { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+  .tuile {
+    display: flex; align-items: baseline; gap: 8px;
+    background: var(--surface); border: 1px solid var(--bord); border-radius: 12px;
+    padding: 12px 16px; min-width: 150px;
+  }
+  .tuile .val { font-size: 24px; font-weight: 700; }
+  .tuile .lab { color: var(--ink-2); font-size: 13px; }
+  .pt { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .pt.gros { width: 11px; height: 11px; align-self: center; }
+  .et { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 13px; color: var(--ink-2); }
+  .filtres { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; }
+  .filtres button {
+    font: inherit; font-size: 13px; cursor: pointer;
+    background: var(--surface); color: var(--ink-2);
+    border: 1px solid var(--bord); border-radius: 999px; padding: 6px 14px;
+  }
+  .filtres button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--bord); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--trait); vertical-align: top; font-size: 13.5px; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  .nom strong { display: block; font-size: 14px; }
+  .nom .sous { color: var(--ink-3); font-size: 12px; }
+  .actions ul { margin: 0; padding-left: 16px; color: var(--ink-2); }
+  .actions li { margin: 2px 0; }
+  .ok { color: var(--ink-3); }
+  .vide { color: var(--ink-3); }
+  .manque { color: var(--ink-2); }
+  .jauge { display: inline-flex; align-items: center; gap: 8px; }
+  .piste { width: 54px; height: 6px; border-radius: 3px; background: var(--jauge-fond); overflow: hidden; flex: none; }
+  .rempli { display: block; height: 100%; border-radius: 3px; background: var(--jauge-plein); }
+  .chiffre { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12.5px; }
+  footer { margin-top: 40px; color: var(--ink-3); font-size: 12.5px; }
+  code { background: var(--surface); border: 1px solid var(--bord); border-radius: 5px; padding: 1px 5px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Inventaire des compétences</h1>
+  <p class="chapeau">
+    Généré le 7 août 2026 par <code>node scripts/inventaire-competences.mjs</code>,
+    depuis les données réelles de l'app — pas une liste tenue à la main.
+    Relancez la commande après chaque lot de contenu : ce tableau se met à jour tout seul.
+  </p>
+
+  <div class="tuiles">
+    <div class="tuile"><span class="pt gros" style="background:var(--st-good)"></span><span class="val">5</span><span class="lab">opérationnels</span></div>
+    <div class="tuile"><span class="pt gros" style="background:var(--st-info)"></span><span class="val">0</span><span class="lab">à vérifier</span></div>
+    <div class="tuile"><span class="pt gros" style="background:var(--st-warn)"></span><span class="val">20</span><span class="lab">partiels</span></div>
+    <div class="tuile"><span class="pt gros" style="background:var(--st-crit)"></span><span class="val">0</span><span class="lab">à faire</span></div>
+  </div>
+  <p class="chapeau" style="margin:10px 0 0">
+    Jalons de l'éditeur : <strong>23/77</strong> vérifiés par le mentor.
+    Fiches du bac d'essai : <strong>31/32</strong> avec leurs propres défis.
+  </p>
+
+  <h2>Les 25 modules, par ordre de rencontre</h2>
+  <div class="filtres" id="filtres">
+    <button data-f="tous" aria-pressed="true">Tous</button>
+    <button data-f="reste" aria-pressed="false">Ce qui reste à faire</button>
+    <button data-f="prio" aria-pressed="false">Début du parcours (Découverte + Aisance)</button>
+  </div>
+  <table>
+    <thead><tr><th>État</th><th>Module</th><th>Jalons</th><th>Vérifiés</th><th>Titre traduit</th><th>À faire</th></tr></thead>
+    <tbody id="corps">
+      <tr data-verdict="opérationnel" data-prio="1">
+    <td><span class="et"><span class="pt" style="background:var(--st-good)"></span>opérationnel</span></td>
+    <td class="nom"><strong>Collections</strong><span class="sous">Bases Python · Découverte</span></td>
+    <td>4</td>
+    <td><span class="jauge" role="img" aria-label="4 sur 4"><span class="piste"><span class="rempli" style="width:100%"></span></span><span class="chiffre">4/4</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><span class="ok">rien à faire</span></td>
+  </tr>
+      <tr data-verdict="opérationnel" data-prio="1">
+    <td><span class="et"><span class="pt" style="background:var(--st-good)"></span>opérationnel</span></td>
+    <td class="nom"><strong>Conditions &amp; boucles</strong><span class="sous">Bases Python · Découverte</span></td>
+    <td>5</td>
+    <td><span class="jauge" role="img" aria-label="5 sur 5"><span class="piste"><span class="rempli" style="width:100%"></span></span><span class="chiffre">5/5</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><span class="ok">rien à faire</span></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="1">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Écrire son algorithme</strong><span class="sous">Algorithmique · Découverte</span></td>
+    <td>3</td>
+    <td><span class="vide">atelier Algo</span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Tester à la main l'atelier Algo : les 3 jalons s'y valident-ils vraiment ? (hors OBJ_SPEC)</li><li>Traduire 3 jalons (EN/ES) : aw-goal, aw-blocks, aw-code</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="1">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Ordonner un algorithme</strong><span class="sous">Algorithmique · Découverte</span></td>
+    <td>3</td>
+    <td><span class="vide">atelier Algo</span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Tester à la main l'atelier Algo : les 3 jalons s'y valident-ils vraiment ? (hors OBJ_SPEC)</li><li>Traduire 3 jalons (EN/ES) : ao-do, ao-hard, ao-expert</li></ul></td>
+  </tr>
+      <tr data-verdict="opérationnel" data-prio="1">
+    <td><span class="et"><span class="pt" style="background:var(--st-good)"></span>opérationnel</span></td>
+    <td class="nom"><strong>Syntaxe &amp; lecture</strong><span class="sous">Bases Python · Découverte</span></td>
+    <td>5</td>
+    <td><span class="jauge" role="img" aria-label="5 sur 5"><span class="piste"><span class="rempli" style="width:100%"></span></span><span class="chiffre">5/5</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><span class="ok">rien à faire</span></td>
+  </tr>
+      <tr data-verdict="opérationnel" data-prio="1">
+    <td><span class="et"><span class="pt" style="background:var(--st-good)"></span>opérationnel</span></td>
+    <td class="nom"><strong>Variables &amp; types simples</strong><span class="sous">Bases Python · Découverte</span></td>
+    <td>5</td>
+    <td><span class="jauge" role="img" aria-label="5 sur 5"><span class="piste"><span class="rempli" style="width:100%"></span></span><span class="chiffre">5/5</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><span class="ok">rien à faire</span></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="2">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Fichiers &amp; erreurs</strong><span class="sous">Projet structuré · Aisance</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : fe-read-open, fe-try, fe-log</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : fe-read-open, fe-try, fe-log</li><li>Traduire 3 jalons (EN/ES) : fe-read-open, fe-try, fe-log</li></ul></td>
+  </tr>
+      <tr data-verdict="opérationnel" data-prio="2">
+    <td><span class="et"><span class="pt" style="background:var(--st-good)"></span>opérationnel</span></td>
+    <td class="nom"><strong>Fonctions &amp; flux</strong><span class="sous">Projet structuré · Aisance</span></td>
+    <td>4</td>
+    <td><span class="jauge" role="img" aria-label="4 sur 4"><span class="piste"><span class="rempli" style="width:100%"></span></span><span class="chiffre">4/4</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><span class="ok">rien à faire</span></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="2">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Modules &amp; packaging</strong><span class="sous">Projet structuré · Aisance</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : mp-import, mp-split, mp-structure</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : mp-import, mp-split, mp-structure</li><li>Traduire 3 jalons (EN/ES) : mp-import, mp-split, mp-structure</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="2">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Programmation objet</strong><span class="sous">Projet structuré · Aisance</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : oop-read, oop-instance, oop-model</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : oop-read, oop-instance, oop-model</li><li>Traduire 3 jalons (EN/ES) : oop-read, oop-instance, oop-model</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="3">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Async &amp; concurrence</strong><span class="sous">Python appliqué · Maîtrise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : as-read, as-gather, as-real</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : as-read, as-gather, as-real</li><li>Traduire 3 jalons (EN/ES) : as-read, as-gather, as-real</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="3">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Data Python</strong><span class="sous">Python appliqué · Maîtrise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : dp-read, dp-clean, dp-stats</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : dp-read, dp-clean, dp-stats</li><li>Traduire 3 jalons (EN/ES) : dp-read, dp-clean, dp-stats</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="3">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Debug &amp; qualité</strong><span class="sous">Fiabilité · Maîtrise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : dq-read, dq-print, dq-refactor</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : dq-read, dq-print, dq-refactor</li><li>Traduire 3 jalons (EN/ES) : dq-read, dq-print, dq-refactor</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="3">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Tests &amp; TDD</strong><span class="sous">Fiabilité · Maîtrise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : td-read, td-write, td-first</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : td-read, td-write, td-first</li><li>Traduire 3 jalons (EN/ES) : td-read, td-write, td-first</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="3">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Typing &amp; contrats</strong><span class="sous">Fiabilité · Maîtrise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : ty-read, ty-annotate, ty-contract</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : ty-read, ty-annotate, ty-contract</li><li>Traduire 3 jalons (EN/ES) : ty-read, ty-annotate, ty-contract</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="3">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Web &amp; API</strong><span class="sous">Python appliqué · Maîtrise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : wa-read, wa-call, wa-endpoint</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : wa-read, wa-call, wa-endpoint</li><li>Traduire 3 jalons (EN/ES) : wa-read, wa-call, wa-endpoint</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="4">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Architecture &amp; patterns</strong><span class="sous">Architecture · Expertise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : ar-read, ar-pattern, ar-decouple</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : ar-read, ar-pattern, ar-decouple</li><li>Traduire 3 jalons (EN/ES) : ar-read, ar-pattern, ar-decouple</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="4">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Bases de données</strong><span class="sous">Production · Expertise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : db-read, db-crud, db-model</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : db-read, db-crud, db-model</li><li>Traduire 3 jalons (EN/ES) : db-read, db-crud, db-model</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="4">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Cloud &amp; CI/CD</strong><span class="sous">Production · Expertise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : dc-read, dc-ci, dc-deploy</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : dc-read, dc-ci, dc-deploy</li><li>Traduire 3 jalons (EN/ES) : dc-read, dc-ci, dc-deploy</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="4">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Contribution open source</strong><span class="sous">Architecture · Expertise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : os-read, os-issue, os-pr</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : os-read, os-issue, os-pr</li><li>Traduire 3 jalons (EN/ES) : os-read, os-issue, os-pr</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="4">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Frameworks &amp; production</strong><span class="sous">Production · Expertise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : fd-read, fd-route, fd-ship</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : fd-read, fd-route, fd-ship</li><li>Traduire 3 jalons (EN/ES) : fd-read, fd-route, fd-ship</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="4">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Mémoire &amp; structures</strong><span class="sous">Performance · Expertise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : md-read, md-set, md-scale</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : md-read, md-set, md-scale</li><li>Traduire 3 jalons (EN/ES) : md-read, md-set, md-scale</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="4">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Observabilité</strong><span class="sous">Architecture · Expertise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : ob-read, ob-log, ob-metric</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : ob-read, ob-log, ob-metric</li><li>Traduire 3 jalons (EN/ES) : ob-read, ob-log, ob-metric</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="4">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Performance &amp; profilage</strong><span class="sous">Performance · Expertise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : pp-read, pp-measure, pp-fix</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : pp-read, pp-measure, pp-fix</li><li>Traduire 3 jalons (EN/ES) : pp-read, pp-measure, pp-fix</li></ul></td>
+  </tr>
+      <tr data-verdict="partiel" data-prio="4">
+    <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>partiel</span></td>
+    <td class="nom"><strong>Sécurité applicative</strong><span class="sous">Performance · Expertise</span></td>
+    <td>3</td>
+    <td><span class="jauge" role="img" aria-label="0 sur 3"><span class="piste"><span class="rempli" style="width:0%"></span></span><span class="chiffre">0/3</span></span></td>
+    <td><span class="ok">FR EN ES</span></td>
+    <td class="actions"><ul><li>Outiller la vérification (OBJ_SPEC) de 3 jalons : se-read, se-sanitize, se-secrets</li><li>Écrire la solution (OBJ_SOL) de 3 jalons : se-read, se-sanitize, se-secrets</li><li>Traduire 3 jalons (EN/ES) : se-read, se-sanitize, se-secrets</li></ul></td>
+  </tr>
+    </tbody>
+  </table>
+
+  <h2>Bac d'essai — 32 fiches</h2>
+  <table>
+    <thead><tr><th>Fiche</th><th>Catégorie</th><th>Défis</th><th>Quiz</th><th>Traduite</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="nom"><strong>Fonction</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Méthode</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Classe</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Objet</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Paramètre &amp; argument</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Module &amp; bibliothèque</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Syntaxe</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Indentation</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Booléen</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Chaîne (string)</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Bug &amp; exception</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Algorithme</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Commentaire</strong></td>
+        <td>Jargon</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>print()</strong></td>
+        <td>Bases</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>input()</strong></td>
+        <td>Bases</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Variables</strong></td>
+        <td>Bases</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>len()</strong></td>
+        <td>Bases</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>f-string</strong></td>
+        <td>Texte</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>.upper() / .lower()</strong></td>
+        <td>Texte</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>.strip()</strong></td>
+        <td>Texte</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>.split()</strong></td>
+        <td>Texte</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>.replace()</strong></td>
+        <td>Texte</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Listes</strong></td>
+        <td>Listes</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>.append()</strong></td>
+        <td>Listes</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Dictionnaires</strong></td>
+        <td>Listes</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>if / elif / else</strong></td>
+        <td>Décisions</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>for … in</strong></td>
+        <td>Boucles</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>while</strong></td>
+        <td>Boucles</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>range()</strong></td>
+        <td>Boucles</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>def / return</strong></td>
+        <td>Fonctions</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>try / except</strong></td>
+        <td>Erreurs</td>
+        <td>2</td>
+        <td><span class="ok">oui</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>sorted()</strong></td>
+        <td>Listes</td>
+        <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>générique</span></td>
+        <td><span class="vide">—</span></td>
+        <td><span class="ok">EN ES</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Le reste de la carte</h2>
+  <table>
+    <thead><tr><th>Table</th><th>Entrées</th><th>EN</th><th>ES</th><th>Manquants</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="nom"><strong>Branches de la carte</strong></td>
+        <td>8</td><td>7</td><td>7</td>
+        <td><span class="et"><span class="pt" style="background:var(--st-warn)"></span>architecture</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Paliers</strong></td>
+        <td>4</td><td>4</td><td>4</td>
+        <td><span class="ok">complet</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Temps (phases)</strong></td>
+        <td>3</td><td>3</td><td>3</td>
+        <td><span class="ok">complet</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Thèmes des fiches</strong></td>
+        <td>6</td><td>6</td><td>6</td>
+        <td><span class="ok">complet</span></td>
+      </tr>
+      <tr>
+        <td class="nom"><strong>Catégories des fiches</strong></td>
+        <td>8</td><td>8</td><td>8</td>
+        <td><span class="ok">complet</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer>
+    « Vérifiés » = le mentor sait dire « oui / presque » sur le jalon (OBJ_SPEC).
+    Sans lui, l'élève voit un message honnête : « ce jalon n'a pas encore son parcours guidé ».
+    Les deux modules d'algorithmique s'entraînent dans l'atelier Algo, avec leur propre validation.
+  </footer>
+</div>
+<script>
+  const corps = document.getElementById('corps');
+  document.getElementById('filtres').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    for (const x of document.querySelectorAll('#filtres button')) x.setAttribute('aria-pressed', String(x === b));
+    const f = b.dataset.f;
+    for (const tr of corps.rows) {
+      const garde =
+        f === 'tous' ? true :
+        f === 'reste' ? tr.dataset.verdict !== 'opérationnel' :
+        Number(tr.dataset.prio) <= 2;
+      tr.hidden = !garde;
+    }
+  });
+</script>
+</body>
+</html>

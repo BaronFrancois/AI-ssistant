@@ -2898,6 +2898,22 @@ Object.assign(OBJ_I18N.es, {
 
 Object.assign(MILESTONES, EXTRA_MILESTONES);
 
+/* ── 8. Où se pratique chaque module ──────────────────────────────────────────
+ * Sélectionner un module ne changeait que `state.module`, jamais `state.view` :
+ * cohérent pour 23 modules sur 25, qui se pratiquent dans l'éditeur. Les deux
+ * modules d'algorithmique sont les seuls dont l'atelier est ailleurs — on
+ * restait donc sur l'éditeur alors que leurs jalons disent « dans l'atelier
+ * Algo ». La table ci-dessous est consommée par les quatre handlers de
+ * sélection (greffe « vue par module » dans build-v3.mjs).
+ *
+ * On force la vue AU MOMENT de la sélection, pas en permanence : l'onglet
+ * Éditeur reste accessible depuis l'atelier.
+ * ──────────────────────────────────────────────────────────────────────────── */
+var VUE_MODULE = {
+  'algo-order': 'algo',
+  'algo-write': 'algo',
+};
+
 
 class Component extends DCLogic {
 /* ────────────────────────────────────────────────────────────────────────────
@@ -5254,7 +5270,7 @@ class Component extends DCLogic {
           ...b, pct,
           border: on ? '2px solid ' + b.accent : '1px solid var(--app-border)',
           bg: on ? 'var(--app-panel-strong)' : 'var(--app-panel)',
-          onSelect: () => this.setState({ branch: b.id, module: b.modules[0], objIndex: 0, verdict: '', verdictKind: 'info' }),
+          onSelect: () => this.setState({ branch: b.id, module: b.modules[0], view: VUE_MODULE[b.modules[0]] || 'ide', objIndex: 0, verdict: '', verdictKind: 'info' }),
         };
       }),
       tiers: LEVELS.map((L) => {
@@ -5287,7 +5303,7 @@ class Component extends DCLogic {
               title: m.title, pct: this.modPct(id),
               fg: on ? 'var(--app-text)' : 'var(--app-text-soft)',
               sh: on ? 'var(--glass-press)' : 'var(--glass-raise)',
-              onSelect: () => this.setState({ branch: b.id, module: id, objIndex: 0, verdict: '', verdictKind: 'info' }),
+              onSelect: () => this.setState({ branch: b.id, module: id, view: VUE_MODULE[id] || 'ide', objIndex: 0, verdict: '', verdictKind: 'info' }),
             };
           }),
         };
@@ -5301,7 +5317,7 @@ class Component extends DCLogic {
           return {
             ...b, pct,
             sh: on ? 'var(--glass-press)' : 'var(--glass-raise)',
-            onSelect: () => this.setState({ branch: b.id, module: b.modules[0], objIndex: 0, verdict: '', verdictKind: 'info' }),
+            onSelect: () => this.setState({ branch: b.id, module: b.modules[0], view: VUE_MODULE[b.modules[0]] || 'ide', objIndex: 0, verdict: '', verdictKind: 'info' }),
           };
         }),
       })),
@@ -5398,7 +5414,7 @@ class Component extends DCLogic {
           title: m.title, pct: this.modPct(id),
           border: on ? '2px solid ' + branch.accent : '1px solid var(--app-border)',
           bg: on ? 'var(--app-panel-strong)' : 'var(--app-panel)',
-          onSelect: () => this.setState({ module: id, objIndex: 0, verdict: '', verdictKind: 'info' }),
+          onSelect: () => this.setState({ module: id, view: VUE_MODULE[id] || 'ide', objIndex: 0, verdict: '', verdictKind: 'info' }),
         };
       }),
       moduleTitle: mod.title, moduleGoal: mod.goal,

@@ -363,3 +363,19 @@ Object.assign(OBJ_I18N.es, {
 });
 
 Object.assign(MILESTONES, EXTRA_MILESTONES);
+
+/* ── 8. Où se pratique chaque module ──────────────────────────────────────────
+ * Sélectionner un module ne changeait que `state.module`, jamais `state.view` :
+ * cohérent pour 23 modules sur 25, qui se pratiquent dans l'éditeur. Les deux
+ * modules d'algorithmique sont les seuls dont l'atelier est ailleurs — on
+ * restait donc sur l'éditeur alors que leurs jalons disent « dans l'atelier
+ * Algo ». La table ci-dessous est consommée par les quatre handlers de
+ * sélection (greffe « vue par module » dans build-v3.mjs).
+ *
+ * On force la vue AU MOMENT de la sélection, pas en permanence : l'onglet
+ * Éditeur reste accessible depuis l'atelier.
+ * ──────────────────────────────────────────────────────────────────────────── */
+var VUE_MODULE = {
+  'algo-order': 'algo',
+  'algo-write': 'algo',
+};
