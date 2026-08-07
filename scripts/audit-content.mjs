@@ -36,6 +36,25 @@ const EXTRA_MILESTONES = {};
 const OBJ_FALLBACK = {};
 const OBJ_I18N = { en: {}, es: {} };
 
+/* Les jalons d'origine viennent de l'export pristine : on les charge pour que
+ * l'audit couvre AUSSI le contenu du design, pas seulement nos ajouts. Sans
+ * cela, les défauts historiques (fonction jamais appelée, sortie muette)
+ * passaient sous le radar. */
+const designSrc = readFileSync(join(root, 'design/v3/AIssistant.dc.html'), 'utf8');
+const extraireConstante = (nom) => {
+  const i = designSrc.indexOf('const ' + nom + ' = ');
+  if (i < 0) throw new Error(`[audit-content] constante ${nom} introuvable dans l'export design.`);
+  const fin = designSrc.indexOf('\n};', i);
+  if (fin < 0) throw new Error(`[audit-content] fin de ${nom} introuvable.`);
+  const boite = {};
+  // OBJ_DEMO / LINE_HELP sont référencés par OBJ_SPEC : on les fournit vides,
+  // l'audit ne juge que la forme des solutions et l'ordre des insertions.
+  new Function('o', 'OBJ_DEMO', 'LINE_HELP', designSrc.slice(i, fin + 3).replace('const ' + nom + ' =', 'o.v =') + ';')(boite, [], []);
+  return boite.v;
+};
+Object.assign(OBJ_SOL, extraireConstante('OBJ_SOL'));
+const DESIGN_MILESTONES = extraireConstante('MILESTONES');
+
 new Function('PLAY_EXOS', 'OBJ_SPEC', 'OBJ_SOL', 'EXTRA_MILESTONES', 'OBJ_FALLBACK', 'OBJ_I18N', src)(
   PLAY_EXOS, OBJ_SPEC, OBJ_SOL, EXTRA_MILESTONES, OBJ_FALLBACK, OBJ_I18N
 );
@@ -76,11 +95,105 @@ for (const [k, v] of Object.entries(PLAY_EXOS)) {
   }
 }
 
+/* ── 5. Règles pédagogiques ──────────────────────────────────────────────────
+ * Trois défauts constatés en simulant ce que vit l'élève : du code apparaît,
+ * mais rien ne s'affiche au terminal et rien n'explique à quoi ça sert.
+ * On les rend désormais impossibles.
+ *
+ *  a. toute solution qui DÉFINIT une fonction doit aussi l'APPELER — sinon
+ *     l'élève écrit sa fonction et ne voit aucune sortie ;
+ *  b. toute solution qui insère du code doit produire une sortie atteignable
+ *     (un print hors corps de fonction, ou l'appel d'une fonction qui en
+ *     contient un) ;
+ *  c. toute solution porte une note qui dit ce que fait le code ET pourquoi.
+ * ──────────────────────────────────────────────────────────────────────────── */
+const nomsDeFonctionsDefinies = (src) =>
+  [...src.matchAll(/^\s*def\s+([A-Za-z_]\w*)/gm)].map((m) => m[1]);
+
+/** Lignes de premier niveau : ce qui s'exécute vraiment au lancement. */
+const lignesTopLevel = (src) =>
+  src.split('\n').filter((l) => l.trim() && !/^\s/.test(l) && !/^\s*def\s/.test(l));
+
+const produitUneSortie = (src) => {
+  const top = lignesTopLevel(src);
+  if (top.some((l) => /\bprint\s*\(/.test(l))) return true;
+  // ou : appel de premier niveau d'une fonction dont le corps imprime
+  const corps = {};
+  let courante = null;
+  for (const l of src.split('\n')) {
+    const d = /^\s*def\s+([A-Za-z_]\w*)/.exec(l);
+    if (d) { courante = d[1]; corps[courante] = []; continue; }
+    if (courante && (/^\s/.test(l) || !l.trim())) corps[courante].push(l);
+    else if (l.trim()) courante = null;
+  }
+  return top.some((l) =>
+    Object.keys(corps).some((f) => new RegExp('\\b' + f + '\\s*\\(').test(l) && corps[f].some((c) => /\bprint\s*\(/.test(c)))
+  );
+};
+
+for (const [id, sol] of Object.entries(OBJ_SOL)) {
+  if (sol.select) continue; // jalon « sélection » : aucun code inséré
+  if (!sol.note || String(sol.note).trim().length < 30) {
+    errors.push(`${id}: note absente ou trop courte (doit dire ce que fait le code ET pourquoi)`);
+  }
+  const applied = applySol(sol);
+  const definies = nomsDeFonctionsDefinies((sol.add || []).join('\n'));
+  const top = lignesTopLevel(applied).join('\n');
+  const jamaisAppelees = definies.filter((f) => !new RegExp('\\b' + f + '\\s*\\(').test(top));
+  if (jamaisAppelees.length) {
+    errors.push(`${id}: définit ${jamaisAppelees.join(', ')} sans jamais l'appeler — aucune sortie pour l'élève`);
+  }
+  if (!produitUneSortie(applied)) {
+    errors.push(`${id}: la solution appliquée ne produit aucune sortie au terminal`);
+  }
+}
+
+/* ── 6. Cascade : enchaîner les jalons d'un module doit rester cohérent ──────
+ * L'élève applique les solutions les unes après les autres. Chaque insertion
+ * décale les lignes ; une insertion suivante calée sur un index absolu
+ * atterrit alors au mauvais endroit. On simule le parcours complet de chaque
+ * module et on exige qu'aucune fonction ne reste orpheline à l'arrivée.
+ * ──────────────────────────────────────────────────────────────────────────── */
+const appliquerEnCascade = (jalons) => {
+  let lines = START_CODE.split('\n');
+  for (const j of jalons) {
+    const sol = OBJ_SOL[j.id];
+    if (!sol || sol.select) continue;
+    let at = sol.line;
+    if (sol.anchor) {
+      const i = lines.findIndex((l) => l.includes(sol.anchor));
+      if (i >= 0) at = sol.after ? i + 1 : i;
+    }
+    lines.splice(at, sol.del, ...sol.add);
+  }
+  return lines.join('\n');
+};
+
+const MODULE_MILESTONES = { ...DESIGN_MILESTONES, ...EXTRA_MILESTONES };
+for (const [mod, jalons] of Object.entries(MODULE_MILESTONES)) {
+  const src = appliquerEnCascade(jalons);
+  const definies = nomsDeFonctionsDefinies(src);
+  const top = lignesTopLevel(src).join('\n');
+  const orphelines = definies.filter((f) => !new RegExp('\\b' + f + '\\s*\\(').test(top));
+  if (orphelines.length) {
+    errors.push(`cascade ${mod}: ${orphelines.join(', ')} défini(es) mais jamais appelée(s) après enchaînement des jalons`);
+  }
+  if (!produitUneSortie(src)) {
+    errors.push(`cascade ${mod}: le script final ne produit aucune sortie`);
+  }
+}
+
 const specCount = Object.keys(OBJ_SPEC).length;
+const solCount = Object.keys(OBJ_SOL).filter((k) => !OBJ_SOL[k].select).length;
 const playCount = Object.keys(PLAY_EXOS).length - EXISTING_PLAY.length;
 if (errors.length) {
   console.error(`[audit-content] ÉCHEC — ${errors.length} problème(s) :`);
   errors.forEach((e) => console.error('  · ' + e));
   process.exit(1);
 }
-console.log(`[audit-content] OK — ${specCount} jalons outillés (test+solution+démo cohérents), ${playCount} fiches de bac ajoutées, repli honnête en place.`);
+console.log(
+  `[audit-content] OK — ${specCount} jalons outillés (test+solution+démo cohérents), ` +
+  `${solCount} solutions vérifiées (appel de fonction, sortie au terminal, note explicative), ` +
+  `${Object.keys(MODULE_MILESTONES).length} modules cohérents en cascade, ` +
+  `${playCount} fiches de bac ajoutées, repli honnête en place.`
+);

@@ -335,6 +335,26 @@ html = replaceOnce(
     );
   }
 
+  // Application des solutions : point d'insertion résistant à la dérive.
+  // Le design insère à `sol.line`, un index absolu calculé sur le fichier de
+  // départ — mais il insère dans le code COURANT. Dès que l'élève a appliqué
+  // une étape précédente, les numéros ont glissé et l'insertion suivante
+  // atterrit au mauvais endroit (mesuré : « print("fini") », censé s'exécuter
+  // APRÈS l'appel, se retrouvait AVANT lui). Les solutions peuvent désormais
+  // porter une ancre textuelle, résolue dans le code réel au moment du clic ;
+  // sans ancre, le comportement d'origine est conservé.
+  html = replaceOnce(
+    html,
+    'insertion de solution résistante à la dérive des lignes',
+    '      lines.splice(sol.line, sol.del, ...sol.add);',
+    '      let at = sol.line;\n' +
+      '      if (sol.anchor) {\n' +
+      '        const i = lines.findIndex((l) => l.includes(sol.anchor));\n' +
+      '        if (i >= 0) at = sol.after ? i + 1 : i;\n' +
+      '      }\n' +
+      '      lines.splice(at, sol.del, ...sol.add);'
+  );
+
   // Barre d'action de l'Objectif : « Vérifier » devient le bouton principal
   // (vert plein, texte blanc), et les deux icônes qui le suivaient sont
   // retirées. Attention, elles portaient les seuls points d'entrée de

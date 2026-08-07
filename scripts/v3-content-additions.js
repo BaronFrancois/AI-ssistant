@@ -205,3 +205,47 @@ Object.assign(OBJ_I18N.es, {
   'col-dict': { t: 'Buscar por clave', i: 'Crea un diccionario personne, muestra un valor por su clave y prueba .get() con una clave ausente.' },
   'col-inventory': { t: 'El inventario', i: 'Tú solo: un diccionario producto → cantidad, un bucle que muestre «producto: cantidad» y el total con sum().' },
 });
+
+/* ── 5. Correctifs pédagogiques des jalons D'ORIGINE ──────────────────────────
+ * Ces jalons viennent de l'export pristine et ne peuvent pas y être modifiés.
+ * On les surcharge ici. Deux défauts mesurés en simulant ce que vit l'élève
+ * (enchaîner « Montre-moi la solution » sur tous les jalons d'un module) :
+ *
+ *  · write-goodbye définissait dire_au_revoir SANS jamais l'appeler. L'élève
+ *    écrivait sa première fonction et ne voyait rien s'afficher — le geste
+ *    perdait tout son sens. On ajoute l'appel ET l'affichage du retour.
+ *
+ *  · outside-block insérait à l'index 8, correct sur le fichier vierge mais
+ *    faux dès qu'une étape précédente avait décalé les lignes : le print
+ *    tombait AVANT l'appel, alors que sa note affirme qu'il s'exécute APRÈS.
+ *    On l'ancre sur l'appel lui-même : le point d'insertion est retrouvé dans
+ *    le code réel (voir la greffe « insertion de solution résistante »).
+ *
+ * Les notes disent désormais ce que fait la ligne ET pourquoi on l'écrit.
+ * Verrouillé par scripts/audit-content.mjs, qui simule la cascade complète.
+ * ──────────────────────────────────────────────────────────────────────────── */
+Object.assign(OBJ_SOL, {
+  'outside-block': {
+    anchor: 'dire_bonjour("',
+    after: true,
+    line: 8,
+    del: 0,
+    add: ['print("fini")'],
+    note: "Collée à gauche, cette ligne est HORS de la fonction : elle s'exécute après l'appel, quand la fonction a fini son travail. C'est l'indentation, et elle seule, qui décide de ce qui appartient au bloc.",
+  },
+  'write-goodbye': {
+    anchor: 'dire_bonjour("',
+    after: true,
+    line: 8,
+    del: 0,
+    add: [
+      '',
+      'def dire_au_revoir(nom):',
+      '    message = f"Au revoir, {nom} !"',
+      '    return message',
+      '',
+      'print(dire_au_revoir("Développeur"))',
+    ],
+    note: "Même structure que dire_bonjour : def, une f-string, un return. La dernière ligne est essentielle — définir une fonction ne l'exécute pas. Il faut l'appeler, et afficher ce qu'elle retourne, sinon rien n'apparaît au terminal.",
+  },
+});
