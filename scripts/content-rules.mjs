@@ -83,9 +83,34 @@ export const produitUneSortie = (src) => {
   );
 };
 
-/** Fonctions définies dans `ajout` que le script final n'appelle jamais :
+/** Fonctions réellement atteintes au lancement : celles appelées depuis le
+ *  premier niveau, plus, de proche en proche, celles qu'elles appellent.
+ *  Une fonction appelée uniquement par une autre fonction elle-même appelée
+ *  s'exécute bel et bien — la composition est un geste qu'on enseigne, pas
+ *  un défaut. */
+export const fonctionsAtteignables = (src) => {
+  const corps = corpsDesFonctions(src);
+  const noms = Object.keys(corps);
+  const appelees = (lignes) =>
+    noms.filter((f) => lignes.some((l) => new RegExp('\\b' + f + '\\s*\\(').test(l)));
+
+  const atteintes = new Set(appelees(lignesTopLevel(src)));
+  let aExplorer = [...atteintes];
+  while (aExplorer.length) {
+    const f = aExplorer.pop();
+    for (const g of appelees(corps[f] || [])) {
+      if (!atteintes.has(g)) {
+        atteintes.add(g);
+        aExplorer.push(g);
+      }
+    }
+  }
+  return atteintes;
+};
+
+/** Fonctions définies dans `ajout` que rien n'atteint au lancement :
  *  l'élève les écrit et ne voit rien. */
 export const fonctionsOrphelines = (ajout, scriptFinal) => {
-  const top = lignesTopLevel(scriptFinal).join('\n');
-  return nomsDeFonctionsDefinies(ajout).filter((f) => !new RegExp('\\b' + f + '\\s*\\(').test(top));
+  const atteintes = fonctionsAtteignables(scriptFinal);
+  return nomsDeFonctionsDefinies(ajout).filter((f) => !atteintes.has(f));
 };

@@ -73,10 +73,24 @@ describe('fonctionsOrphelines', () => {
     expect(fonctionsOrphelines(ajout, final)).toEqual([]);
   });
 
-  it('ne considère pas un appel enfermé dans un autre def comme atteignable', () => {
+  it('ne considère pas un appel enfermé dans un def jamais atteint', () => {
     const ajout = 'def a():\n    return 1';
     const final = ajout + '\ndef jamais():\n    a()';
     expect(fonctionsOrphelines(ajout, final)).toEqual(['a']);
+  });
+
+  it('accepte la composition : appelée par une fonction elle-même appelée', () => {
+    // C'est le geste enseigné par le jalon « Composer deux fonctions » :
+    // presenter appelle nettoyer. Une règle non transitive le rejetait à tort.
+    const ajout = 'def nettoyer(t):\n    return t.strip()\ndef presenter(t):\n    return nettoyer(t).upper()';
+    const final = ajout + '\nprint(presenter("  a  "))';
+    expect(fonctionsOrphelines(ajout, final)).toEqual([]);
+  });
+
+  it('suit la composition sur plusieurs niveaux', () => {
+    const ajout = 'def a():\n    return 1\ndef b():\n    return a()\ndef c():\n    return b()';
+    const final = ajout + '\nprint(c())';
+    expect(fonctionsOrphelines(ajout, final)).toEqual([]);
   });
 });
 

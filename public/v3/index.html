@@ -2796,6 +2796,108 @@ Object.assign(OBJ_SOL, {
  * ──────────────────────────────────────────────────────────────────────────── */
 Object.assign(MILESTONES, EXTRA_MILESTONES);
 
+/* ── 7. Module « Fonctions & flux » ───────────────────────────────────────────
+ * Le design déclarait ces jalons sans les outiller : pas de vérification, pas
+ * de solution applicable, pas de démo. Ils tombaient donc sur le repli honnête.
+ *
+ * Fil conducteur : une fonction n'est utile que si on l'APPELLE et qu'on fait
+ * quelque chose de ce qu'elle REND. Chaque solution s'ancre sur l'appel déjà
+ * présent dans le fichier de départ, et se termine par un affichage — le
+ * terminal exécute réellement le code (Pyodide), donc l'élève voit le résultat.
+ * ──────────────────────────────────────────────────────────────────────────── */
+Object.assign(OBJ_SPEC, {
+  'fn-read-flow': {
+    lines: [], code: 'def … / appel',
+    hint: "Python lit le fichier de haut en bas, mais n'exécute le corps d'une fonction qu'au moment de l'appel. Définir, c'est ranger une recette ; appeler, c'est la cuisiner.",
+    ok: "Voilà l'ordre réel : la définition est mise de côté, puis l'appel la déclenche. C'est pour ça qu'une fonction jamais appelée n'affiche rien.",
+    warn: "Insérez le petit script d'entraînement (« Montre-moi la solution » → Appliquer), lancez Run, et comparez l'ordre des affichages à l'ordre des lignes.",
+    test: (code) => /def\s+crier\s*\(/.test(code) && /print\s*\(\s*crier\s*\(/.test(code),
+    demo: [
+      { line: 9, col: 0, len: 16, cap: "Cette ligne DÉFINIT crier — Python la retient, sans l'exécuter." },
+      { line: 13, col: 0, len: 22, cap: "C'est CET appel qui déclenche le corps de la fonction." },
+    ],
+  },
+  'fn-return': {
+    lines: [], code: 'return vs print',
+    hint: "print AFFICHE et rend None ; return REND une valeur que l'appelant peut réutiliser. Une fonction qui ne fait qu'afficher est un cul-de-sac.",
+    ok: "C'est ça : doubler(4) rend 8, et cette valeur sert ensuite dans un calcul. Une fonction qui afficherait sans return ne pourrait pas être réutilisée.",
+    warn: "Il manque la fonction doubler avec un return, puis une utilisation de sa valeur dans un calcul — pas seulement un affichage.",
+    test: (code) => /def\s+doubler\s*\(/.test(code) && /return\s+/.test(code) && /doubler\s*\([^)]*\)\s*\+/.test(code),
+    demo: [
+      { line: 10, col: 4, len: 18, cap: "return rend la valeur à celui qui a appelé la fonction." },
+      { line: 12, col: 0, len: 30, cap: "Ici on RÉUTILISE le résultat dans un calcul — impossible avec un simple affichage." },
+    ],
+  },
+  'fn-write': {
+    lines: [], code: 'aire_rectangle(l, h)',
+    hint: "Deux paramètres entre les parenthèses, un return qui rend le produit, puis un appel dont on affiche le résultat.",
+    ok: "Votre fonction à deux paramètres marche. Changez les valeurs de l'appel et relancez : la même recette sert pour n'importe quel rectangle — c'est tout l'intérêt.",
+    warn: "Pas encore : il faut def aire_rectangle(largeur, hauteur), un return du produit, et un appel affiché pour voir le résultat.",
+    test: (code) => /def\s+aire_rectangle\s*\(\s*\w+\s*,\s*\w+\s*\)/.test(code) && /return[^\n]*\*/.test(code) && /aire_rectangle\s*\(\s*\d/.test(code),
+    demo: [
+      { line: 9, col: 0, len: 38, cap: "Deux paramètres : les deux informations dont la recette a besoin." },
+      { line: 10, col: 4, len: 24, cap: "return rend le produit — la fonction n'affiche rien elle-même." },
+      { line: 12, col: 0, len: 34, cap: "L'appel fournit les valeurs, et l'affichage montre ce qui revient." },
+    ],
+  },
+  'fn-compose': {
+    lines: [], code: 'nettoyer() puis presenter()',
+    hint: "Une fonction nettoie le texte (strip + lower), l'autre le met en forme et APPELLE la première. Composer, c'est faire faire le travail par la fonction qui sait le faire.",
+    ok: "Deux fonctions, une seule responsabilité chacune, et la seconde s'appuie sur la première. C'est le geste qui rend un programme lisible quand il grandit.",
+    warn: "Il manque la composition : presenter doit appeler nettoyer plutôt que refaire le nettoyage elle-même.",
+    test: (code) => /def\s+nettoyer\s*\(/.test(code) && /def\s+presenter\s*\(/.test(code) && /def\s+presenter[\s\S]*nettoyer\s*\(/.test(code),
+    demo: [
+      { line: 9, col: 0, len: 20, cap: "nettoyer : une seule responsabilité, enlever le bruit du texte." },
+      { line: 13, col: 4, len: 30, cap: "presenter APPELLE nettoyer — elle ne refait pas le travail." },
+    ],
+  },
+});
+
+Object.assign(OBJ_SOL, {
+  'fn-read-flow': {
+    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    add: ['', 'def crier(texte):', '    return texte.upper()', '', 'print("avant l\'appel")', 'print(crier("on y va"))'],
+    note: "Le corps de crier ne s'exécute PAS à la ligne def : Python le met de côté. Lancez Run — « avant l'appel » s'affiche d'abord, alors que la fonction est écrite plus haut. C'est l'appel, en dernière ligne, qui déclenche le travail.",
+  },
+  'fn-return': {
+    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    add: ['', 'def doubler(n):', '    return n * 2', '', 'total = doubler(4) + doubler(5)', 'print("total :", total)'],
+    note: "return rend une valeur à l'appelant, au lieu de l'afficher et de l'oublier. C'est ce qui permet de la RÉUTILISER : ici les deux résultats s'additionnent. Avec un simple affichage dans la fonction, ce calcul serait impossible.",
+  },
+  'fn-write': {
+    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    add: ['', 'def aire_rectangle(largeur, hauteur):', '    return largeur * hauteur', '', 'print("aire 3x4 :", aire_rectangle(3, 4))', 'print("aire 10x2 :", aire_rectangle(10, 2))'],
+    note: "Deux paramètres, un return, et deux appels avec des valeurs différentes. La même recette sert pour n'importe quel rectangle — c'est exactement pour ça qu'on écrit une fonction plutôt que de recopier le calcul.",
+  },
+  'fn-compose': {
+    anchor: 'dire_bonjour("', after: true, line: 8, del: 0,
+    add: ['', 'def nettoyer(texte):', '    return texte.strip().lower()', '', 'def presenter(texte):', '    propre = nettoyer(texte)', '    return propre.capitalize()', '', 'print(presenter("   bONJOUR le monde   "))'],
+    note: "presenter ne refait pas le nettoyage : elle APPELLE nettoyer. Chaque fonction garde une seule responsabilité, et corriger le nettoyage se fera à un seul endroit. C'est ce découpage qui empêche un programme de devenir illisible.",
+  },
+});
+
+EXTRA_MILESTONES['functions'] = [
+  { id: 'fn-read-flow', phase: 'comprendre', title: "Suivre le flux d'un appel", instruction: "Insérez le script d'entraînement (« Montre-moi la solution »), lancez Run, et observez : l'affichage ne suit PAS l'ordre des lignes. Pourquoi ?", done: false },
+  { id: 'fn-return', phase: 'comprendre', title: 'print ou return ?', instruction: "Ajoutez la fonction doubler et servez-vous de ce qu'elle REND dans un calcul — ce qu'un simple affichage rendrait impossible.", done: false },
+  { id: 'fn-write', phase: 'accompagne', title: 'Écrire une fonction à paramètres', instruction: "Écrivez aire_rectangle(largeur, hauteur) qui RETOURNE le produit, puis affichez le résultat pour deux rectangles différents.", done: false },
+  { id: 'fn-compose', phase: 'autonomie', title: 'Composer deux fonctions', instruction: "Seul : nettoyer(texte) enlève espaces et majuscules ; presenter(texte) l'appelle puis met en forme. Affichez le résultat.", done: false },
+];
+
+Object.assign(OBJ_I18N.en, {
+  'fn-read-flow': { t: 'Follow the flow of a call', i: 'Insert the practice script (“Show me the solution”), hit Run, and notice: the output does NOT follow the order of the lines. Why?' },
+  'fn-return': { t: 'print or return?', i: 'Add the doubler function and use what it RETURNS inside a calculation — something a plain print would make impossible.' },
+  'fn-write': { t: 'Write a function with parameters', i: 'Write aire_rectangle(largeur, hauteur) that RETURNS the product, then print the result for two different rectangles.' },
+  'fn-compose': { t: 'Compose two functions', i: 'On your own: nettoyer(texte) strips spaces and lowercases; presenter(texte) calls it, then formats. Print the result.' },
+});
+Object.assign(OBJ_I18N.es, {
+  'fn-read-flow': { t: 'Seguir el flujo de una llamada', i: 'Inserta el script de práctica («Muéstrame la solución»), pulsa Run y observa: la salida NO sigue el orden de las líneas. ¿Por qué?' },
+  'fn-return': { t: '¿print o return?', i: 'Añade la función doubler y usa lo que DEVUELVE dentro de un cálculo — algo que un simple print haría imposible.' },
+  'fn-write': { t: 'Escribir una función con parámetros', i: 'Escribe aire_rectangle(largeur, hauteur) que DEVUELVA el producto y muestra el resultado para dos rectángulos distintos.' },
+  'fn-compose': { t: 'Componer dos funciones', i: 'Tú solo: nettoyer(texte) quita espacios y mayúsculas; presenter(texte) la llama y luego da formato. Muestra el resultado.' },
+});
+
+Object.assign(MILESTONES, EXTRA_MILESTONES);
+
 
 class Component extends DCLogic {
 /* ────────────────────────────────────────────────────────────────────────────
@@ -3229,6 +3331,23 @@ class Component extends DCLogic {
   }
 
   async runPythonReal() {
+    // Verrou : Pyodide est une instance UNIQUE et partagée. Deux exécutions
+    // qui se chevauchent réécrivent les capteurs de sortie l'une de l'autre
+    // (les lignes du premier run atterrissent dans le second) et se marchent
+    // dessus dans l'interpréteur. Un double-clic sur Run suffisait.
+    if (this._pyEnCours) {
+      this.pushOut([{ id: 'b' + (this._pySeq = (this._pySeq || 0) + 1), kind: 'stderr', text: this.tUi('pyBusy') }]);
+      return;
+    }
+    this._pyEnCours = true;
+    try {
+      await this.runPythonInterne();
+    } finally {
+      this._pyEnCours = false;
+    }
+  }
+
+  async runPythonInterne() {
     const s = this.state;
     const fichier = s.activeFile;
     // `s.code` est le tampon vivant de l'éditeur — c'est lui que le design
@@ -3236,7 +3355,10 @@ class Component extends DCLogic {
     // qu'au changement de fichier : on y lisait une version périmée, donc on
     // exécutait l'ancien code.
     const code = s.code;
-    const tag = Date.now();
+    // Compteur plutôt que Date.now() : deux exécutions dans la même
+    // milliseconde produiraient des identifiants en double, et React ne sait
+    // plus réconcilier la liste.
+    const tag = 'r' + (this._pySeq = (this._pySeq || 0) + 1);
     this.pushOut([{ id: 'c' + tag, kind: 'command', text: 'python ' + fichier }]);
 
     let py;
@@ -3325,6 +3447,11 @@ class Component extends DCLogic {
         fr: "Moteur Python indisponible (hors ligne ?). Rien n'a été exécuté — votre code n'est pas en cause.",
         en: 'Python engine unavailable (offline?). Nothing was run — your code is not at fault.',
         es: 'Motor de Python no disponible (¿sin conexión?). No se ejecutó nada: tu código no tiene la culpa.',
+      },
+      pyBusy: {
+        fr: 'Un script tourne déjà — patientez la fin avant de relancer.',
+        en: 'A script is already running — wait for it to finish before running again.',
+        es: 'Ya hay un script en ejecución: espera a que termine antes de volver a lanzarlo.',
       },
       pyNoOutput: {
         fr: '(le script s’est exécuté sans rien afficher — ajoutez un print pour voir un résultat)',

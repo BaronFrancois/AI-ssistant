@@ -429,6 +429,23 @@
   }
 
   async runPythonReal() {
+    // Verrou : Pyodide est une instance UNIQUE et partagée. Deux exécutions
+    // qui se chevauchent réécrivent les capteurs de sortie l'une de l'autre
+    // (les lignes du premier run atterrissent dans le second) et se marchent
+    // dessus dans l'interpréteur. Un double-clic sur Run suffisait.
+    if (this._pyEnCours) {
+      this.pushOut([{ id: 'b' + (this._pySeq = (this._pySeq || 0) + 1), kind: 'stderr', text: this.tUi('pyBusy') }]);
+      return;
+    }
+    this._pyEnCours = true;
+    try {
+      await this.runPythonInterne();
+    } finally {
+      this._pyEnCours = false;
+    }
+  }
+
+  async runPythonInterne() {
     const s = this.state;
     const fichier = s.activeFile;
     // `s.code` est le tampon vivant de l'éditeur — c'est lui que le design
@@ -436,7 +453,10 @@
     // qu'au changement de fichier : on y lisait une version périmée, donc on
     // exécutait l'ancien code.
     const code = s.code;
-    const tag = Date.now();
+    // Compteur plutôt que Date.now() : deux exécutions dans la même
+    // milliseconde produiraient des identifiants en double, et React ne sait
+    // plus réconcilier la liste.
+    const tag = 'r' + (this._pySeq = (this._pySeq || 0) + 1);
     this.pushOut([{ id: 'c' + tag, kind: 'command', text: 'python ' + fichier }]);
 
     let py;
@@ -525,6 +545,11 @@
         fr: "Moteur Python indisponible (hors ligne ?). Rien n'a été exécuté — votre code n'est pas en cause.",
         en: 'Python engine unavailable (offline?). Nothing was run — your code is not at fault.',
         es: 'Motor de Python no disponible (¿sin conexión?). No se ejecutó nada: tu código no tiene la culpa.',
+      },
+      pyBusy: {
+        fr: 'Un script tourne déjà — patientez la fin avant de relancer.',
+        en: 'A script is already running — wait for it to finish before running again.',
+        es: 'Ya hay un script en ejecución: espera a que termine antes de volver a lanzarlo.',
       },
       pyNoOutput: {
         fr: '(le script s’est exécuté sans rien afficher — ajoutez un print pour voir un résultat)',
