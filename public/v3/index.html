@@ -3412,6 +3412,27 @@ class Component extends DCLogic {
     this.pushOut(lignes.map((l, i) => ({ id: 'o' + tag + '-' + i, kind: l.kind, text: l.text })));
   }
 
+  /* ── Honnêteté de la progression ─────────────────────────────────────────
+   * Afficher 100 % sur un jalon dont l'élève a lu la réponse, c'est lui mentir
+   * sur ce qu'il sait faire. On retient donc l'ouverture du panneau solution,
+   * et la validation qui suit compte pour moitié.
+   *
+   * La distinction est volontaire :
+   *  · « Explique-moi » → PAS assisté. Demander une explication, c'est
+   *    apprendre ; le pénaliser découragerait exactement ce qu'on veut voir
+   *    chez un débutant.
+   *  · « Montre-moi la solution » → assisté, même sans appliquer. Le panneau
+   *    montre la réponse ; l'avoir vue suffit.
+   * ──────────────────────────────────────────────────────────────────────── */
+  marquerSolutionVue(obj) {
+    if (!obj || !obj.id) return;
+    (this._solutionsVues = this._solutionsVues || {})[obj.id] = true;
+  }
+
+  solutionVue(obj) {
+    return !!(obj && obj.id && this._solutionsVues && this._solutionsVues[obj.id]);
+  }
+
   /* ── Filet des démonstrations guidées ────────────────────────────────────
    * Une bulle ne doit pas seulement tomber DANS le fichier : elle doit tomber
    * sur le fichier ATTENDU. Se contenter des bornes remplacerait « bulle dans
@@ -4135,7 +4156,8 @@ class Component extends DCLogic {
 
   /* « Montre-moi la solution » : pop-up diff ancrée sur les lignes concernées. */
   openSolution() {
-    const { spec, sol } = this.currentCtx();
+    const { spec, sol, obj } = this.currentCtx();
+    this.marquerSolutionVue && this.marquerSolutionVue(obj);
     this.finishDemo();
     this.setState({ showMenuOpen: false, solOpen: true, solMode: 'diff', view: 'ide', sel: spec.lines }, () => {
       requestAnimationFrame(() => {
@@ -4186,7 +4208,7 @@ class Component extends DCLogic {
       : "À toi : clique la bonne ligne dans l'éditeur (ou sa marge). Je valide aussitôt.");
   }
 
-  closeSolution() { this.setState({ solOpen: false, solMode: 'diff' }); }
+  closeSolution() { this.setState({ solOpen: false, solMode: 'diff', sel: [] }); }
 
   /* Mode « je le fais moi-même » : on valide à la volée, à chaque frappe ou clic. */
   checkReproduce(codeOverride, selOverride) {
@@ -4209,6 +4231,7 @@ class Component extends DCLogic {
   /* Vérification d'étape + détection de blocage : au 2e échec, on tend la main. */
   verifyObjective(assisted) {
     const ctx0 = this.currentCtx();
+    if (this.solutionVue && this.solutionVue(ctx0.obj)) assisted = true;
     if (ctx0.perso) {
       const ok = ctx0.spec.test ? ctx0.spec.test(this.state.code) : true;
       this.setState((p) => ({

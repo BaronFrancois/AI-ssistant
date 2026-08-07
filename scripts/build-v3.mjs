@@ -356,6 +356,35 @@ html = replaceOnce(
     "      runScript: () => { this.runPythonReal(); },"
   );
 
+  // Honnêteté de la progression : avoir lu la réponse compte pour moitié.
+  //
+  // 1. Fermer le panneau solution efface la sélection. Sans cela, la bonne
+  //    ligne restait cochée et le clic suivant sur « Vérifier » validait sans
+  //    geste de l'élève — le même trou que la pré-sélection, par une autre
+  //    porte.
+  // 2. Ouvrir le panneau marque le jalon comme vu. La validation qui suit
+  //    compte pour moitié, comme « Appliquer » le fait déjà.
+  //    « Explique-moi » reste NON assisté, à dessein : demander une
+  //    explication, c'est apprendre.
+  html = replaceOnce(
+    html,
+    'effacement de la sélection à la fermeture de la solution',
+    "closeSolution() { this.setState({ solOpen: false, solMode: 'diff' }); }",
+    "closeSolution() { this.setState({ solOpen: false, solMode: 'diff', sel: [] }); }"
+  );
+  html = replaceOnce(
+    html,
+    'marquage « solution vue » à l’ouverture du panneau',
+    '  openSolution() {\n    const { spec, sol } = this.currentCtx();\n    this.finishDemo();',
+    '  openSolution() {\n    const { spec, sol, obj } = this.currentCtx();\n    this.marquerSolutionVue && this.marquerSolutionVue(obj);\n    this.finishDemo();'
+  );
+  html = replaceOnce(
+    html,
+    'validation assistée si la solution a été vue',
+    '    const ctx0 = this.currentCtx();',
+    '    const ctx0 = this.currentCtx();\n    if (this.solutionVue && this.solutionVue(ctx0.obj)) assisted = true;'
+  );
+
   // La réponse ne doit jamais être pré-cochée.
   // « Explique-moi » et la démo de mission posaient `sel: spec.lines`, donc la
   // bonne ligne était déjà sélectionnée : « Explique-moi » puis « Vérifier »

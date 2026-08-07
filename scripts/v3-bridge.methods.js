@@ -494,6 +494,27 @@
     this.pushOut(lignes.map((l, i) => ({ id: 'o' + tag + '-' + i, kind: l.kind, text: l.text })));
   }
 
+  /* ── Honnêteté de la progression ─────────────────────────────────────────
+   * Afficher 100 % sur un jalon dont l'élève a lu la réponse, c'est lui mentir
+   * sur ce qu'il sait faire. On retient donc l'ouverture du panneau solution,
+   * et la validation qui suit compte pour moitié.
+   *
+   * La distinction est volontaire :
+   *  · « Explique-moi » → PAS assisté. Demander une explication, c'est
+   *    apprendre ; le pénaliser découragerait exactement ce qu'on veut voir
+   *    chez un débutant.
+   *  · « Montre-moi la solution » → assisté, même sans appliquer. Le panneau
+   *    montre la réponse ; l'avoir vue suffit.
+   * ──────────────────────────────────────────────────────────────────────── */
+  marquerSolutionVue(obj) {
+    if (!obj || !obj.id) return;
+    (this._solutionsVues = this._solutionsVues || {})[obj.id] = true;
+  }
+
+  solutionVue(obj) {
+    return !!(obj && obj.id && this._solutionsVues && this._solutionsVues[obj.id]);
+  }
+
   /* ── Filet des démonstrations guidées ────────────────────────────────────
    * Une bulle ne doit pas seulement tomber DANS le fichier : elle doit tomber
    * sur le fichier ATTENDU. Se contenter des bornes remplacerait « bulle dans
