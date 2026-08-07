@@ -300,6 +300,17 @@ html = replaceOnce(
     'placeholder="{{ i_a_pseudo }}"'
   );
 
+  // État replié du volet gauche, exposé en attribut : le CSS doit pouvoir
+  // annuler le fond et le padding quand la largeur tombe à 0, sinon le padding
+  // maintient une bande de 20 px (box-sizing: border-box ne descend pas sous
+  // ses propres marges internes) et le contenu s'y voit en sliver.
+  html = replaceOnce(
+    html,
+    'attribut de repli du volet gauche',
+    '<aside data-demo-target="workspace" style="position:relative;',
+    '<aside data-demo-target="workspace" data-left-fold="{{ leftFoldAttr }}" style="position:relative;'
+  );
+
   // Carte Objectif repliable : attribut d'état sur la <section> (le repli lui
   // -même est en CSS) et bouton discret, même geste que les volets latéraux.
   {
@@ -314,7 +325,7 @@ html = replaceOnce(
       objOpen
         .replace(
           '<section data-demo-target="objective"',
-          '<section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}"'
+          '<section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}" data-menu-open="{{ objMenuAttr }}"'
         )
         .replace('style="position:relative;', 'style="{{ objHStyle }}position:relative;') +
         '\n          <button type="button" data-obj-foldbtn="1" onClick="{{ toggleObjFold }}"' +
@@ -461,6 +472,8 @@ html = replaceOnce(
     'spread i18n dans renderVals',
     '      authOpen: s.authOpen,',
     '      ...this.i18nVals(),\n' +
+      '      leftFoldAttr: s.leftOpen ? \'0\' : \'1\',\n' +
+      '      objMenuAttr: s.showMenuOpen ? \'1\' : \'0\',\n' +
       '      objFoldAttr: s.objFolded ? \'1\' : \'0\',\n' +
       '      objFoldIcon: s.objFolded ? \'expand_more\' : \'expand_less\',\n' +
       '      objFoldTitle: this.tUi(\'foldObj\'),\n' +

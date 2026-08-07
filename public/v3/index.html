@@ -146,6 +146,18 @@ section[data-obj-fold] > button[data-obj-foldbtn]:hover {
   box-shadow: var(--glass-press) !important;
 }
 
+/* Menu « Montre-moi » ouvert : la carte doit cesser de clipper.
+ * Dès qu'une hauteur est imposée par le redimensionnement, la section passe
+ * en overflow:auto — et le menu déroulant, qui s'ouvre sous la barre
+ * d'action, tombait alors entièrement hors du cadre : découpé, donc
+ * invisible (mesuré : menu à y=256, section s'arrêtant à y=247, 144 px
+ * hors champ). On rend le débordement visible le temps du menu, et on
+ * remonte la carte au-dessus de l'éditeur pour qu'il ne la recouvre pas. */
+section[data-obj-fold][data-menu-open="1"] {
+  overflow: visible !important;
+  z-index: 60 !important;
+}
+
 /* Poignée de redimensionnement sur le bord bas : bande discrète, curseur
    row-resize, double-clic pour revenir à la hauteur naturelle. Elle porte la
    double flèche haut/bas, même langage que les séparateurs latéraux. */
@@ -220,6 +232,16 @@ aside[data-demo-target="workspace"] {
   background: var(--app-panel) !important;
   border-radius: 20px !important;
   padding: 10px !important;
+}
+/* Replié, la largeur inline tombe à 0 — mais en box-sizing: border-box un
+   élément ne descend pas sous ses propres marges internes : le padding
+   maintenait une bande de 20 px où le contenu se voyait en sliver (icônes de
+   fichiers, boutons bleus). On annule padding et fond dans cet état.
+   L'attribut vient de `leftOpen`, l'état du design lui-même — pas d'un
+   sélecteur sur le style inline, qui casserait au moindre reformatage. */
+aside[data-demo-target="workspace"][data-left-fold="1"] {
+  padding: 0 !important;
+  background: transparent !important;
 }
 
 /* Champ de question du mentor : le template lui pose un fond blanc en dur
@@ -612,7 +634,7 @@ div:has(> [style*="col-resize"]) > button:hover {
     <sc-if value="{{ isIde }}" hint-placeholder-val="{{ true }}">
     <div data-screen-label="Éditeur" style="flex:1;min-height:0;display:flex;gap:12px;padding:12px;overflow:hidden">
 
-      <aside data-demo-target="workspace" style="position:relative;width:{{ leftWpx }}px;flex-shrink:0;min-height:0;display:flex;flex-direction:column;gap:9px;color:var(--app-text);user-select:none;overflow:hidden;transition:width .18s ease">
+      <aside data-demo-target="workspace" data-left-fold="{{ leftFoldAttr }}" style="position:relative;width:{{ leftWpx }}px;flex-shrink:0;min-height:0;display:flex;flex-direction:column;gap:9px;color:var(--app-text);user-select:none;overflow:hidden;transition:width .18s ease">
 
         <div style="flex-shrink:0;display:flex;flex-direction:column;gap:10px;padding:13px 13px 4px;border-radius:18px;background:transparent">
           <div style="display:flex;flex-direction:column;gap:2px">
@@ -715,7 +737,7 @@ div:has(> [style*="col-resize"]) > button:hover {
 
       <main data-main-col="1" style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:transparent">
 
-        <section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}" style="{{ objHStyle }}position:relative;margin:0;padding:12px 16px;border:0;border-radius:20px;background:var(--app-objective);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);flex:0 0 auto">
+        <section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}" data-menu-open="{{ objMenuAttr }}" style="{{ objHStyle }}position:relative;margin:0;padding:12px 16px;border:0;border-radius:20px;background:var(--app-objective);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);flex:0 0 auto">
           <button type="button" data-obj-foldbtn="1" onClick="{{ toggleObjFold }}" title="{{ objFoldTitle }}" aria-label="{{ objFoldTitle }}" class="mso">{{ objFoldIcon }}</button>
           <div data-obj-drag="1" onMouseDown="{{ dragObj }}" onDoubleClick="{{ resetObjH }}" title="{{ i_resize }}"></div>
           <div style="display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center">
@@ -5048,6 +5070,8 @@ class Component extends DCLogic {
         onPick: () => this.billingPick(p.id),
       })),
       ...this.i18nVals(),
+      leftFoldAttr: s.leftOpen ? '0' : '1',
+      objMenuAttr: s.showMenuOpen ? '1' : '0',
       objFoldAttr: s.objFolded ? '1' : '0',
       objFoldIcon: s.objFolded ? 'expand_more' : 'expand_less',
       objFoldTitle: this.tUi('foldObj'),

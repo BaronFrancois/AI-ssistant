@@ -46,6 +46,18 @@ section[data-obj-fold] > button[data-obj-foldbtn]:hover {
   box-shadow: var(--glass-press) !important;
 }
 
+/* Menu « Montre-moi » ouvert : la carte doit cesser de clipper.
+ * Dès qu'une hauteur est imposée par le redimensionnement, la section passe
+ * en overflow:auto — et le menu déroulant, qui s'ouvre sous la barre
+ * d'action, tombait alors entièrement hors du cadre : découpé, donc
+ * invisible (mesuré : menu à y=256, section s'arrêtant à y=247, 144 px
+ * hors champ). On rend le débordement visible le temps du menu, et on
+ * remonte la carte au-dessus de l'éditeur pour qu'il ne la recouvre pas. */
+section[data-obj-fold][data-menu-open="1"] {
+  overflow: visible !important;
+  z-index: 60 !important;
+}
+
 /* Poignée de redimensionnement sur le bord bas : bande discrète, curseur
    row-resize, double-clic pour revenir à la hauteur naturelle. Elle porte la
    double flèche haut/bas, même langage que les séparateurs latéraux. */
@@ -120,6 +132,16 @@ aside[data-demo-target="workspace"] {
   background: var(--app-panel) !important;
   border-radius: 20px !important;
   padding: 10px !important;
+}
+/* Replié, la largeur inline tombe à 0 — mais en box-sizing: border-box un
+   élément ne descend pas sous ses propres marges internes : le padding
+   maintenait une bande de 20 px où le contenu se voyait en sliver (icônes de
+   fichiers, boutons bleus). On annule padding et fond dans cet état.
+   L'attribut vient de `leftOpen`, l'état du design lui-même — pas d'un
+   sélecteur sur le style inline, qui casserait au moindre reformatage. */
+aside[data-demo-target="workspace"][data-left-fold="1"] {
+  padding: 0 !important;
+  background: transparent !important;
 }
 
 /* Champ de question du mentor : le template lui pose un fond blanc en dur
