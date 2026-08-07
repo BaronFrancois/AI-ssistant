@@ -4126,7 +4126,7 @@ class Component extends DCLogic {
   /* « Explique-moi » : le mentor explique et désigne, sans donner la réponse. */
   mentorExplain() {
     const { obj, spec } = this.currentCtx();
-    this.setState({ showMenuOpen: false, solOpen: false, view: 'ide', sel: spec.lines });
+    this.setState({ showMenuOpen: false, solOpen: false, view: 'ide' });
     this.say('Explique-moi cette étape.', 'user');
     this.later(() => this.say(spec.hint, 'bot', 'Réponse à votre clic « Explique-moi »'), 340);
     const steps = spec.demo || spec.lines.map((l) => ({ line: l, col: 0, len: 30, cap: 'Ligne ' + (l + 1) + ' — ' + helpFor(l) }));
@@ -4978,12 +4978,12 @@ class Component extends DCLogic {
 
       doItForMe: () => {
         this._thenRun = true;
-        this.setState({ sel: spec.lines });
+        /* pas de pré-sélection : c’est le clic de l’élève qui valide */
         const steps = spec.demo || spec.lines.map((l) => ({ line: l, col: 0, len: 30, cap: 'Ligne ' + (l + 1) + ' — ' + helpFor(l) }));
         if (this.demoJouable(spec, steps)) this.runDemo(steps, 'Je le fais avec vous'); else this.refuserDemo();
       },
       startObjectiveDemo: () => {
-        this.setState({ sel: spec.lines });
+        /* pas de pré-sélection : c’est le clic de l’élève qui valide */
         const steps = spec.demo || spec.lines.map((l) => ({ line: l, col: 0, len: 30, cap: 'Ligne ' + (l + 1) + ' — ' + helpFor(l) }));
         if (this.demoJouable(spec, steps)) this.runDemo(steps, 'Mission : ' + obj.title); else this.refuserDemo();
       },

@@ -356,6 +356,46 @@ html = replaceOnce(
     "      runScript: () => { this.runPythonReal(); },"
   );
 
+  // La réponse ne doit jamais être pré-cochée.
+  // « Explique-moi » et la démo de mission posaient `sel: spec.lines`, donc la
+  // bonne ligne était déjà sélectionnée : « Explique-moi » puis « Vérifier »
+  // validait à 100 % sans que l'élève ait rien désigné. Le design dit lui-même
+  // l'intention, dans reproduceSolution : « c'est le clic de l'utilisateur qui
+  // doit valider, pas l'état existant ».
+  //
+  // Effet de bord voulu : referme aussi « Voir le flux », qui reposait une
+  // bulle hors bornes dès que `sel` contenait des lignes absentes du fichier.
+  //
+  // Les démos ne sont pas affectées : elles lisent spec.lines directement,
+  // jamais state.sel.
+  {
+    const enlever = (label, from, to, attendu) => {
+      const n = html.split(from).length - 1;
+      if (n !== attendu) {
+        throw new Error(
+          `[build-v3] ancrage « ${label} » : ${n} occurrence(s), ${attendu} attendue(s). ` +
+          `L'export a changé — ajuster scripts/build-v3.mjs.`
+        );
+      }
+      html = html.split(from).join(to);
+    };
+    enlever(
+      'pré-sélection de « Explique-moi »',
+      "solOpen: false, view: 'ide', sel: spec.lines }",
+      "solOpen: false, view: 'ide' }",
+      1
+    );
+    // Deux occurrences : démo de mission, et « Fais-le pour moi » (dont le
+    // bouton a été retiré, mais qui ne doit pas pré-cocher s'il revient).
+    enlever(
+      'pré-sélection des démos',
+      'this.setState({ sel: spec.lines });',
+      '/* pas de pré-sélection : c’est le clic de l’élève qui valide */',
+      2
+    );
+    console.log('[build-v3] pré-sélection de la réponse : 3 sites neutralisés.');
+  }
+
   // Filet des démonstrations guidées : ne jouer une démo que si le fichier
   // courant est celui pour lequel elle a été écrite. Greffé sur les trois
   // points de lancement — pas dans playStep, qui porte aussi la visite d'UI
