@@ -20,3 +20,8 @@ ux-exports/
 
 # Export brut du design (déjà décompressé et suivi dans design/v3/)
 AIssistant screens redesign.zip
+
+# Boîte à retours : captures et réponses restent locales — mais le mode
+# d'emploi est versionné, pour que le dossier existe dans un clone neuf.
+.retours/*
+!.retours/LISEZ-MOI.md
