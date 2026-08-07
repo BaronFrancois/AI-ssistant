@@ -335,6 +335,25 @@ html = replaceOnce(
     );
   }
 
+  // Bouton Run : exécution Python RÉELLE au lieu d'une sortie codée en dur.
+  // La maquette répondait toujours « Bonjour, Développeur ! », quel que soit
+  // le code écrit — un exercice ne pouvait donc rien démontrer, et l'élève ne
+  // voyait jamais le résultat de son travail ni ses erreurs.
+  html = replaceOnce(
+    html,
+    'bouton Run branché sur le moteur Python',
+    "      runScript: () => {\n" +
+      "        this.setState((p) => ({\n" +
+      "          outputs: [\n" +
+      "            ...p.outputs,\n" +
+      "            { id: 'c' + Date.now(), kind: 'command', text: 'python ' + p.activeFile },\n" +
+      "            { id: 'o' + Date.now(), kind: 'stdout', text: \"Bonjour, Développeur ! Bienvenue dans l'espace de travail AIssistant.\" },\n" +
+      "          ],\n" +
+      "        }), () => this.pinTerminal());\n" +
+      "      },",
+    "      runScript: () => { this.runPythonReal(); },"
+  );
+
   // Application des solutions : point d'insertion résistant à la dérive.
   // Le design insère à `sol.line`, un index absolu calculé sur le fichier de
   // départ — mais il insère dans le code COURANT. Dès que l'élève a appliqué

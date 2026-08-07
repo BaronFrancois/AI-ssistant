@@ -3187,6 +3187,83 @@ class Component extends DCLogic {
     return out;
   }
 
+  /* ── Exécution Python réelle ─────────────────────────────────────────────
+   * La maquette affichait une sortie CODÉE EN DUR : quel que soit le code
+   * écrit, le terminal répondait toujours « Bonjour, Développeur ! ». Un
+   * exercice ne pouvait donc rien démontrer, et l'élève ne voyait jamais le
+   * résultat de son propre travail — ni ses erreurs.
+   *
+   * On branche Pyodide (CPython compilé en WebAssembly), même moteur que
+   * l'ancienne interface (src/lib/pythonRuntime.ts). Chargement paresseux au
+   * premier Run. Si le moteur ne peut pas être chargé, on le DIT — jamais de
+   * fausse réussite : c'est ce qui érode la confiance d'un débutant.
+   * ──────────────────────────────────────────────────────────────────────── */
+  pyLoad() {
+    if (this._pyPromise) return this._pyPromise;
+    const base = 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/';
+    this._pyPromise = new Promise((resolve, reject) => {
+      if (window.loadPyodide) return resolve(window.loadPyodide({ indexURL: base }));
+      const s = document.createElement('script');
+      s.src = base + 'pyodide.js';
+      s.onload = () => {
+        if (!window.loadPyodide) return reject(new Error('pyodide.js chargé mais loadPyodide absent'));
+        resolve(window.loadPyodide({ indexURL: base }));
+      };
+      s.onerror = () => reject(new Error('téléchargement du moteur impossible'));
+      document.head.appendChild(s);
+    }).then((py) => {
+      this._py = py;
+      return py;
+    }).catch((err) => {
+      this._pyPromise = null; // re-tentable : la connexion peut revenir
+      throw err;
+    });
+    return this._pyPromise;
+  }
+
+  pushOut(entries) {
+    this.setState(
+      (p) => ({ outputs: [...p.outputs, ...entries] }),
+      () => this.pinTerminal && this.pinTerminal()
+    );
+  }
+
+  async runPythonReal() {
+    const s = this.state;
+    const fichier = s.activeFile;
+    // `s.code` est le tampon vivant de l'éditeur — c'est lui que le design
+    // utilise pour vérifier les exercices. `s.files[...]` n'est resynchronisé
+    // qu'au changement de fichier : on y lisait une version périmée, donc on
+    // exécutait l'ancien code.
+    const code = s.code;
+    const tag = Date.now();
+    this.pushOut([{ id: 'c' + tag, kind: 'command', text: 'python ' + fichier }]);
+
+    let py;
+    try {
+      if (!this._py) this.pushOut([{ id: 'l' + tag, kind: 'stdout', text: this.tUi('pyLoading') }]);
+      py = await this.pyLoad();
+    } catch (err) {
+      this.pushOut([{ id: 'e' + tag, kind: 'stderr', text: this.tUi('pyUnavailable') }]);
+      return;
+    }
+
+    const lignes = [];
+    try {
+      py.setStdout({ batched: (t) => lignes.push({ kind: 'stdout', text: t }) });
+      py.setStderr({ batched: (t) => lignes.push({ kind: 'stderr', text: t }) });
+      await py.runPythonAsync(code);
+    } catch (err) {
+      // Traceback Python : on garde les dernières lignes, les plus utiles —
+      // c'est là que se trouve le type d'erreur et le message.
+      const brut = String((err && err.message) || err);
+      const utiles = brut.split('\n').filter((l) => l.trim()).slice(-3);
+      lignes.push(...utiles.map((text) => ({ kind: 'stderr', text })));
+    }
+    if (!lignes.length) lignes.push({ kind: 'stdout', text: this.tUi('pyNoOutput') });
+    this.pushOut(lignes.map((l, i) => ({ id: 'o' + tag + '-' + i, kind: l.kind, text: l.text })));
+  }
+
   /* ── Repli de la carte Objectif ──────────────────────────────────────────
    * Même geste que les volets latéraux : un bouton discret, et un chevron
    * indicateur au centre du bord. Replié, on garde le fil d'Ariane et le
@@ -3239,6 +3316,21 @@ class Component extends DCLogic {
       todo:      { fr: 'À faire',    en: 'To do',       es: 'Por hacer' },
       all:       { fr: 'Tout',       en: 'All',         es: 'Todo' },
       foldObj:   { fr: "Réduire / ouvrir l'objectif", en: 'Collapse / open the goal', es: 'Contraer / abrir el objetivo' },
+      pyLoading: {
+        fr: 'Démarrage du moteur Python… (quelques secondes la première fois)',
+        en: 'Starting the Python engine… (a few seconds the first time)',
+        es: 'Arrancando el motor de Python… (unos segundos la primera vez)',
+      },
+      pyUnavailable: {
+        fr: "Moteur Python indisponible (hors ligne ?). Rien n'a été exécuté — votre code n'est pas en cause.",
+        en: 'Python engine unavailable (offline?). Nothing was run — your code is not at fault.',
+        es: 'Motor de Python no disponible (¿sin conexión?). No se ejecutó nada: tu código no tiene la culpa.',
+      },
+      pyNoOutput: {
+        fr: '(le script s’est exécuté sans rien afficher — ajoutez un print pour voir un résultat)',
+        en: '(the script ran without printing anything — add a print to see a result)',
+        es: '(el script se ejecutó sin mostrar nada: añade un print para ver un resultado)',
+      },
       listenOn:  { fr: 'Écoute active — je propose une aide dès que je vous vois bloquer', en: 'Active listening — I offer help as soon as I see you stuck', es: 'Escucha activa: te propongo ayuda en cuanto te vea atascado' },
       listenOff: { fr: 'Écoute passive', en: 'Passive listening', es: 'Escucha pasiva' },
       mentorHello: {
@@ -4851,15 +4943,7 @@ class Component extends DCLogic {
         window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
       },
 
-      runScript: () => {
-        this.setState((p) => ({
-          outputs: [
-            ...p.outputs,
-            { id: 'c' + Date.now(), kind: 'command', text: 'python ' + p.activeFile },
-            { id: 'o' + Date.now(), kind: 'stdout', text: "Bonjour, Développeur ! Bienvenue dans l'espace de travail AIssistant." },
-          ],
-        }), () => this.pinTerminal());
-      },
+      runScript: () => { this.runPythonReal(); },
       clearTerminal: () => this.setState({ outputs: [] }),
 
       thread: s.thread.map((m) => ({
