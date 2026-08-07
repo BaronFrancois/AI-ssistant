@@ -253,7 +253,9 @@ html = replaceOnce(
   html,
   'hook componentDidUpdate',
   'componentDidUpdate(prevProps, prevState) {',
-  'componentDidUpdate(prevProps, prevState) {\n    this.progressAutoSave && this.progressAutoSave(prevState);'
+  // Sans argument : le runtime n'en passe qu'un (support.js:1013), et
+  // progressAutoSave compare désormais à son propre instantané.
+  'componentDidUpdate(prevProps, prevState) {\n    this.progressAutoSave && this.progressAutoSave();'
 );
 
 // Config web Firebase (valeurs publiques) : scripts/firebase-web-config.json.

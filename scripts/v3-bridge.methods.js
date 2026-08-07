@@ -308,13 +308,23 @@
     }).catch(function () {});
   }
 
-  /** Branché sur componentDidUpdate : sauvegarde débouncée (4 s) des jalons. */
-  progressAutoSave(prevState) {
-    if (!this._fbUser || !prevState) return;
+  /** Branché sur componentDidUpdate : sauvegarde débouncée (4 s) des jalons.
+   *
+   *  Le runtime du design appelle `componentDidUpdate(prevProps)` avec UN SEUL
+   *  argument (design/v3/support.js:1013). On recevait donc toujours
+   *  `prevState === undefined`, la garde sortait à chaque fois, et AUCUNE
+   *  progression n'a jamais été envoyée — le minuteur n'était même pas posé.
+   *  On compare désormais à un instantané gardé sur l'instance, sans dépendre
+   *  de la signature du runtime. */
+  progressAutoSave() {
+    if (!this._fbUser) return;
     const keys = ['objIndex', 'doneIds', 'doneAssisted', 'persoDone', 'persoObjIndex', 'module', 'branch', 'algoSolved', 'wsMode', 'lang', 'theme'];
-    let changed = false;
-    for (const k of keys) if (prevState[k] !== this.state[k]) { changed = true; break; }
-    if (!changed) return;
+    // Sérialisé : doneIds & co sont des tableaux, une comparaison de
+    // références les aurait ratés même en passant par prevState.
+    const empreinte = JSON.stringify(keys.map((k) => this.state[k]));
+    if (this._progressEmpreinte === undefined) { this._progressEmpreinte = empreinte; return; }
+    if (this._progressEmpreinte === empreinte) return;
+    this._progressEmpreinte = empreinte;
     clearTimeout(this._progressTimer);
     this._progressTimer = setTimeout(() => {
       this.apiFetch('/api/progress', {
