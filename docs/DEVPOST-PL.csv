@@ -1,0 +1,25 @@
+Compte de resultat simplifie - AIssistant,,,
+Periode,19/05/2026 au 17/08/2026,,
+Devise,EUR,,
+,,,
+PRODUITS,Montant,Source / preuve,A confirmer
+Ventes pack 5 EUR (a l'usage),0.00,Export Stripe - produit "Pack 300 coups de main",oui
+Ventes abonnement 5.99 EUR/mois,0.00,Export Stripe - produit "Abonnement AIssistant",oui
+Total produits,0.00,,
+,,,
+CHARGES,Montant,Source / preuve,A confirmer
+Nom de domaine aissistant-learn.com (1 an),9.60,Facture Cloudflare Registrar - 10.46 USD,oui - montant EUR exact sur la facture
+Credits API Gemini (prepayes AI Studio),10.00,Facturation Google AI Studio,oui
+Google Cloud Run (heberg. + build + registre),0.00,Facturation Google Cloud - projet aissistant-504617,oui - relever le montant reel
+Firebase (Auth + Firestore),0.00,Plan Blaze - usage sous le palier gratuit,oui
+Commissions Stripe,0.00,1.5% + 0.25 EUR par transaction carte europeenne,oui - apres les premiers paiements
+Marketing et acquisition client,0.00,Aucune depense publicitaire sur la periode,non - declare a zero
+Total charges,19.60,,
+,,,
+RESULTAT,-19.60,,
+,,,
+NOTES,,,
+1,"Les montants a 0.00 sont des postes reels dont la facture n'est pas encore emise ou dont l'usage est reste sous le palier gratuit. Ne pas les supprimer : le reglement demande de declarer les depenses meme nulles.",,
+2,"La depense marketing est declaree a zero explicitement, comme le reglement l'exige.",,
+3,"Relever les montants exacts dans : Cloudflare (facture), Google Cloud Billing (projet aissistant-504617), AI Studio (credits prepayes), Stripe (releve des commissions).",,
+4,"Si le compte Stripe heberge une autre activite, filtrer l'export sur les deux produits AIssistant pour que le chiffre d'affaires du dossier soit sans ambiguite.",,

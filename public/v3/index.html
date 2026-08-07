@@ -225,6 +225,15 @@ section[data-obj-fold="1"] > div[data-obj-drag] {
   display: none !important;
 }
 
+/* Onglet « Mes propres algorithmes » : masqué jusqu'après le dépôt.
+   Le bac à sable n'est pas supprimé — cette règle et l'attribut posé par
+   build-v3 suffisent à le faire revenir. Le module `algo-write` est retiré
+   du parcours en parallèle (v3-content-additions.js) : ses jalons décrivent
+   cet écran, les laisser visibles donnerait des consignes qui mentent. */
+[data-onglet-mine] {
+  display: none !important;
+}
+
 /* Volet gauche : même habillage que le panneau mentor à droite — fond de
    panneau et coins arrondis. Le template le laissait transparent et carré,
    ce qui déséquilibrait les deux bords de l'écran. */
@@ -1022,7 +1031,7 @@ div:has(> [style*="col-resize"]) > button:hover {
           <button type="button" onClick="{{ algoEx }}" style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 14px;border:0;border-radius:999px;background:{{ exBg }};color:{{ exFg }};box-shadow:{{ exSh }};font-family:inherit;font-size:11px;font-weight:900;cursor:pointer">
             <span class="mso" style="font-size:15px">extension</span>{{ i_exercises }}
           </button>
-          <button type="button" onClick="{{ algoMine }}" style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 14px;border:0;border-radius:999px;background:{{ mineBg }};color:{{ mineFg }};box-shadow:{{ mineSh }};font-family:inherit;font-size:11px;font-weight:900;cursor:pointer">
+          <button type="button" data-onglet-mine="1" onClick="{{ algoMine }}" style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 14px;border:0;border-radius:999px;background:{{ mineBg }};color:{{ mineFg }};box-shadow:{{ mineSh }};font-family:inherit;font-size:11px;font-weight:900;cursor:pointer">
             <span class="mso" style="font-size:15px">draw</span>{{ i_myalgos }}
           </button>
         </div>
@@ -2972,6 +2981,31 @@ var VUE_MODULE = {
   'algo-order': 'algo',
   'algo-write': 'algo',
 };
+
+/* ── 9. Modules retirés du parcours (masqués, pas supprimés) ──────────────────
+ * Décision du 8 août, à neuf jours du dépôt : le bac à sable « Mes propres
+ * algorithmes » est encore fouillis. On masque l'onglet — et, avec lui, le
+ * module `algo-write`, dont les TROIS jalons décrivent précisément cet écran
+ * (« Dans le bac à sable, remplissez les trois champs », « Traduisez votre
+ * plan en blocs »).
+ *
+ * Le rerouter vers les exercices aurait laissé trois consignes qui décrivent
+ * un écran devenu invisible : on remplacerait un atelier fouillis par des
+ * instructions fausses, ce qui est pire. Les réécrire, c'est du contenu neuf
+ * en trois langues, que le calendrier ne permet pas.
+ *
+ * La branche Algorithmique garde `algo-order`, qui a de vrais exercices et
+ * fonctionne. Personne ne compte les modules d'une branche ; tout le monde
+ * voit une consigne qui ment.
+ *
+ * RIEN N'EST SUPPRIMÉ : le module, ses jalons, ses traductions et le code du
+ * bac à sable restent en place. Vider cette table les fait tous revenir.
+ * ──────────────────────────────────────────────────────────────────────────── */
+var MODULES_MASQUES = { 'algo-write': true };
+
+for (var _b of BRANCHES) {
+  _b.modules = _b.modules.filter(function (id) { return !MODULES_MASQUES[id]; });
+}
 
 
 class Component extends DCLogic {

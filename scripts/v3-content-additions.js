@@ -379,3 +379,28 @@ var VUE_MODULE = {
   'algo-order': 'algo',
   'algo-write': 'algo',
 };
+
+/* ── 9. Modules retirés du parcours (masqués, pas supprimés) ──────────────────
+ * Décision du 8 août, à neuf jours du dépôt : le bac à sable « Mes propres
+ * algorithmes » est encore fouillis. On masque l'onglet — et, avec lui, le
+ * module `algo-write`, dont les TROIS jalons décrivent précisément cet écran
+ * (« Dans le bac à sable, remplissez les trois champs », « Traduisez votre
+ * plan en blocs »).
+ *
+ * Le rerouter vers les exercices aurait laissé trois consignes qui décrivent
+ * un écran devenu invisible : on remplacerait un atelier fouillis par des
+ * instructions fausses, ce qui est pire. Les réécrire, c'est du contenu neuf
+ * en trois langues, que le calendrier ne permet pas.
+ *
+ * La branche Algorithmique garde `algo-order`, qui a de vrais exercices et
+ * fonctionne. Personne ne compte les modules d'une branche ; tout le monde
+ * voit une consigne qui ment.
+ *
+ * RIEN N'EST SUPPRIMÉ : le module, ses jalons, ses traductions et le code du
+ * bac à sable restent en place. Vider cette table les fait tous revenir.
+ * ──────────────────────────────────────────────────────────────────────────── */
+var MODULES_MASQUES = { 'algo-write': true };
+
+for (var _b of BRANCHES) {
+  _b.modules = _b.modules.filter(function (id) { return !MODULES_MASQUES[id]; });
+}

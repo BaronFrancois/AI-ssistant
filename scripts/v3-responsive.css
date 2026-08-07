@@ -125,6 +125,15 @@ section[data-obj-fold="1"] > div[data-obj-drag] {
   display: none !important;
 }
 
+/* Onglet « Mes propres algorithmes » : masqué jusqu'après le dépôt.
+   Le bac à sable n'est pas supprimé — cette règle et l'attribut posé par
+   build-v3 suffisent à le faire revenir. Le module `algo-write` est retiré
+   du parcours en parallèle (v3-content-additions.js) : ses jalons décrivent
+   cet écran, les laisser visibles donnerait des consignes qui mentent. */
+[data-onglet-mine] {
+  display: none !important;
+}
+
 /* Volet gauche : même habillage que le panneau mentor à droite — fond de
    panneau et coins arrondis. Le template le laissait transparent et carré,
    ce qui déséquilibrait les deux bords de l'écran. */

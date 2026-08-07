@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIssistant — ce qui reste, par priorité</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --plan:#f9f9f7; --surface:#fcfcfb;
+    --ink:#0b0b0b; --ink-2:#52514e; --ink-3:#898781;
+    --trait:#e1e0d9; --bord:rgba(11,11,11,0.10);
+    --good:#0ca30c; --warn:#fab219; --crit:#d03b3b; --info:#2a78d6;
+    --wash:rgba(208,59,59,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --plan:#0d0d0d; --surface:#1a1a19;
+      --ink:#fff; --ink-2:#c3c2b7; --ink-3:#898781;
+      --trait:#2c2c2a; --bord:rgba(255,255,255,0.10);
+      --wash:rgba(208,59,59,0.10);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:32px 20px 72px;background:var(--plan);color:var(--ink);
+       font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .page{max-width:1000px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+  .chapeau{color:var(--ink-2);margin:0 0 24px;max-width:70ch}
+  h2{font-size:17px;margin:34px 0 4px;display:flex;align-items:center;gap:9px}
+  h2 .pt{width:10px;height:10px;border-radius:50%;flex:none}
+  .sous{color:var(--ink-3);font-size:13px;margin:0 0 14px}
+  .tuiles{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+  .tuile{background:var(--surface);border:1px solid var(--bord);border-radius:12px;
+         padding:12px 16px;min-width:158px}
+  .tuile .val{font-size:26px;font-weight:700;display:block;line-height:1.15}
+  .tuile .lab{color:var(--ink-2);font-size:12.5px}
+  .tuile.alerte{background:var(--wash);border-color:rgba(208,59,59,.35)}
+  .carte{background:var(--surface);border:1px solid var(--bord);border-radius:12px;
+         padding:14px 16px;margin-bottom:9px;display:flex;gap:14px;align-items:flex-start}
+  .carte .num{font-variant-numeric:tabular-nums;color:var(--ink-3);font-size:12.5px;
+              min-width:18px;padding-top:2px}
+  .carte .corps{flex:1;min-width:0}
+  .carte strong{display:block;font-size:14.5px;margin-bottom:3px}
+  .carte p{margin:0;color:var(--ink-2);font-size:13.5px}
+  .qui{display:inline-block;margin-top:7px;font-size:11.5px;color:var(--ink-3);
+       border:1px solid var(--bord);border-radius:999px;padding:2px 9px}
+  .fait{opacity:.72}
+  .fait strong{text-decoration:line-through;text-decoration-color:var(--ink-3)}
+  ul.compact{margin:6px 0 0;padding-left:18px;color:var(--ink-2);font-size:13.5px}
+  ul.compact li{margin:3px 0}
+  footer{margin-top:38px;color:var(--ink-3);font-size:12.5px;border-top:1px solid var(--trait);padding-top:14px}
+  code{background:var(--surface);border:1px solid var(--bord);border-radius:5px;padding:1px 5px;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Ce qui reste, par priorité</h1>
+  <p class="chapeau">
+    Dépôt Devpost le <strong>17 août 2026, 22 h 00</strong> (heure de Paris).
+    L'ordre ci-dessous suit les trois critères de jugement — viabilité économique,
+    IA en production, impact — et non l'ordre dans lequel les idées sont venues.
+  </p>
+
+  <div class="tuiles">
+    <div class="tuile"><span class="val" id="jours">—</span><span class="lab">jours restants</span></div>
+    <div class="tuile alerte"><span class="val">0</span><span class="lab">utilisateurs réels</span></div>
+    <div class="tuile alerte"><span class="val">0 €</span><span class="lab">chiffre d'affaires</span></div>
+    <div class="tuile"><span class="val">3 / 9</span><span class="lab">pièces du dossier prêtes</span></div>
+  </div>
+
+  <h2><span class="pt" style="background:var(--crit)"></span>Bloquant — sans ça, pas de dossier recevable</h2>
+  <p class="sous">Le règlement l'exige noir sur blanc. Ce sont les seules tâches non négociables.</p>
+
+  <div class="carte"><span class="num">1</span><div class="corps">
+    <strong>Trente débutants qui utilisent le site, et leur parler</strong>
+    <p>Le critère numéro un est la viabilité économique : vrais utilisateurs, vrai revenu.
+    Il est à zéro. Communautés francophones gratuites — Zeste de Savoir, Discord OpenClassrooms,
+    groupes Facebook « Python débutant », LinkedIn, votre réseau. Demandez à cinq d'entre eux
+    un mot écrit et l'autorisation de transmettre leurs coordonnées : le dossier réclame
+    nom, e-mail, téléphone et témoignage.</p>
+    <span class="qui">Vous — et rien dans le code ne le remplace</span>
+  </div></div>
+
+  <div class="carte"><span class="num">2</span><div class="corps">
+    <strong>Stripe en mode réel, et au moins un vrai encaissement</strong>
+    <p>Les paiements de test ne comptent pas comme revenu. Recréer les deux produits hors
+    sandbox, nouvelle clé <code>sk_live_</code>, nouveau webhook, nouvelles versions des
+    secrets, un déploiement. Environ vingt minutes, tout est écrit dans <code>docs/STRIPE.md</code> §6.</p>
+    <span class="qui">Vous</span>
+  </div></div>
+
+  <div class="carte"><span class="num">3</span><div class="corps">
+    <strong>Page d'accueil : vidéo, tarifs, mentions légales et CGV</strong>
+    <p>Trois obligations en une page. La racine du domaine ne sert rien aujourd'hui —
+    or c'est l'adresse qui ira dans le dossier. C'est aussi là que vit la vidéo de trois
+    minutes. Et vendre à des particuliers en Europe sans CGV ni mentions légales publiées
+    vous met en tort dès le premier euro.</p>
+    <span class="qui">Session locale + vous pour les textes</span>
+  </div></div>
+
+  <div class="carte"><span class="num">4</span><div class="corps">
+    <strong>La vidéo de trois minutes</strong>
+    <p>Elle doit montrer <em>l'IA vivante en production qui prend des décisions</em>, pas une
+    visite d'interface. Plan qui marche : une vraie question posée au mentor, sa réponse
+    ancrée dans le code, un retour utilisateur évalué par le second modèle qui accorde
+    des crédits tout seul, l'en-tête <code>X-Mentor-Source: gemini</code> dans l'inspecteur.</p>
+    <span class="qui">Vous — je peux écrire le storyboard</span>
+  </div></div>
+
+  <div class="carte"><span class="num">5</span><div class="corps">
+    <strong>Le dossier : récit, P&amp;L, preuves, dépôt partagé</strong>
+    <p>Squelettes déjà prêts dans <code>docs/DEVPOST-NARRATIF.md</code> et
+    <code>docs/DEVPOST-PL.csv</code>. Restent : traduire le récit en anglais, relever les
+    montants réels sur les factures, partager le dépôt GitHub avec
+    <code>testing@devpost.com</code> et <code>judging@hacker.fund</code>, ajouter le SIREN.</p>
+    <span class="qui">Vous, avec mon aide</span>
+  </div></div>
+
+  <h2><span class="pt" style="background:var(--warn)"></span>Ça se voit en trois secondes</h2>
+  <p class="sous">N'entre dans aucun critère directement, mais un jury qui bute là-dessus ne lira pas le reste.</p>
+
+  <div class="carte"><span class="num">6</span><div class="corps">
+    <strong>Le lot des langues</strong>
+    <p>Dix-neuf fiches sur trente-deux disparaissent hors français ; les modales Connexion
+    et Formules sont mi-anglaises mi-françaises ; les scripts d'entraînement des jalons
+    restent en français ; le panneau de l'atelier Algo aussi. Un site trilingue élargit
+    aussi le public, donc le critère 1.</p>
+    <span class="qui">Session locale — en cours</span>
+  </div></div>
+
+  <div class="carte"><span class="num">7</span><div class="corps">
+    <strong>Le test manuel complet</strong>
+    <p>Quarante minutes, parcours guidé dans <code>docs/TEST-MANUEL.md</code> : sept étapes,
+    trois langues, deux résolutions, avec ce qu'on attend à chaque geste. À faire sur l'app
+    en ligne, pas en local.</p>
+    <span class="qui">Vous</span>
+  </div></div>
+
+  <div class="carte"><span class="num">8</span><div class="corps">
+    <strong>Rangement de l'Algo et des Connaissances</strong>
+    <p>Retirer « Mes propres algos » (attention : router <code>algo-write</code> vers
+    l'onglet Exercices dans le même commit), bouton « Vérifier » en vert, regrouper les
+    boutons. Une passe de rangement, pas une refonte.</p>
+    <span class="qui">Session locale</span>
+  </div></div>
+
+  <div class="carte"><span class="num">9</span><div class="corps">
+    <strong>Rendre visible que le feedback rapporte des crédits</strong>
+    <p>Le barème existe et fonctionne — +3 pour un retour utile, +10 pour un bug
+    reproductible, plafond de 30 par mois, jugé par un modèle. Rien ne le dit à l'élève.
+    Une mention dans la carte « Découverte » et sur le bouton Feedback suffit.</p>
+    <span class="qui">Session locale</span>
+  </div></div>
+
+  <h2><span class="pt" style="background:var(--info)"></span>Après le 17 — bonnes idées, mauvais moment</h2>
+  <p class="sous">Aucune ne touche un critère de jugement. Les garder, ne pas les commencer.</p>
+  <div class="carte"><div class="corps">
+    <ul class="compact">
+      <li><strong>« Je te montre, tu refais »</strong> avec frappe en temps réel et curseur — la meilleure des sept idées, mais elle demande de retoucher la mécanique de démo tout juste réparée.</li>
+      <li><strong>Bascule des 5 jalons</strong> en validation par sélection — juste, mais invisible de l'extérieur.</li>
+      <li><strong>Import de projet perso</strong> — à masquer pour l'instant : le multi-fichiers n'est pas résolu, et un grand débutant n'a pas de projet à importer.</li>
+      <li><strong>Exercices de contrôle générés</strong> — du contenu pédagogique généré sans filet de vérification, c'est ce que votre propre audit interdit ailleurs. La moitié gratuite : une section « À revoir » listant les jalons validés avec aide, donnée que vous stockez déjà.</li>
+      <li><strong>Accessibilité complète</strong> — un sous-ensemble honnête (clavier, ordre de focus, annonces vocales, contrastes) plutôt qu'une promesse intenable.</li>
+      <li><strong>Schémas générés par image</strong> — flèches fausses une fois sur deux ; trois SVG dessinés à la main valent mieux. La synthèse vocale, déjà présente, montre déjà la multimodalité.</li>
+      <li><strong>Agenda de suivi de cours</strong> — un autre produit.</li>
+    </ul>
+  </div></div>
+
+  <h2><span class="pt" style="background:var(--good)"></span>Fait cette semaine</h2>
+  <p class="sous">Utile au récit du dossier : ce sont des preuves, pas des souvenirs.</p>
+  <div class="carte fait"><div class="corps">
+    <ul class="compact">
+      <li><strong>Paiement de bout en bout</strong> — Checkout, webhook signé, crédits versés, aucun double crédit vérifié sur deux achats.</li>
+      <li><strong>Nom de domaine</strong> acheté, vérifié, mappé sur Cloud Run, certificat émis.</li>
+      <li><strong>La sauvegarde de progression</strong>, qui n'avait jamais fonctionné : cause trouvée dans le runtime, corrigée, mesurée.</li>
+      <li><strong>Les modules d'algorithmique</strong> mènent enfin à leur atelier — cinq chemins d'entrée, dont trois étaient du code mort.</li>
+      <li><strong>Le filet des démonstrations</strong> : plus une seule bulle dans le vide, et refus de se poser sur le mauvais fichier.</li>
+      <li><strong>Deux trous de validation gratuite</strong> bouchés ; voir la solution compte désormais pour moitié, demander une explication reste gratuit.</li>
+      <li><strong>Inventaire des 25 compétences</strong> généré depuis les données réelles, re-exécutable.</li>
+    </ul>
+  </div></div>
+
+  <footer>
+    Le seul vrai risque des neuf jours qui restent n'est pas technique. Le produit existe et
+    tourne ; ce qui manque, ce sont des gens qui s'en servent. Chaque heure passée sur une
+    fonctionnalité est une heure qui ne va pas les chercher.
+  </footer>
+</div>
+<script>
+  // Décompte jusqu'au dépôt : 17 août 2026, 22 h 00 heure de Paris (UTC+2).
+  var fin = new Date('2026-08-17T20:00:00Z');
+  var reste = Math.ceil((fin - new Date()) / 86400000);
+  document.getElementById('jours').textContent = reste > 0 ? reste : 0;
+</script>
+</body>
+</html>

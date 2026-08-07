@@ -360,6 +360,16 @@ html = replaceOnce(
     "      runScript: () => { this.runPythonReal(); },"
   );
 
+  // Onglet « Mes propres algorithmes » : masqué, pas supprimé. Le bac à sable
+  // reste entièrement en place derrière — c'est un attribut et une règle CSS
+  // à retirer pour le faire revenir, après le dépôt.
+  html = replaceOnce(
+    html,
+    'onglet du bac à sable algo',
+    '<button type="button" onClick="{{ algoMine }}"',
+    '<button type="button" data-onglet-mine="1" onClick="{{ algoMine }}"'
+  );
+
   // Badge de catégorie traduit — sans toucher à la clé de regroupement.
   // `cat` reste français partout (les thèmes filtrent dessus) ; seule la
   // valeur affichée sur la fiche est traduite, ici, au rendu.

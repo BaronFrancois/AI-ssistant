@@ -55,12 +55,27 @@ const designSrc = readFileSync(join(root, 'design/v3/AIssistant.dc.html'), 'utf8
 const extraireConstante = (nom) => {
   const i = designSrc.indexOf('const ' + nom + ' = ');
   if (i < 0) throw new Error(`[audit-content] constante ${nom} introuvable dans l'export design.`);
-  const fin = designSrc.indexOf('\n};', i);
+  // Fin délimitée par comptage, pas par la première occurrence de « \n}; » :
+  // celle-ci tombait bien au-delà pour les tableaux (BRANCHES finit par « ]; »)
+  // et avalait les constantes suivantes. Ça marchait par accident.
+  const debut = i + ('const ' + nom + ' = ').length;
+  const ouvrant = designSrc[debut];
+  const fermant = ouvrant === '[' ? ']' : '}';
+  if (ouvrant !== '[' && ouvrant !== '{') {
+    throw new Error(`[audit-content] ${nom} n'est ni un objet ni un tableau littéral.`);
+  }
+  let profondeur = 0;
+  let fin = -1;
+  for (let k = debut; k < designSrc.length; k++) {
+    const c = designSrc[k];
+    if (c === ouvrant) profondeur++;
+    else if (c === fermant) { profondeur--; if (profondeur === 0) { fin = k + 1; break; } }
+  }
   if (fin < 0) throw new Error(`[audit-content] fin de ${nom} introuvable.`);
   const boite = {};
   // OBJ_DEMO / LINE_HELP sont référencés par OBJ_SPEC : on les fournit vides,
   // l'audit ne juge que la forme des solutions et l'ordre des insertions.
-  new Function('o', 'OBJ_DEMO', 'LINE_HELP', designSrc.slice(i, fin + 3).replace('const ' + nom + ' =', 'o.v =') + ';')(boite, [], []);
+  new Function('o', 'OBJ_DEMO', 'LINE_HELP', 'o.v = ' + designSrc.slice(debut, fin) + ';')(boite, [], []);
   return boite.v;
 };
 Object.assign(OBJ_SOL, extraireConstante('OBJ_SOL'));
@@ -71,8 +86,12 @@ const DESIGN_MILESTONES = extraireConstante('MILESTONES');
  * permet de vérifier que nos surcharges sont bien republiées. */
 const MILESTONES = { ...DESIGN_MILESTONES, ...extraireConstante('EXTRA_MILESTONES') };
 
-new Function('PLAY_EXOS', 'OBJ_SPEC', 'OBJ_SOL', 'EXTRA_MILESTONES', 'OBJ_FALLBACK', 'OBJ_I18N', 'MILESTONES', src)(
-  PLAY_EXOS, OBJ_SPEC, OBJ_SOL, EXTRA_MILESTONES, OBJ_FALLBACK, OBJ_I18N, MILESTONES
+/* BRANCHES : le script d'additions y retire les modules masqués. On le
+ * fournit tel qu'au runtime pour que l'audit voie le parcours RÉEL. */
+const BRANCHES = extraireConstante('BRANCHES');
+
+new Function('PLAY_EXOS', 'OBJ_SPEC', 'OBJ_SOL', 'EXTRA_MILESTONES', 'OBJ_FALLBACK', 'OBJ_I18N', 'MILESTONES', 'BRANCHES', src)(
+  PLAY_EXOS, OBJ_SPEC, OBJ_SOL, EXTRA_MILESTONES, OBJ_FALLBACK, OBJ_I18N, MILESTONES, BRANCHES
 );
 
 const errors = [];
