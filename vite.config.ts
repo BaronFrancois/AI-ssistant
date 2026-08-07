@@ -14,7 +14,13 @@ export default defineConfig(() => {
     },
     test: {
       environment: 'node',
-      include: ['src/**/*.{test,spec}.{ts,tsx}', 'api/**/*.{test,spec}.ts'],
+      // scripts/ : les règles pédagogiques utilisées par npm run audit:content
+      // sont testées comme le reste — c'est le garde-fou du contenu.
+      include: [
+        'src/**/*.{test,spec}.{ts,tsx}',
+        'api/**/*.{test,spec}.ts',
+        'scripts/**/*.{test,spec}.mjs',
+      ],
     },
     server: {
       // Allow access from Docker-hosted browsers (Playwright MCP) during dev/E2E.

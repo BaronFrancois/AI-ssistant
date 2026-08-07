@@ -9,6 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { produitUneSortie, fonctionsOrphelines } from './content-rules.mjs';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,8 +56,13 @@ const extraireConstante = (nom) => {
 Object.assign(OBJ_SOL, extraireConstante('OBJ_SOL'));
 const DESIGN_MILESTONES = extraireConstante('MILESTONES');
 
-new Function('PLAY_EXOS', 'OBJ_SPEC', 'OBJ_SOL', 'EXTRA_MILESTONES', 'OBJ_FALLBACK', 'OBJ_I18N', src)(
-  PLAY_EXOS, OBJ_SPEC, OBJ_SOL, EXTRA_MILESTONES, OBJ_FALLBACK, OBJ_I18N
+/* MILESTONES est fourni pré-rempli comme au runtime : le design y a déjà
+ * recopié son EXTRA_MILESTONES avant notre point d'injection. C'est ce qui
+ * permet de vérifier que nos surcharges sont bien republiées. */
+const MILESTONES = { ...DESIGN_MILESTONES, ...extraireConstante('EXTRA_MILESTONES') };
+
+new Function('PLAY_EXOS', 'OBJ_SPEC', 'OBJ_SOL', 'EXTRA_MILESTONES', 'OBJ_FALLBACK', 'OBJ_I18N', 'MILESTONES', src)(
+  PLAY_EXOS, OBJ_SPEC, OBJ_SOL, EXTRA_MILESTONES, OBJ_FALLBACK, OBJ_I18N, MILESTONES
 );
 
 const errors = [];
@@ -107,39 +113,13 @@ for (const [k, v] of Object.entries(PLAY_EXOS)) {
  *     contient un) ;
  *  c. toute solution porte une note qui dit ce que fait le code ET pourquoi.
  * ──────────────────────────────────────────────────────────────────────────── */
-const nomsDeFonctionsDefinies = (src) =>
-  [...src.matchAll(/^\s*def\s+([A-Za-z_]\w*)/gm)].map((m) => m[1]);
-
-/** Lignes de premier niveau : ce qui s'exécute vraiment au lancement. */
-const lignesTopLevel = (src) =>
-  src.split('\n').filter((l) => l.trim() && !/^\s/.test(l) && !/^\s*def\s/.test(l));
-
-const produitUneSortie = (src) => {
-  const top = lignesTopLevel(src);
-  if (top.some((l) => /\bprint\s*\(/.test(l))) return true;
-  // ou : appel de premier niveau d'une fonction dont le corps imprime
-  const corps = {};
-  let courante = null;
-  for (const l of src.split('\n')) {
-    const d = /^\s*def\s+([A-Za-z_]\w*)/.exec(l);
-    if (d) { courante = d[1]; corps[courante] = []; continue; }
-    if (courante && (/^\s/.test(l) || !l.trim())) corps[courante].push(l);
-    else if (l.trim()) courante = null;
-  }
-  return top.some((l) =>
-    Object.keys(corps).some((f) => new RegExp('\\b' + f + '\\s*\\(').test(l) && corps[f].some((c) => /\bprint\s*\(/.test(c)))
-  );
-};
-
 for (const [id, sol] of Object.entries(OBJ_SOL)) {
   if (sol.select) continue; // jalon « sélection » : aucun code inséré
   if (!sol.note || String(sol.note).trim().length < 30) {
     errors.push(`${id}: note absente ou trop courte (doit dire ce que fait le code ET pourquoi)`);
   }
   const applied = applySol(sol);
-  const definies = nomsDeFonctionsDefinies((sol.add || []).join('\n'));
-  const top = lignesTopLevel(applied).join('\n');
-  const jamaisAppelees = definies.filter((f) => !new RegExp('\\b' + f + '\\s*\\(').test(top));
+  const jamaisAppelees = fonctionsOrphelines((sol.add || []).join('\n'), applied);
   if (jamaisAppelees.length) {
     errors.push(`${id}: définit ${jamaisAppelees.join(', ')} sans jamais l'appeler — aucune sortie pour l'élève`);
   }
@@ -154,27 +134,50 @@ for (const [id, sol] of Object.entries(OBJ_SOL)) {
  * atterrit alors au mauvais endroit. On simule le parcours complet de chaque
  * module et on exige qu'aucune fonction ne reste orpheline à l'arrivée.
  * ──────────────────────────────────────────────────────────────────────────── */
-const appliquerEnCascade = (jalons) => {
+const appliquerEnCascade = (jalons, mod) => {
   let lines = START_CODE.split('\n');
   for (const j of jalons) {
     const sol = OBJ_SOL[j.id];
     if (!sol || sol.select) continue;
     let at = sol.line;
     if (sol.anchor) {
-      const i = lines.findIndex((l) => l.includes(sol.anchor));
-      if (i >= 0) at = sol.after ? i + 1 : i;
+      // L'ancre doit exister ET être unique. Sinon le runtime retomberait en
+      // silence sur l'index absolu (ou viserait la mauvaise ligne) : c'est
+      // précisément la dérive qu'on cherche à supprimer.
+      const trouvees = lines.reduce((acc, l, i) => (l.includes(sol.anchor) ? [...acc, i] : acc), []);
+      if (!trouvees.length) {
+        errors.push(`${mod}/${j.id}: ancre « ${sol.anchor} » introuvable — le runtime retomberait en silence sur la ligne ${sol.line}`);
+      } else if (trouvees.length > 1) {
+        errors.push(`${mod}/${j.id}: ancre « ${sol.anchor} » ambiguë (${trouvees.length} lignes) — préciser l'ancre`);
+      } else {
+        at = sol.after ? trouvees[0] + 1 : trouvees[0];
+      }
     }
     lines.splice(at, sol.del, ...sol.add);
   }
   return lines.join('\n');
 };
 
-const MODULE_MILESTONES = { ...DESIGN_MILESTONES, ...EXTRA_MILESTONES };
+/* ── 7. Les surcharges de jalons doivent atteindre MILESTONES ────────────────
+ * Le design fait `Object.assign(MILESTONES, EXTRA_MILESTONES)` AVANT le point
+ * d'injection du script d'additions : un remplacement de EXTRA_MILESTONES qui
+ * n'est pas republié reste du code mort, invisible dans l'app. On exige la
+ * republication.
+ * ──────────────────────────────────────────────────────────────────────────── */
+if (Object.keys(EXTRA_MILESTONES).length && !/Object\.assign\(\s*MILESTONES\s*,\s*EXTRA_MILESTONES\s*\)/.test(src)) {
+  errors.push(
+    'v3-content-additions.js remplace des jalons sans republier : ajouter ' +
+    '`Object.assign(MILESTONES, EXTRA_MILESTONES);` en fin de fichier, sinon ' +
+    'les consignes corrigées ne s’affichent jamais.'
+  );
+}
+
+/* On simule sur MILESTONES tel qu'il est APRÈS le script d'additions — donc
+ * exactement ce que l'app affiche, republication comprise. */
+const MODULE_MILESTONES = MILESTONES;
 for (const [mod, jalons] of Object.entries(MODULE_MILESTONES)) {
-  const src = appliquerEnCascade(jalons);
-  const definies = nomsDeFonctionsDefinies(src);
-  const top = lignesTopLevel(src).join('\n');
-  const orphelines = definies.filter((f) => !new RegExp('\\b' + f + '\\s*\\(').test(top));
+  const src = appliquerEnCascade(jalons, mod);
+  const orphelines = fonctionsOrphelines(src, src);
   if (orphelines.length) {
     errors.push(`cascade ${mod}: ${orphelines.join(', ')} défini(es) mais jamais appelée(s) après enchaînement des jalons`);
   }

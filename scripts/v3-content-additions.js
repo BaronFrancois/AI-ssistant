@@ -249,3 +249,15 @@ Object.assign(OBJ_SOL, {
     note: "Même structure que dire_bonjour : def, une f-string, un return. La dernière ligne est essentielle — définir une fonction ne l'exécute pas. Il faut l'appeler, et afficher ce qu'elle retourne, sinon rien n'apparaît au terminal.",
   },
 });
+
+/* ── 6. Republication des jalons dans MILESTONES ──────────────────────────────
+ * Le design fait `Object.assign(MILESTONES, EXTRA_MILESTONES)` AVANT le point
+ * d'injection de ce script. Nos remplacements de EXTRA_MILESTONES arrivaient
+ * donc trop tard : MILESTONES gardait les tableaux d'origine, et nos consignes
+ * corrigées ne s'affichaient jamais — du code mort. On republie ici.
+ *
+ * Sans cela, « Conditions & boucles » affichait « désignez la branche qui
+ * s'exécutera » alors qu'aucun if/elif/else n'est encore dans le fichier :
+ * une consigne impossible à suivre.
+ * ──────────────────────────────────────────────────────────────────────────── */
+Object.assign(MILESTONES, EXTRA_MILESTONES);
