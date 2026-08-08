@@ -453,6 +453,17 @@ html = replaceOnce(
     "s.activeFile + this.tUi('voisEtape') + (objIdx + 1) + '/' + milestones.length + ' — ' + obj.title"
   );
 
+  // Barre d'outils de l'atelier Algo : les trois boutons étaient étalés sur
+  // toute la largeur (232 px de boutons dans 906 px, en space-between). On
+  // les regroupe à droite du libellé, et « Vérifier » prend le vert de la
+  // réussite, comme dans l'éditeur.
+  html = replaceOnce(
+    html,
+    'barre d’outils de l’atelier algo',
+    '<header style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:var(--app-panel-muted)',
+    '<header data-algo-barre="1" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:var(--app-panel-muted)'
+  );
+
   // Libellés de l'atelier Algo construits en JS : compteurs, boutons, statut.
   // Le contenu (exercices, étapes, palette, blocs) passe par
   // v3-content-i18n.json ; ceux-ci sont assemblés au rendu.
@@ -754,15 +765,19 @@ html = replaceOnce(
   const missing = [];
   for (const e of catalog) {
     let n = 0;
+    // `src` (facultatif) : le texte tel qu'il est dans l'export, quand il
+    // diffère de ce qu'on veut afficher en français. Sans lui, allonger la
+    // version française d'une entrée casse sa propre correspondance.
+    const source = e.src || e.fr;
     for (const [pat, rep] of [
-      ['>' + e.fr + '<', '>{{ ' + e.k + ' }}<'],
-      ['>' + e.fr + '\n', '>{{ ' + e.k + ' }}\n'], // texte suivi d'un retour ligne (boutons avec icône)
-      ['placeholder="' + e.fr + '"', 'placeholder="{{ ' + e.k + ' }}"'],
-      ['title="' + e.fr + '"', 'title="{{ ' + e.k + ' }}"'],
+      ['>' + source + '<', '>{{ ' + e.k + ' }}<'],
+      ['>' + source + '\n', '>{{ ' + e.k + ' }}\n'], // texte suivi d'un retour ligne (boutons avec icône)
+      ['placeholder="' + source + '"', 'placeholder="{{ ' + e.k + ' }}"'],
+      ['title="' + source + '"', 'title="{{ ' + e.k + ' }}"'],
       // aria-label : invisible à l'œil, mais c'est ce qu'un lecteur d'écran
       // annonce. Sans cette passe, un utilisateur anglophone ou hispanophone
       // entend l'interface en français.
-      ['aria-label="' + e.fr + '"', 'aria-label="{{ ' + e.k + ' }}"'],
+      ['aria-label="' + source + '"', 'aria-label="{{ ' + e.k + ' }}"'],
     ]) {
       while (html.includes(pat)) {
         html = html.replace(pat, rep);

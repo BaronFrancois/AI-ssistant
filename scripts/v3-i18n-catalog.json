@@ -571,9 +571,10 @@
   },
   {
     "k": "i_fb_t",
-    "fr": "Signaler un bug ou proposer une idée",
-    "en": "Report a bug or suggest an idea",
-    "es": "Informar de un error o proponer una idea"
+    "fr": "Signaler un bug ou proposer une idée — un retour utile rapporte 3 coups de main, un bug reproductible 10",
+    "en": "Report a bug or suggest an idea — a useful report earns 3 helping hands, a reproducible bug 10",
+    "es": "Informar de un error o proponer una idea — un comentario útil da 3 ayudas; un fallo reproducible, 10",
+    "src": "Signaler un bug ou proposer une idée"
   },
   {
     "k": "i_sim_js",

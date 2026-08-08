@@ -125,6 +125,28 @@ section[data-obj-fold="1"] > div[data-obj-drag] {
   display: none !important;
 }
 
+/* Barre d'outils de l'atelier Algo.
+   Les trois boutons étaient étalés sur toute la largeur : 232 px de boutons
+   répartis dans 906 px par un `space-between` qui sert d'abord à écarter le
+   libellé. On garde le libellé à gauche et on regroupe les boutons à droite,
+   en poussant le premier — le reste suit avec le gap existant. */
+header[data-algo-barre] {
+  justify-content: flex-start !important;
+}
+header[data-algo-barre] > button:first-of-type {
+  margin-left: auto !important;
+}
+
+/* « Vérifier » de l'atelier prend le vert de la réussite, comme son homologue
+   de l'éditeur : c'est le même geste, il doit avoir la même couleur. */
+header[data-algo-barre] > button:last-of-type {
+  background: var(--app-success) !important;
+  color: #ffffff !important;
+}
+header[data-algo-barre] > button:last-of-type:hover {
+  filter: brightness(1.08);
+}
+
 /* Onglet « Mes propres algorithmes » : masqué jusqu'après le dépôt.
    Le bac à sable n'est pas supprimé — cette règle et l'attribut posé par
    build-v3 suffisent à le faire revenir. Le module `algo-write` est retiré
