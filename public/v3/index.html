@@ -1705,13 +1705,13 @@ const CHAR_W = 8.4, LINE_H = 22, PAD_L = 24, PAD_T = 16;
 
 const START_CODE = [
   '# Premier script Python',
-  'def dire_bonjour(nom):',
+  'def say_hello(name):',
   '    """Affiche un message de salutation."""',
-  '    message = f"Bonjour, {nom} ! Bienvenue dans l\'espace de travail AIssistant."',
+  '    message = f"Bonjour, {name} ! Bienvenue dans l\'espace de travail AIssistant."',
   '    print(message)',
   '    return message',
   '',
-  'dire_bonjour("Développeur")',
+  'say_hello("Développeur")',
   '',
 ].join('\n');
 
@@ -1749,7 +1749,7 @@ const LINE_HELP = [
   "Un commentaire : Python l'ignore complètement. C'est une note pour toi.",
   "La définition de la fonction. `nom` est le paramètre : la donnée qu'on lui donnera plus tard.",
   "Une docstring : la phrase qui explique à quoi sert la fonction.",
-  "On construit le message. Le `f` devant les guillemets permet de glisser `{nom}` dans le texte.",
+  "On construit le message. Le `f` devant les guillemets permet de glisser `{name}` dans le texte.",
   "`print()` envoie le message dans le terminal, en bas de l'écran.",
   "`return` renvoie le message à celui qui a appelé la fonction.",
   "Une ligne vide : elle sépare la fonction du reste, pour la lisibilité.",
@@ -1759,7 +1759,7 @@ const LINE_HELP = [
 
 const OBJ_DEMO = [
   { line: 1, col: 17, len: 3, cap: "D'abord ici : `nom` est la donnée que la fonction reçoit. Rien ne s'affiche à cette ligne." },
-  { line: 3, col: 25, len: 5, cap: "Dans la f-string, `{nom}` est remplacé par cette donnée au moment de l'exécution." },
+  { line: 3, col: 25, len: 5, cap: "Dans la f-string, `{name}` est remplacé par cette donnée au moment de l'exécution." },
   { line: 4, col: 4, len: 14, cap: "C'est `print()` qui envoie le message construit dans le terminal." },
   { target: 'run', cap: "On lance le script avec Run pour voir le résultat.", practice: true, practiceCap: "À toi : clique sur Run." },
 ];
@@ -1767,7 +1767,7 @@ const OBJ_DEMO = [
 /* Un objectif = un jalon jouable : lignes attendues, indice, verdicts, démo. */
 const OBJ_SPEC = {
   'read-greeting': {
-    lines: [1], code: 'def dire_bonjour(nom)',
+    lines: [1], code: 'def say_hello(name)',
     hint: "Cherche le mot-clé `def` : il annonce une fonction, et la ligne se termine par deux points.",
     ok: "Oui : la ligne 2 définit la fonction. Rien ne s'exécute encore ici — c'est une recette qu'on écrit.",
     warn: "Presque : sélectionne la ligne qui commence par `def` (ligne 2), puis revérifie.",
@@ -1778,7 +1778,7 @@ const OBJ_SPEC = {
     ],
   },
   'spot-execution-order': {
-    lines: [7], code: 'dire_bonjour("Développeur")',
+    lines: [7], code: 'say_hello("Développeur")',
     hint: "Une définition ne s'exécute pas. Cherche la ligne, tout en bas, qui appelle la fonction par son nom.",
     ok: "Exact : Python lit d'abord la définition, puis arrive ligne 8 et exécute la fonction pour de vrai.",
     warn: "Pas encore : la ligne qui déclenche l'affichage est l'appel, tout en bas (ligne 8).",
@@ -1801,10 +1801,10 @@ const OBJ_SPEC = {
     ],
   },
   'understand-fstring': {
-    lines: [3], code: '{nom}',
-    hint: "Repère la ligne 4. Le `f` juste avant les guillemets autorise les accolades : `{nom}` sera remplacé par la valeur reçue.",
-    ok: "C'est ça : la ligne 4 contient la f-string, et `{nom}` vient bien du paramètre de la fonction. Étape validée.",
-    warn: "Presque : sélectionne d'abord la ligne qui contient `{nom}` (ligne 4), puis revérifie.",
+    lines: [3], code: '{name}',
+    hint: "Repère la ligne 4. Le `f` juste avant les guillemets autorise les accolades : `{name}` sera remplacé par la valeur reçue.",
+    ok: "C'est ça : la ligne 4 contient la f-string, et `{name}` vient bien du paramètre de la fonction. Étape validée.",
+    warn: "Presque : sélectionne d'abord la ligne qui contient `{name}` (ligne 4), puis revérifie.",
     demo: OBJ_DEMO,
   },
   'create-variable': {
@@ -1819,9 +1819,9 @@ const OBJ_SPEC = {
     ],
   },
   'read-user-input': {
-    lines: [7], code: 'dire_bonjour("…")',
+    lines: [7], code: 'say_hello("…")',
     test: (code) => {
-      const m = code.match(/dire_bonjour\(\s*["']([^"']*)["']\s*\)/);
+      const m = code.match(/say_hello\(\s*["']([^"']*)["']\s*\)/);
       return !!m && m[1].trim().length > 0 && m[1] !== 'Développeur';
     },
     hint: "Ligne 8, remplace le texte entre guillemets par ton prénom — garde les guillemets, c'est ce qui en fait du texte.",
@@ -1830,30 +1830,30 @@ const OBJ_SPEC = {
     demo: [
       { line: 7, col: 13, len: 14, cap: "La valeur part d'ici : pour l'instant elle est écrite en dur." },
       { line: 1, col: 17, len: 3, cap: "Elle arrive dans `nom`, le paramètre de la fonction." },
-      { line: 3, col: 25, len: 5, cap: "Et finit dans le message, à la place de `{nom}`. À toi : mets ton prénom ligne 8." },
+      { line: 3, col: 25, len: 5, cap: "Et finit dans le message, à la place de `{name}`. À toi : mets ton prénom ligne 8." },
     ],
   },
   'convert-type': {
-    lines: [3], code: 'annee = 2026',
-    test: (code) => /annee\s*=\s*\d+/.test(code) && /\{\s*annee\s*\}/.test(code),
-    hint: "Crée `annee = 2026` dans la fonction, puis ajoute `{annee}` dans la f-string du message.",
+    lines: [3], code: 'year = 2026',
+    test: (code) => /year\s*=\s*\d+/.test(code) && /\{\s*year\s*\}/.test(code),
+    hint: "Crée `year = 2026` dans la fonction, puis ajoute `{year}` dans la f-string du message.",
     ok: "Le nombre est passé dans le texte sans `str()` : la f-string convertit toute seule ce qu'on met entre accolades.",
-    warn: "Il manque une des deux moitiés : une variable `annee = 2026`, et `{annee}` quelque part dans une f-string.",
+    warn: "Il manque une des deux moitiés : une variable `year = 2026`, et `{year}` quelque part dans une f-string.",
     demo: [
       { line: 3, col: 15, len: 1, cap: "Le `f` : il autorise les accolades dans le texte." },
       { line: 3, col: 25, len: 5, cap: "Ici on injecte du texte. Un nombre passerait aussi bien." },
-      { line: 3, col: 4, len: 7, cap: "À toi : crée `annee = 2026` au-dessus, puis glisse `{annee}` dans le message." },
+      { line: 3, col: 4, len: 7, cap: "À toi : crée `year = 2026` au-dessus, puis glisse `{year}` dans le message." },
     ],
   },
   'indent-practice': {
     lines: [4], code: '    (4 espaces)',
     test: (code) => code.split('\n').filter((l) => /^ {4}\S/.test(l)).length >= 5,
-    hint: "Place-toi en fin de ligne 5, Entrée, puis tape 4 espaces avant d'écrire — par exemple `print(nom)`.",
+    hint: "Place-toi en fin de ligne 5, Entrée, puis tape 4 espaces avant d'écrire — par exemple `print(name)`.",
     ok: "Ta ligne est dans le bloc : elle commence 4 espaces plus loin, donc elle s'exécute avec la fonction.",
     warn: "Pas encore de nouvelle ligne décalée. Il faut exactement 4 espaces avant le texte, à l'intérieur de la fonction.",
     demo: [
       { line: 4, col: 0, len: 4, cap: "Regarde ces 4 espaces : c'est le ticket d'entrée dans la fonction." },
-      { line: 4, col: 4, len: 14, cap: "À toi : va en fin de cette ligne, Entrée, 4 espaces, puis écris `print(nom)`." },
+      { line: 4, col: 4, len: 14, cap: "À toi : va en fin de cette ligne, Entrée, 4 espaces, puis écris `print(name)`." },
     ],
   },
   'outside-block': {
@@ -1868,16 +1868,16 @@ const OBJ_SPEC = {
     ],
   },
   'write-goodbye': {
-    lines: [5], code: 'def dire_au_revoir(nom)',
+    lines: [5], code: 'def say_goodbye(name)',
     test: (code) => {
-      const i = code.search(/def\s+dire_au_revoir\s*\(/);
+      const i = code.search(/def\s+say_goodbye\s*\(/);
       if (i < 0) return false;
       const tail = code.slice(i);
       return /f["']/.test(tail) && /return\s+\S/.test(tail);
     },
-    hint: "Même structure que `dire_bonjour` : `def`, deux points, un bloc décalé, une f-string, un `return`.",
+    hint: "Même structure que `say_hello` : `def`, deux points, un bloc décalé, une f-string, un `return`.",
     ok: "Fonction complète et autonome : définition, message construit avec une f-string, valeur retournée. C'est tout le module en un bloc.",
-    warn: "Il manque quelque chose : `def dire_au_revoir(nom):`, un message en f-string, et un `return` à la fin.",
+    warn: "Il manque quelque chose : `def say_goodbye(name):`, un message en f-string, et un `return` à la fin.",
     demo: [
       { line: 1, col: 0, len: 22, cap: "Copie la structure : `def`, un paramètre, deux points." },
       { line: 3, col: 4, len: 74, cap: "Un message construit avec une f-string." },
@@ -1900,13 +1900,13 @@ const OBJ_SOL = {
   'read-greeting': { select: true, note: "La fonction est définie ligne 2 : c'est la ligne qui commence par def." },
   'spot-execution-order': { select: true, note: "L'appel est tout en bas, ligne 8 : c'est lui qui déclenche vraiment l'exécution." },
   'fix-indentation': { select: true, note: "Les lignes 3 à 6 sont décalées de 4 espaces : elles forment le corps de la fonction." },
-  'understand-fstring': { select: true, note: "La f-string est ligne 4 : {nom} y est remplacé par la valeur reçue." },
+  'understand-fstring': { select: true, note: "La f-string est ligne 4 : {name} y est remplacé par la valeur reçue." },
   'create-variable': { select: true, note: "return message (ligne 6) réutilise la variable sans recopier le texte." },
-  'read-user-input': { line: 7, del: 1, add: ['dire_bonjour("Alice")'], note: "On remplace « Développeur » par un prénom — le vôtre fera l'affaire." },
-  'convert-type': { line: 3, del: 1, add: ['    annee = 2026', '    message = f"Bonjour, {nom} ! Nous sommes en {annee}."'], note: "On crée la variable, puis on la glisse dans la f-string avec {annee}." },
-  'indent-practice': { line: 5, del: 0, add: ['    print(nom)'], note: "Une ligne décalée de 4 espaces : elle entre dans le bloc de la fonction." },
+  'read-user-input': { line: 7, del: 1, add: ['say_hello("Alice")'], note: "On remplace « Développeur » par un prénom — le vôtre fera l'affaire." },
+  'convert-type': { line: 3, del: 1, add: ['    year = 2026', '    message = f"Bonjour, {name} ! Nous sommes en {year}."'], note: "On crée la variable, puis on la glisse dans la f-string avec {year}." },
+  'indent-practice': { line: 5, del: 0, add: ['    print(name)'], note: "Une ligne décalée de 4 espaces : elle entre dans le bloc de la fonction." },
   'outside-block': { line: 8, del: 0, add: ['print("fini")'], note: "Collée à gauche, cette ligne s'exécute après l'appel de la fonction." },
-  'write-goodbye': { line: 8, del: 0, add: ['', 'def dire_au_revoir(nom):', '    message = f"Au revoir, {nom} !"', '    return message'], note: "Même structure que dire_bonjour : def, une f-string, un return." },
+  'write-goodbye': { line: 8, del: 0, add: ['', 'def say_goodbye(name):', '    message = f"Au revoir, {name} !"', '    return message'], note: "Même structure que say_hello : def, une f-string, un return." },
 };
 
 /* Signaux qu'un utilisateur est perdu : formulation vague ou détresse explicite. */
@@ -1921,7 +1921,7 @@ const REF_CARDS = [
   { title: 'input()', cat: 'Bases', desc: "Pose une question et récupère la réponse — toujours du texte.", code: 'nom = input("Ton nom ? ")', kw: 'saisie lire clavier question demander' },
   { title: 'Variables', cat: 'Bases', desc: "Nommer une donnée pour la réutiliser sans la recopier.", code: 'age = 25\nnom = "Alice"', kw: 'affectation nommer stocker definir egal' },
   { title: 'len()', cat: 'Bases', desc: "La longueur d'un texte ou d'une liste.", code: 'len("Python")  # 6', kw: 'longueur taille compter caracteres' },
-  { title: 'f-string', cat: 'Texte', desc: "Glisser une variable dans un texte avec des accolades.", code: 'f"Bonjour {nom}, tu as {age} ans"', kw: 'formater texte accolades message inserer' },
+  { title: 'f-string', cat: 'Texte', desc: "Glisser une variable dans un texte avec des accolades.", code: 'f"Bonjour {name}, tu as {age} ans"', kw: 'formater texte accolades message inserer' },
   { title: '.upper() / .lower()', cat: 'Texte', desc: "Tout en majuscules, ou tout en minuscules.", code: '"chat".upper()  # "CHAT"', kw: 'majuscule minuscule casse' },
   { title: '.strip()', cat: 'Texte', desc: "Retire les espaces au début et à la fin.", code: '"  oui  ".strip()  # "oui"', kw: 'espaces nettoyer bords' },
   { title: '.split()', cat: 'Texte', desc: "Découpe un texte en liste de morceaux.", code: '"a,b,c".split(",")  # ["a", "b", "c"]', kw: 'decouper separer mots morceaux liste' },
@@ -1941,10 +1941,10 @@ const REF_CARDS = [
 /* Exemple éditeur (usages courants + bug fréquent) et test rapide, par fiche. */
 const REF_EXTRA = {
   'print()': { id: 'print', ex: '# print() — afficher dans le terminal\nprint("Bonjour")\n\n# Usage courant : suivre ce que fait le programme\nage = 25\nprint(f"J\'ai {age} ans")\n\n# Bug fréquent : oublier les guillemets autour du texte\n# print(Bonjour)  → NameError', quiz: { q: 'Que fait print(2 + 3) ?', opts: ['Affiche 5', 'Affiche 2 + 3', 'Provoque une erreur'], ok: 0, why: 'Python calcule d\'abord, puis affiche le résultat.' } },
-  'input()': { id: 'input', ex: '# input() — lire une saisie\nnom = input("Ton nom ? ")\nprint(f"Salut {nom} !")\n\n# Bug fréquent : input() rend TOUJOURS du texte\nage = input("Ton âge ? ")\n# age + 1  → TypeError : il faut int(age) + 1', quiz: { q: 'input() renvoie…', opts: ['Toujours du texte', 'Un nombre si on tape un nombre', 'Un booléen'], ok: 0, why: 'Même « 42 » arrive comme texte : convertissez avec int().' } },
+  'input()': { id: 'input', ex: '# input() — lire une saisie\nnom = input("Ton nom ? ")\nprint(f"Salut {name} !")\n\n# Bug fréquent : input() rend TOUJOURS du texte\nage = input("Ton âge ? ")\n# age + 1  → TypeError : il faut int(age) + 1', quiz: { q: 'input() renvoie…', opts: ['Toujours du texte', 'Un nombre si on tape un nombre', 'Un booléen'], ok: 0, why: 'Même « 42 » arrive comme texte : convertissez avec int().' } },
   'Variables': { id: 'variables', ex: '# Variables — nommer une donnée\nprix = 10\nprix_total = prix * 2\nprint(prix_total)  # 20\n\n# Bug fréquent : utiliser une variable avant de la créer\n# print(remise)  → NameError', quiz: { q: 'Après x = 5 puis x = x + 1, x vaut…', opts: ['6', '5', 'x + 1'], ok: 0, why: 'L\'affectation remplace l\'ancienne valeur.' } },
   'len()': { id: 'len', ex: '# len() — longueur\nmot = "Python"\nprint(len(mot))    # 6\nnotes = [12, 15, 9]\nprint(len(notes))  # 3\n\n# Bug fréquent : len d\'un nombre\n# len(42)  → TypeError : un nombre n\'a pas de longueur', quiz: { q: 'len("") vaut…', opts: ['0', '1', 'Une erreur'], ok: 0, why: 'Une chaîne vide contient 0 caractère.' } },
-  'f-string': { id: 'fstring', ex: '# f-string — glisser une variable dans un texte\nnom = "Alice"\nprint(f"Bonjour {nom} !")\n\n# Bug fréquent : oublier le f devant les guillemets\nprint("Bonjour {nom} !")  # affiche {nom} tel quel', quiz: { q: 'Sans le f devant la chaîne, {nom}…', opts: ['S\'affiche tel quel', 'Est remplacé quand même', 'Provoque une erreur'], ok: 0, why: 'Le f active le remplacement des accolades.' } },
+  'f-string': { id: 'fstring', ex: '# f-string — glisser une variable dans un texte\nnom = "Alice"\nprint(f"Bonjour {name} !")\n\n# Bug fréquent : oublier le f devant les guillemets\nprint("Bonjour {name} !")  # affiche {name} tel quel', quiz: { q: 'Sans le f devant la chaîne, {name}…', opts: ['S\'affiche tel quel', 'Est remplacé quand même', 'Provoque une erreur'], ok: 0, why: 'Le f active le remplacement des accolades.' } },
   '.upper() / .lower()': { id: 'casse', ex: '# .upper() / .lower() — la casse\ncri = "chat".upper()   # "CHAT"\ndoux = "CHAT".lower()  # "chat"\n\n# Usage courant : comparer sans tenir compte de la casse\nreponse = "OUI"\nif reponse.lower() == "oui":\n    print("d\'accord")\n\n# Bug fréquent : la méthode ne modifie PAS l\'original', quiz: { q: "s = 'chat' puis s.upper() : print(s) affiche…", opts: ['chat', 'CHAT', 'Une erreur'], ok: 0, why: 'upper() rend une copie : il faut s = s.upper().' } },
   '.strip()': { id: 'strip', ex: '# .strip() — nettoyer les bords\nbrut = "  oui  "\nprint(brut.strip())  # "oui"\n\n# Usage courant : nettoyer une saisie utilisateur\nchoix = input("Oui/Non ? ").strip().lower()\nprint(choix)', quiz: { q: "' a b '.strip() rend…", opts: ["'a b'", "'ab'", "' a b'"], ok: 0, why: 'strip retire les bords, pas les espaces du milieu.' } },
   '.split()': { id: 'split', ex: '# .split() — découper en liste\nphrase = "le chat dort"\nmots = phrase.split()     # ["le", "chat", "dort"]\ncsv = "a,b,c".split(",")  # ["a", "b", "c"]\n\n# Usage courant : compter les mots\nprint(len(mots))  # 3', quiz: { q: '"a,,b".split(",") rend…', opts: ['["a", "", "b"]', '["a", "b"]', 'Une erreur'], ok: 0, why: 'Les morceaux vides sont gardés.' } },
@@ -1966,7 +1966,7 @@ const JARGON_CARDS = [
   { id: 'j-methode', title: 'Méthode', cat: 'Jargon', desc: "Une fonction attachée à une valeur — on l'appelle avec un point.", code: '"chat".upper()\nnotes.append(18)', kw: 'jargon point attachee objet fonction', quiz: { q: 'Quelle écriture appelle une méthode ?', opts: ['"abc".upper()', 'upper("abc")', 'upper.abc()'], ok: 0, why: 'La méthode se colle à sa valeur avec un point.' } },
   { id: 'j-classe', title: 'Classe', cat: 'Jargon', desc: "Le plan de fabrication d'un objet : ses données et ses actions.", code: 'class Chien:\n    def aboyer(self):\n        print("Wouf")', kw: 'jargon plan modele objet poo', quiz: { q: 'Une classe sert à…', opts: ['Décrire un modèle d\'objet', 'Répéter une action', 'Stocker un seul nombre'], ok: 0, why: 'C\'est le moule ; les objets en sont les exemplaires.' } },
   { id: 'j-objet', title: 'Objet', cat: 'Jargon', desc: "Une valeur fabriquée à partir d'une classe — en Python, tout est objet.", code: 'rex = Chien()\nrex.aboyer()  # Wouf', kw: 'jargon instance classe fabrique poo', quiz: { q: 'rex = Chien() crée…', opts: ['Un objet (une instance)', 'Une classe', 'Une méthode'], ok: 0, why: 'La classe est appelée : elle fabrique un exemplaire.' } },
-  { id: 'j-param', title: 'Paramètre & argument', cat: 'Jargon', desc: "Le paramètre est le nom dans la définition ; l'argument est la valeur envoyée.", code: 'def saluer(nom):  # nom = paramètre\n    ...\nsaluer("Alice")   # "Alice" = argument', kw: 'jargon parametre argument valeur envoyer', quiz: { q: "Dans saluer('Alice'), 'Alice' est…", opts: ['L\'argument', 'Le paramètre', 'La méthode'], ok: 0, why: 'La valeur concrète envoyée est l\'argument.' } },
+  { id: 'j-param', title: 'Paramètre & argument', cat: 'Jargon', desc: "Le paramètre est le nom dans la définition ; l'argument est la valeur envoyée.", code: 'def greet(name):  # nom = paramètre\n    ...\ngreet("Alice")   # "Alice" = argument', kw: 'jargon parametre argument valeur envoyer', quiz: { q: "Dans greet('Alice'), 'Alice' est…", opts: ['L\'argument', 'Le paramètre', 'La méthode'], ok: 0, why: 'La valeur concrète envoyée est l\'argument.' } },
   { id: 'j-module', title: 'Module & bibliothèque', cat: 'Jargon', desc: "Du code déjà écrit qu'on importe pour ne pas tout refaire.", code: 'import random\nrandom.randint(1, 6)', kw: 'jargon import bibliotheque librairie package', quiz: { q: 'import math sert à…', opts: ['Utiliser du code déjà écrit', 'Créer une variable', 'Lancer le script'], ok: 0, why: 'On importe des outils prêts à l\'emploi.' } },
   { id: 'j-syntaxe', title: 'Syntaxe', cat: 'Jargon', desc: "Les règles d'écriture du langage : la grammaire de Python.", code: 'if age > 18   # ← il manque le :\n# SyntaxError', kw: 'jargon grammaire regles ecriture erreur', quiz: { q: 'Une SyntaxError signale…', opts: ['Une faute d\'écriture du code', 'Un calcul faux', 'Un fichier manquant'], ok: 0, why: 'Python n\'arrive même pas à lire la phrase.' } },
   { id: 'j-indent', title: 'Indentation', cat: 'Jargon', desc: "Le décalage de 4 espaces qui dit « ceci est dans le bloc ».", code: 'if age >= 18:\n    print("majeur")  # dans le if', kw: 'jargon espaces bloc decalage tabulation', quiz: { q: 'L\'indentation en Python est…', opts: ['Obligatoire : elle délimite les blocs', 'Décorative', 'Réservée aux fonctions'], ok: 0, why: 'C\'est elle qui structure le code, pas des accolades.' } },
@@ -2011,7 +2011,7 @@ const ALL_CARDS = [
 const LANGS = [
   { id: 'fr', code: 'FR', flag: '🇫🇷', flagCss: 'linear-gradient(90deg,#0055A4 0 33.4%,#ffffff 33.4% 66.7%,#EF4135 66.7% 100%)', native: 'Français', name: 'French', nav: ['Éditeur', 'Algo', 'Compétences', 'Connaissances'],
     ui: { file: 'Fichier', folder: 'Dossier', imp: 'Importer', impFull: 'Importer son projet', fb: 'Feedback', helps: 'coups de main', plans: 'Voir les formules', cours: 'Cours', perso: 'Perso', obj: 'Objectif · étape', next: 'Étape suivante', show: 'Montre-moi', refH2: 'Les fiches à garder sous la main', refSearch: 'Chercher une méthode, un mot-clé… (split, boucle, texte)', tryHere: 'Essayer ici', quickTest: 'Test rapide', askMentor: 'Demander au mentor', explain: 'Explique-moi', showSol: 'Montre-moi la solution', verify: 'Vérifier' },
-    py: { c1: 'Premier script Python', doc: 'Affiche un message de salutation.', g1: 'Bonjour, ', g2: " ! Bienvenue dans l'espace de travail AIssistant.", who: 'Développeur', fn: 'dire_bonjour', arg: 'nom', msg: 'message' } },
+    py: { c1: 'Premier script Python', doc: 'Affiche un message de salutation.', g1: 'Bonjour, ', g2: " ! Bienvenue dans l'espace de travail AIssistant.", who: 'Développeur', fn: 'say_hello', arg: 'name', msg: 'message' } },
   { id: 'en', code: 'EN', flag: '🇬🇧', flagCss: 'linear-gradient(#C8102E,#C8102E) center/100% 18% no-repeat,linear-gradient(#C8102E,#C8102E) center/18% 100% no-repeat,linear-gradient(#ffffff,#ffffff) center/100% 36% no-repeat,linear-gradient(#ffffff,#ffffff) center/36% 100% no-repeat,#012169', native: 'English', name: 'Anglais', nav: ['Editor', 'Algo', 'Skills', 'Knowledge'],
     ui: { file: 'File', folder: 'Folder', imp: 'Import', impFull: 'Import your project', fb: 'Feedback', helps: 'helping hands', plans: 'See the plans', cours: 'Lessons', perso: 'My work', obj: 'Goal · step', next: 'Next step', show: 'Show me', refH2: 'The cards to keep at hand', refSearch: 'Search a method or keyword… (split, loop, text)', tryHere: 'Try it here', quickTest: 'Quick test', askMentor: 'Ask the mentor', explain: 'Explain it to me', showSol: 'Show me the solution', verify: 'Check' },
     py: { c1: 'First Python script', doc: 'Prints a greeting message.', g1: 'Hello, ', g2: '! Welcome to the AIssistant workspace.', who: 'Developer', fn: 'say_hello', arg: 'name', msg: 'message' } },
@@ -2077,7 +2077,7 @@ const HOVER_DOCS = {
   replace: { sig: 'texte.replace(ancien, nouveau)', pre: '', post: '.replace("o", "0")', def: '"bonjour"', desc: "Remplace chaque occurrence — et rend une copie.", run: (a) => { const p = pyParse(a); return typeof p.v === 'string' ? "'" + p.v.split('o').join('0') + "'" : 'AttributeError : .replace() ne marche que sur du texte'; } },
   append: { sig: 'liste.append(élément)', pre: '', post: '.append(18)', def: '[12, 15]', desc: "Ajoute à la fin, modifie la liste SUR PLACE et rend None — ne réaffectez pas.", run: (a) => { const p = pyParse(a); return Array.isArray(p.v) ? 'la liste devient ' + pyShow([...p.v, 18]) + ' (et append rend None)' : 'AttributeError : .append() ne marche que sur une liste' ; } },
   return: { sig: 'return valeur', pre: 'return ', post: '', def: 'message', desc: "Renvoie la valeur à celui qui a appelé la fonction, et sort de la fonction aussitôt.", run: (a) => 'la fonction rend ' + a + ' et s\u2019arrête là' },
-  def: { sig: 'def nom(paramètres):', pre: 'def ', post: '(...):', def: 'dire_bonjour', desc: "Définit une fonction : Python retient la recette mais ne l'exécute pas encore.", run: (a) => 'la fonction ' + a + ' existe — appelez-la avec ' + a + '(...)' },
+  def: { sig: 'def nom(paramètres):', pre: 'def ', post: '(...):', def: 'say_hello', desc: "Définit une fonction : Python retient la recette mais ne l'exécute pas encore.", run: (a) => 'la fonction ' + a + ' existe — appelez-la avec ' + a + '(...)' },
 };
 const HOVER_WORDS = Object.keys(HOVER_DOCS);
 
@@ -2421,11 +2421,11 @@ const MILESTONES = {
     { id: 'outside-block', phase: 'autonomie', title: 'Écrire hors du bloc', instruction: "Ajoutez tout en bas, collé à gauche, un print() qui s'exécutera après l'appel.", done: false },
   ],
   'variables': [
-    { id: 'understand-fstring', phase: 'comprendre', title: 'Comprendre la f-string', instruction: "Sélectionnez la ligne qui contient {nom} : le mot entre accolades vient de la variable reçue.", done: false },
+    { id: 'understand-fstring', phase: 'comprendre', title: 'Comprendre la f-string', instruction: "Sélectionnez la ligne qui contient {name} : le mot entre accolades vient de la variable reçue.", done: false },
     { id: 'create-variable', phase: 'comprendre', title: 'Réutiliser une variable', instruction: "La variable message est créée une fois ligne 4 : sélectionnez la ligne qui la réutilise au lieu de recopier le texte.", done: false },
     { id: 'read-user-input', phase: 'accompagne', title: 'Changer la valeur d\'entrée', instruction: "Dans l'appel du bas, remplacez \"Développeur\" par votre prénom, puis relancez le script.", done: false },
-    { id: 'convert-type', phase: 'accompagne', title: 'Glisser un nombre dans un texte', instruction: "Créez une variable annee = 2026 et affichez-la dans une f-string : le nombre ressort en texte.", done: false },
-    { id: 'write-goodbye', phase: 'autonomie', title: 'Écrire sa propre fonction', instruction: "Sans modèle : écrivez dire_au_revoir(nom) qui construit un message avec une f-string et le retourne.", done: false },
+    { id: 'convert-type', phase: 'accompagne', title: 'Glisser un nombre dans un texte', instruction: "Créez une variable year = 2026 et affichez-la dans une f-string : le nombre ressort en texte.", done: false },
+    { id: 'write-goodbye', phase: 'autonomie', title: 'Écrire sa propre fonction', instruction: "Sans modèle : écrivez say_goodbye(name) qui construit un message avec une f-string et le retourne.", done: false },
   ],
 };
 
@@ -2630,7 +2630,7 @@ function resoudreInsertion(lignes, sol) {
  *
  * 1. PLAY_EXOS  : défis du Bac d'essai pour les 21 fiches qui retombaient sur
  *    les deux défis génériques (8 fiches méthode + 13 fiches jargon).
- * 2. OBJ_FALLBACK : textes honnêtes pour les jalons pas encore outillés
+ * 2. OBJ_FALLBACK : texts honnêtes pour les jalons pas encore outillés
  *    (fini le « Reprends le module Variables » sur tous les modules).
  * 3. Conditions & boucles + Collections : jalons OPÉRATIONNELS — consignes
  *    ajustées, solutions applicables (diff), vérifications réelles sur le
@@ -2645,14 +2645,14 @@ Object.assign(PLAY_EXOS, {
   strip: ["Nettoyez \"  bonjour  \" et prouvez-le en l'entourant de tirets dans un print.", "Retirez .strip() : comptez les espaces qui polluent la comparaison =="],
   split: ["Découpez une phrase et affichez son NOMBRE de mots avec len().", "Découpez \"a,b,,c\" sur la virgule : d'où vient l'élément vide ?"],
   replace: ["Censurez toutes les voyelles « e » d'une phrase par des étoiles.", "Appliquez replace sans réaffecter la variable : pourquoi l'original ne change-t-il pas ?"],
-  append: ["Construisez la liste des carrés de 1 à 5 avec une boucle et .append().", "Remplacez panier.append(...) par panier = panier.append(...) et observez le None."],
+  append: ["Construisez la liste des carrés de 1 à 5 avec une boucle et .append().", "Remplacez basket.append(...) par basket = basket.append(...) et observez le None."],
   range: ["Affichez les nombres pairs de 0 à 10 avec range et son pas.", "Faites afficher 1 à 5 inclus — la borne de fin va vous surprendre."],
   'try': ["Convertissez « 12 » puis « douze » avec int() sous try : rattrapez la ValueError.", "Retirez le try/except et lisez la dernière ligne de l'erreur brute."],
   'j-fonction': ["Écrivez perimetre(l, h) sur le modèle de aire, testez avec 2 et 3.", "Appelez aire sans parenthèses : qu'affiche print(aire) ? Pourquoi rien ne se calcule ?"],
   'j-methode': ["Trouvez une TROISIÈME méthode de chaîne (essayez .title() ou .count()).", "Appliquez .upper() à un nombre : lisez l'erreur — les méthodes appartiennent à un type."],
   'j-classe': ["Ajoutez une méthode dormir() à la classe Chien et appelez-la.", "Oubliez self dans aboyer() et lisez le TypeError au moment de l'appel."],
   'j-objet': ["Créez DEUX chiens différents : chacun aboie — un plan, plusieurs objets.", "Comparez rex == medor puis rex == rex : que teste vraiment == ici ?"],
-  'j-param': ["Ajoutez un deuxième paramètre humeur à saluer et utilisez-le dans le message.", "Appelez saluer() sans argument : lisez l'erreur qui réclame le paramètre."],
+  'j-param': ["Ajoutez un deuxième paramètre humeur à saluer et utilisez-le dans le message.", "Appelez greet() sans argument : lisez l'erreur qui réclame le paramètre."],
   'j-module': ["Importez math et affichez math.pi.", "Utilisez randint sans importer random : NameError — l'import donne accès au module."],
   'j-syntaxe': ["Corrigez le if en ajoutant le : manquant, vérifiez que l'erreur disparaît.", "Enlevez une parenthèse fermante et comparez le message avec le premier."],
   'j-indent': ["Ajoutez une 2e ligne décalée DANS le if, puis une 3e collée à gauche : lesquelles dépendent du if ?", "Décalez le print de 3 espaces au lieu de 4 : lisez l'IndentationError."],
@@ -2748,8 +2748,8 @@ Object.assign(OBJ_SOL, {
 EXTRA_MILESTONES['collections'] = [
   { id: 'col-read-list', phase: 'comprendre', title: 'Lire une liste et ses index', instruction: "Ajoutez la liste d'entraînement (« Montre-moi la solution » l'insère) : affichez l'élément d'index 2, puis le dernier avec l'index -1.", done: false },
   { id: 'col-append', phase: 'accompagne', title: 'Construire une liste', instruction: "Partez d'une liste vide et remplissez-la avec .append() dans une boucle, puis affichez-la.", done: false },
-  { id: 'col-dict', phase: 'accompagne', title: 'Retrouver par clé', instruction: "Créez un dictionnaire personne, affichez une valeur par sa clé — puis testez .get() sur une clé absente.", done: false },
-  { id: 'col-inventory', phase: 'autonomie', title: "L'inventaire", instruction: "Seul : un dictionnaire produit → quantité, une boucle qui affiche « produit : quantité », et le total des quantités avec sum().", done: false },
+  { id: 'col-dict', phase: 'accompagne', title: 'Retrouver par clé', instruction: "Créez un dictionnaire person, affichez une valeur par sa clé — puis testez .get() sur une clé absente.", done: false },
+  { id: 'col-inventory', phase: 'autonomie', title: "L'inventaire", instruction: "Seul : un dictionnaire item → quantité, une boucle qui affiche « item : quantité », et le total des quantités avec sum().", done: false },
 ];
 
 Object.assign(OBJ_SPEC, {
@@ -2767,8 +2767,8 @@ Object.assign(OBJ_SPEC, {
   },
   'col-append': {
     lines: [], code: 'liste.append(...)',
-    hint: "Trois temps : panier = [] (vide), une boucle, et panier.append(élément) à chaque tour. .append() modifie la liste en place, sans rien renvoyer.",
-    ok: "Votre liste s'est construite tour après tour — c'est LE motif d'accumulation, vous le réutiliserez partout. (Piège évité : panier = panier.append(...) l'aurait détruite avec un None.)",
+    hint: "Trois temps : basket = [] (vide), une boucle, et basket.append(élément) à chaque tour. .append() modifie la liste en place, sans rien renvoyer.",
+    ok: "Votre liste s'est construite tour après tour — c'est LE motif d'accumulation, vous le réutiliserez partout. (Piège évité : basket = basket.append(...) l'aurait détruite avec un None.)",
     warn: "Il faut une liste vide au départ, une boucle, et un .append() DANS la boucle. Le Bac d'essai de la fiche .append() est parfait pour s'échauffer.",
     test: (code) => /\.append\s*\(/.test(code) && /(\bfor\b|\bwhile\b)/.test(code) && /\[\s*\]/.test(code),
     demo: [
@@ -2778,10 +2778,10 @@ Object.assign(OBJ_SPEC, {
     ],
   },
   'col-dict': {
-    lines: [], code: 'personne["nom"] · .get()',
-    hint: "Un dictionnaire associe des clés à des valeurs : personne[\"nom\"] lit par la clé. Sur une clé absente, [ ] plante (KeyError) mais .get() renvoie None poliment.",
+    lines: [], code: 'person["name"] · .get()',
+    hint: "Un dictionnaire associe des clés à des valeurs : person[\"name\"] lit par la clé. Sur une clé absente, [ ] plante (KeyError) mais .get() renvoie None poliment.",
     ok: "Vous savez lire un dictionnaire des deux façons — et vous connaissez la différence qui sauve des programmes : .get() ne plante pas sur une clé absente.",
-    warn: "Créez un dictionnaire {\"nom\": ..., \"age\": ...}, lisez une clé avec [ ], puis essayez personne.get(\"ville\") : comparez les deux comportements.",
+    warn: "Créez un dictionnaire {\"name\": ..., \"age\": ...}, lisez une clé avec [ ], puis essayez person.get(\"city\") : comparez les deux comportements.",
     test: (code) => /\{[^}]*:/.test(code) && /\.get\s*\(/.test(code),
     demo: [
       { line: 9, col: 0, len: 40, cap: "Des paires clé → valeur, entre accolades." },
@@ -2791,9 +2791,9 @@ Object.assign(OBJ_SPEC, {
   },
   'col-inventory': {
     lines: [], code: 'sum(stock.values())',
-    hint: "Trois briques que vous avez déjà : un dictionnaire produit → quantité, un for qui parcourt stock.items() (ou les clés), et sum(stock.values()) pour le total.",
+    hint: "Trois briques que vous avez déjà : un dictionnaire item → quantité, un for qui parcourt stock.items() (ou les clés), et sum(stock.values()) pour le total.",
     ok: "L'inventaire tourne : parcours du dictionnaire ET agrégat avec sum(). C'est exactement la forme des vrais programmes de gestion — en cinq lignes.",
-    warn: "Le plan : stock = {\"pain\": 3, ...}, une boucle qui affiche chaque produit avec sa quantité, puis print(sum(stock.values())). Construisez brique par brique, Run entre chaque.",
+    warn: "Le plan : stock = {\"pain\": 3, ...}, une boucle qui affiche chaque item avec sa quantité, puis print(sum(stock.values())). Construisez brique par brique, Run entre chaque.",
     test: (code) => /sum\s*\(/.test(code) && /\bfor\b/.test(code) && /\{[^}]*:/.test(code),
     demo: null,
   },
@@ -2801,9 +2801,9 @@ Object.assign(OBJ_SPEC, {
 
 Object.assign(OBJ_SOL, {
   'col-read-list': { line: 8, del: 0, add: ['', 'notes = [12, 15, 9, 17]', 'print(notes[2])', 'print(notes[-1])'], note: "La liste d'entraînement et les deux lectures : index 2 (troisième) et index -1 (dernier)." },
-  'col-append': { line: 8, del: 0, add: ['', 'panier = []', 'for produit in ["pain", "lait", "riz"]:', '    panier.append(produit)', 'print(panier)'], note: "Liste vide, boucle, append à chaque tour — le motif d'accumulation." },
-  'col-dict': { line: 8, del: 0, add: ['', 'personne = {"nom": "Alice", "age": 25}', 'print(personne["nom"])', 'print(personne.get("ville"))'], note: "Lecture par clé avec [ ], puis .get() qui renvoie None au lieu de planter." },
-  'col-inventory': { line: 8, del: 0, add: ['', 'stock = {"pain": 3, "lait": 2, "riz": 5}', 'for produit in stock:', '    print(produit, ":", stock[produit])', 'print("total :", sum(stock.values()))'], note: "Parcours du dictionnaire puis total des quantités avec sum(stock.values())." },
+  'col-append': { line: 8, del: 0, add: ['', 'basket = []', 'for item in ["pain", "lait", "riz"]:', '    basket.append(item)', 'print(basket)'], note: "Liste vide, boucle, append à chaque tour — le motif d'accumulation." },
+  'col-dict': { line: 8, del: 0, add: ['', 'person = {"name": "Alice", "age": 25}', 'print(person["name"])', 'print(person.get("city"))'], note: "Lecture par clé avec [ ], puis .get() qui renvoie None au lieu de planter." },
+  'col-inventory': { line: 8, del: 0, add: ['', 'stock = {"pain": 3, "lait": 2, "riz": 5}', 'for item in stock:', '    print(item, ":", stock[item])', 'print("total :", sum(stock.values()))'], note: "Parcours du dictionnaire puis total des quantités avec sum(stock.values())." },
 });
 
 /* ── 4. i18n des nouveaux jalons (le design applique OBJ_I18N[lang][id]) ── */
@@ -2815,7 +2815,7 @@ Object.assign(OBJ_I18N.en, {
   'cf-fizz': { t: 'The clever counter', i: 'On your own: count 1 to 15; for multiples of 3 print “top” instead of the number (hint: the % operator).' },
   'col-read-list': { t: 'Read a list and its indexes', i: 'Add the practice list (“Show me the solution” inserts it): print the element at index 2, then the last one with index -1.' },
   'col-append': { t: 'Build a list', i: 'Start from an empty list and fill it with .append() inside a loop, then print it.' },
-  'col-dict': { t: 'Look up by key', i: 'Create a personne dictionary, print a value by its key — then try .get() on a missing key.' },
+  'col-dict': { t: 'Look up by key', i: 'Create a person dictionary, print a value by its key — then try .get() on a missing key.' },
   'col-inventory': { t: 'The inventory', i: 'On your own: a product → quantity dictionary, a loop printing “product: quantity”, and the total with sum().' },
 });
 Object.assign(OBJ_I18N.es, {
@@ -2826,7 +2826,7 @@ Object.assign(OBJ_I18N.es, {
   'cf-fizz': { t: 'El contador listo', i: 'Tú solo: cuenta de 1 a 15; para los múltiplos de 3 muestra «top» en lugar del número (pista: el operador %).' },
   'col-read-list': { t: 'Leer una lista y sus índices', i: 'Añade la lista de práctica («Muéstrame la solución» la inserta): muestra el elemento de índice 2 y el último con índice -1.' },
   'col-append': { t: 'Construir una lista', i: 'Parte de una lista vacía y llénala con .append() dentro de un bucle; luego muéstrala.' },
-  'col-dict': { t: 'Buscar por clave', i: 'Crea un diccionario personne, muestra un valor por su clave y prueba .get() con una clave ausente.' },
+  'col-dict': { t: 'Buscar por clave', i: 'Crea un diccionario person, muestra un valor por su clave y prueba .get() con una clave ausente.' },
   'col-inventory': { t: 'El inventario', i: 'Tú solo: un diccionario producto → cantidad, un bucle que muestre «producto: cantidad» y el total con sum().' },
 });
 
@@ -2835,7 +2835,7 @@ Object.assign(OBJ_I18N.es, {
  * On les surcharge ici. Deux défauts mesurés en simulant ce que vit l'élève
  * (enchaîner « Montre-moi la solution » sur tous les jalons d'un module) :
  *
- *  · write-goodbye définissait dire_au_revoir SANS jamais l'appeler. L'élève
+ *  · write-goodbye définissait say_goodbye SANS jamais l'appeler. L'élève
  *    écrivait sa première fonction et ne voyait rien s'afficher — le geste
  *    perdait tout son sens. On ajoute l'appel ET l'affichage du retour.
  *
@@ -2864,13 +2864,13 @@ Object.assign(OBJ_SOL, {
     del: 0,
     add: [
       '',
-      'def dire_au_revoir(nom):',
-      '    message = f"Au revoir, {nom} !"',
+      'def say_goodbye(name):',
+      '    message = f"Au revoir, {name} !"',
       '    return message',
       '',
-      'print(dire_au_revoir("Développeur"))',
+      'print(say_goodbye("Développeur"))',
     ],
-    note: "Même structure que dire_bonjour : def, une f-string, un return. La dernière ligne est essentielle — définir une fonction ne l'exécute pas. Il faut l'appeler, et afficher ce qu'elle retourne, sinon rien n'apparaît au terminal.",
+    note: "Même structure que say_hello : def, une f-string, un return. La dernière ligne est essentielle — définir une fonction ne l'exécute pas. Il faut l'appeler, et afficher ce qu'elle retourne, sinon rien n'apparaît au terminal.",
   },
 });
 
@@ -2901,29 +2901,29 @@ Object.assign(OBJ_SPEC, {
     hint: "Python lit le fichier de haut en bas, mais n'exécute le corps d'une fonction qu'au moment de l'appel. Définir, c'est ranger une recette ; appeler, c'est la cuisiner.",
     ok: "Voilà l'ordre réel : la définition est mise de côté, puis l'appel la déclenche. C'est pour ça qu'une fonction jamais appelée n'affiche rien.",
     warn: "Insérez le petit script d'entraînement (« Montre-moi la solution » → Appliquer), lancez Run, et comparez l'ordre des affichages à l'ordre des lignes.",
-    test: (code) => /def\s+crier\s*\(/.test(code) && /print\s*\(\s*crier\s*\(/.test(code),
+    test: (code) => /def\s+shout\s*\(/.test(code) && /print\s*\(\s*shout\s*\(/.test(code),
     demo: [
-      { line: 9, col: 0, len: 16, cap: "Cette ligne DÉFINIT crier — Python la retient, sans l'exécuter." },
+      { line: 9, col: 0, len: 16, cap: "Cette ligne DÉFINIT shout — Python la retient, sans l'exécuter." },
       { line: 13, col: 0, len: 22, cap: "C'est CET appel qui déclenche le corps de la fonction." },
     ],
   },
   'fn-return': {
     lines: [], code: 'return vs print',
     hint: "print AFFICHE et rend None ; return REND une valeur que l'appelant peut réutiliser. Une fonction qui ne fait qu'afficher est un cul-de-sac.",
-    ok: "C'est ça : doubler(4) rend 8, et cette valeur sert ensuite dans un calcul. Une fonction qui afficherait sans return ne pourrait pas être réutilisée.",
-    warn: "Il manque la fonction doubler avec un return, puis une utilisation de sa valeur dans un calcul — pas seulement un affichage.",
-    test: (code) => /def\s+doubler\s*\(/.test(code) && /return\s+/.test(code) && /doubler\s*\([^)]*\)\s*\+/.test(code),
+    ok: "C'est ça : double(4) rend 8, et cette valeur sert ensuite dans un calcul. Une fonction qui afficherait sans return ne pourrait pas être réutilisée.",
+    warn: "Il manque la fonction double avec un return, puis une utilisation de sa valeur dans un calcul — pas seulement un affichage.",
+    test: (code) => /def\s+double\s*\(/.test(code) && /return\s+/.test(code) && /double\s*\([^)]*\)\s*\+/.test(code),
     demo: [
       { line: 10, col: 4, len: 18, cap: "return rend la valeur à celui qui a appelé la fonction." },
       { line: 12, col: 0, len: 30, cap: "Ici on RÉUTILISE le résultat dans un calcul — impossible avec un simple affichage." },
     ],
   },
   'fn-write': {
-    lines: [], code: 'aire_rectangle(l, h)',
+    lines: [], code: 'rect_area(l, h)',
     hint: "Deux paramètres entre les parenthèses, un return qui rend le produit, puis un appel dont on affiche le résultat.",
     ok: "Votre fonction à deux paramètres marche. Changez les valeurs de l'appel et relancez : la même recette sert pour n'importe quel rectangle — c'est tout l'intérêt.",
-    warn: "Pas encore : il faut def aire_rectangle(largeur, hauteur), un return du produit, et un appel affiché pour voir le résultat.",
-    test: (code) => /def\s+aire_rectangle\s*\(\s*\w+\s*,\s*\w+\s*\)/.test(code) && /return[^\n]*\*/.test(code) && /aire_rectangle\s*\(\s*\d/.test(code),
+    warn: "Pas encore : il faut def rect_area(width, height), un return du produit, et un appel affiché pour voir le résultat.",
+    test: (code) => /def\s+rect_area\s*\(\s*\w+\s*,\s*\w+\s*\)/.test(code) && /return[^\n]*\*/.test(code) && /rect_area\s*\(\s*\d/.test(code),
     demo: [
       { line: 9, col: 0, len: 38, cap: "Deux paramètres : les deux informations dont la recette a besoin." },
       { line: 10, col: 4, len: 24, cap: "return rend le produit — la fonction n'affiche rien elle-même." },
@@ -2931,14 +2931,14 @@ Object.assign(OBJ_SPEC, {
     ],
   },
   'fn-compose': {
-    lines: [], code: 'nettoyer() puis presenter()',
+    lines: [], code: 'clean() puis format_name()',
     hint: "Une fonction nettoie le texte (strip + lower), l'autre le met en forme et APPELLE la première. Composer, c'est faire faire le travail par la fonction qui sait le faire.",
     ok: "Deux fonctions, une seule responsabilité chacune, et la seconde s'appuie sur la première. C'est le geste qui rend un programme lisible quand il grandit.",
-    warn: "Il manque la composition : presenter doit appeler nettoyer plutôt que refaire le nettoyage elle-même.",
-    test: (code) => /def\s+nettoyer\s*\(/.test(code) && /def\s+presenter\s*\(/.test(code) && /def\s+presenter[\s\S]*nettoyer\s*\(/.test(code),
+    warn: "Il manque la composition : format_name doit appeler clean plutôt que refaire le nettoyage elle-même.",
+    test: (code) => /def\s+clean\s*\(/.test(code) && /def\s+format_name\s*\(/.test(code) && /def\s+format_name[\s\S]*clean\s*\(/.test(code),
     demo: [
-      { line: 9, col: 0, len: 20, cap: "nettoyer : une seule responsabilité, enlever le bruit du texte." },
-      { line: 13, col: 4, len: 30, cap: "presenter APPELLE nettoyer — elle ne refait pas le travail." },
+      { line: 9, col: 0, len: 20, cap: "clean : une seule responsabilité, enlever le bruit du texte." },
+      { line: 13, col: 4, len: 30, cap: "format_name APPELLE clean — elle ne refait pas le travail." },
     ],
   },
 });
@@ -2946,44 +2946,44 @@ Object.assign(OBJ_SPEC, {
 Object.assign(OBJ_SOL, {
   'fn-read-flow': {
     anchor: 'appel', after: true, line: 8, del: 0,
-    add: ['', 'def crier(texte):', '    return texte.upper()', '', 'print("avant l\'appel")', 'print(crier("on y va"))'],
-    note: "Le corps de crier ne s'exécute PAS à la ligne def : Python le met de côté. Lancez Run — « avant l'appel » s'affiche d'abord, alors que la fonction est écrite plus haut. C'est l'appel, en dernière ligne, qui déclenche le travail.",
+    add: ['', 'def shout(text):', '    return text.upper()', '', 'print("avant l\'appel")', 'print(shout("on y va"))'],
+    note: "Le corps de shout ne s'exécute PAS à la ligne def : Python le met de côté. Lancez Run — « avant l'appel » s'affiche d'abord, alors que la fonction est écrite plus haut. C'est l'appel, en dernière ligne, qui déclenche le travail.",
   },
   'fn-return': {
     anchor: 'appel', after: true, line: 8, del: 0,
-    add: ['', 'def doubler(n):', '    return n * 2', '', 'total = doubler(4) + doubler(5)', 'print("total :", total)'],
+    add: ['', 'def double(n):', '    return n * 2', '', 'total = double(4) + double(5)', 'print("total :", total)'],
     note: "return rend une valeur à l'appelant, au lieu de l'afficher et de l'oublier. C'est ce qui permet de la RÉUTILISER : ici les deux résultats s'additionnent. Avec un simple affichage dans la fonction, ce calcul serait impossible.",
   },
   'fn-write': {
     anchor: 'appel', after: true, line: 8, del: 0,
-    add: ['', 'def aire_rectangle(largeur, hauteur):', '    return largeur * hauteur', '', 'print("aire 3x4 :", aire_rectangle(3, 4))', 'print("aire 10x2 :", aire_rectangle(10, 2))'],
+    add: ['', 'def rect_area(width, height):', '    return width * height', '', 'print("aire 3x4 :", rect_area(3, 4))', 'print("aire 10x2 :", rect_area(10, 2))'],
     note: "Deux paramètres, un return, et deux appels avec des valeurs différentes. La même recette sert pour n'importe quel rectangle — c'est exactement pour ça qu'on écrit une fonction plutôt que de recopier le calcul.",
   },
   'fn-compose': {
     anchor: 'appel', after: true, line: 8, del: 0,
-    add: ['', 'def nettoyer(texte):', '    return texte.strip().lower()', '', 'def presenter(texte):', '    propre = nettoyer(texte)', '    return propre.capitalize()', '', 'print(presenter("   bONJOUR le monde   "))'],
-    note: "presenter ne refait pas le nettoyage : elle APPELLE nettoyer. Chaque fonction garde une seule responsabilité, et corriger le nettoyage se fera à un seul endroit. C'est ce découpage qui empêche un programme de devenir illisible.",
+    add: ['', 'def clean(text):', '    return text.strip().lower()', '', 'def format_name(text):', '    cleaned = clean(text)', '    return cleaned.capitalize()', '', 'print(format_name("   bONJOUR le monde   "))'],
+    note: "format_name ne refait pas le nettoyage : elle APPELLE clean. Chaque fonction garde une seule responsabilité, et corriger le nettoyage se fera à un seul endroit. C'est ce découpage qui empêche un programme de devenir illisible.",
   },
 });
 
 EXTRA_MILESTONES['functions'] = [
   { id: 'fn-read-flow', phase: 'comprendre', title: "Suivre le flux d'un appel", instruction: "Insérez le script d'entraînement (« Montre-moi la solution »), lancez Run, et observez : l'affichage ne suit PAS l'ordre des lignes. Pourquoi ?", done: false },
-  { id: 'fn-return', phase: 'comprendre', title: 'print ou return ?', instruction: "Ajoutez la fonction doubler et servez-vous de ce qu'elle REND dans un calcul — ce qu'un simple affichage rendrait impossible.", done: false },
-  { id: 'fn-write', phase: 'accompagne', title: 'Écrire une fonction à paramètres', instruction: "Écrivez aire_rectangle(largeur, hauteur) qui RETOURNE le produit, puis affichez le résultat pour deux rectangles différents.", done: false },
-  { id: 'fn-compose', phase: 'autonomie', title: 'Composer deux fonctions', instruction: "Seul : nettoyer(texte) enlève espaces et majuscules ; presenter(texte) l'appelle puis met en forme. Affichez le résultat.", done: false },
+  { id: 'fn-return', phase: 'comprendre', title: 'print ou return ?', instruction: "Ajoutez la fonction double et servez-vous de ce qu'elle REND dans un calcul — ce qu'un simple affichage rendrait impossible.", done: false },
+  { id: 'fn-write', phase: 'accompagne', title: 'Écrire une fonction à paramètres', instruction: "Écrivez rect_area(width, height) qui RETOURNE le produit, puis affichez le résultat pour deux rectangles différents.", done: false },
+  { id: 'fn-compose', phase: 'autonomie', title: 'Composer deux fonctions', instruction: "Seul : clean(text) enlève espaces et majuscules ; format_name(text) l'appelle puis met en forme. Affichez le résultat.", done: false },
 ];
 
 Object.assign(OBJ_I18N.en, {
   'fn-read-flow': { t: 'Follow the flow of a call', i: 'Insert the practice script (“Show me the solution”), hit Run, and notice: the output does NOT follow the order of the lines. Why?' },
-  'fn-return': { t: 'print or return?', i: 'Add the doubler function and use what it RETURNS inside a calculation — something a plain print would make impossible.' },
-  'fn-write': { t: 'Write a function with parameters', i: 'Write aire_rectangle(largeur, hauteur) that RETURNS the product, then print the result for two different rectangles.' },
-  'fn-compose': { t: 'Compose two functions', i: 'On your own: nettoyer(texte) strips spaces and lowercases; presenter(texte) calls it, then formats. Print the result.' },
+  'fn-return': { t: 'print or return?', i: 'Add the double function and use what it RETURNS inside a calculation — something a plain print would make impossible.' },
+  'fn-write': { t: 'Write a function with parameters', i: 'Write rect_area(width, height) that RETURNS the product, then print the result for two different rectangles.' },
+  'fn-compose': { t: 'Compose two functions', i: 'On your own: clean(text) strips spaces and lowercases; format_name(text) calls it, then formats. Print the result.' },
 });
 Object.assign(OBJ_I18N.es, {
   'fn-read-flow': { t: 'Seguir el flujo de una llamada', i: 'Inserta el script de práctica («Muéstrame la solución»), pulsa Run y observa: la salida NO sigue el orden de las líneas. ¿Por qué?' },
-  'fn-return': { t: '¿print o return?', i: 'Añade la función doubler y usa lo que DEVUELVE dentro de un cálculo — algo que un simple print haría imposible.' },
-  'fn-write': { t: 'Escribir una función con parámetros', i: 'Escribe aire_rectangle(largeur, hauteur) que DEVUELVA el producto y muestra el resultado para dos rectángulos distintos.' },
-  'fn-compose': { t: 'Componer dos funciones', i: 'Tú solo: nettoyer(texte) quita espacios y mayúsculas; presenter(texte) la llama y luego da formato. Muestra el resultado.' },
+  'fn-return': { t: '¿print o return?', i: 'Añade la función double y usa lo que DEVUELVE dentro de un cálculo — algo que un simple print haría imposible.' },
+  'fn-write': { t: 'Escribir una función con parámetros', i: 'Escribe rect_area(width, height) que DEVUELVA el producto y muestra el resultado para dos rectángulos distintos.' },
+  'fn-compose': { t: 'Componer dos funciones', i: 'Tú solo: clean(text) quita espacios y mayúsculas; format_name(text) la llama y luego da formato. Muestra el resultado.' },
 });
 
 Object.assign(MILESTONES, EXTRA_MILESTONES);
@@ -3005,7 +3005,7 @@ var VUE_MODULE = {
 };
 
 /* ── 9. Modules retirés du parcours (masqués, pas supprimés) ──────────────────
- * Décision du 8 août, à neuf jours du dépôt : le bac à sable « Mes propres
+ * Décision du 8 août, à neuf jours du dépôt : le bac à sable « Mes cleaneds
  * algorithmes » est encore fouillis. On masque l'onglet — et, avec lui, le
  * module `algo-write`, dont les TROIS jalons décrivent précisément cet écran
  * (« Dans le bac à sable, remplissez les trois champs », « Traduisez votre
@@ -3699,7 +3699,7 @@ class Component extends DCLogic {
    * Ceux-là ne sont ni du balisage (donc hors catalogue) ni de la donnée
    * structurée (donc hors applyContentI18n) : ils sont assemblés à la volée
    * dans le rendu. Un helper suffit, appelé depuis des greffes ciblées. */
-  tUi(key) {
+  tUi(key, langue) {
     const L = {
       done:      { fr: 'Fait',       en: 'Done',        es: 'Hecho' },
       assisted:  { fr: 'Fait avec l’IA — à refaire seul', en: 'Done with the AI — redo it alone', es: 'Hecho con la IA — repítelo solo' },
@@ -3746,6 +3746,18 @@ class Component extends DCLogic {
       algoExoFin:   { fr: ' » · ',        en: '” · ',          es: '» · ' },
       algoPosees:   { fr: ' posées',      en: ' placed',       es: ' colocados' },
       algoBac:      { fr: 'Bac à sable · ', en: 'Sandbox · ',  es: 'Espacio de pruebas · ' },
+      /* Changement de langue, deuxième issue : main.py a déjà été écrit, on
+         le laisse tel quel — et on le dit, plutôt que de ne rien faire en
+         silence. La première issue (fichier vierge, régénéré) est portée par
+         `switched`, plus bas. */
+      /* Auto-référentiel comme `switched` : la phrase nomme sa propre langue,
+         pas de {lang} à interpoler — un gabarit à trous imposerait l'ordre des
+         mots du français. */
+      langueGardee: {
+        fr: "Interface en français. Votre main.py n'a pas été touché : vous y avez déjà écrit, il reste tel quel. Les identifiants Python sont les mêmes dans toutes les langues.",
+        en: 'Interface in English. Your main.py was left untouched: you have already written in it, so it stays as is. Python identifiers are the same in every language.',
+        es: 'Interfaz en español. No se ha tocado tu main.py: ya has escrito en él, así que se queda igual. Los identificadores de Python son los mismos en todos los idiomas.',
+      },
       algoBlocs:    { fr: ' bloc(s)',     en: ' block(s)',     es: ' bloque(s)' },
       /* Fil de commentaire de l'atelier : c'est le retour pédagogique du
          mode « ranger les étapes ». Huit messages, écrits depuis sept
@@ -3822,7 +3834,10 @@ class Component extends DCLogic {
         es: 'Sesión iniciada, pero el guardado en el servidor no está disponible ahora — tu progreso queda local.',
       },
     };
-    const lang = (this.state && this.state.lang) || 'fr';
+    /* `langue` force la langue au lieu de lire l'état : appelé depuis le
+       changement de langue, où setState n'a pas encore été appliqué et où
+       state.lang désigne encore la langue QUITTÉE. */
+    const lang = langue || (this.state && this.state.lang) || 'fr';
     const e = L[key];
     return e ? (e[lang] || e.fr) : '';
   }
@@ -5190,7 +5205,12 @@ class Component extends DCLogic {
         fg: l.id === s.lang ? 'var(--app-text)' : 'var(--app-text-soft)',
         onPick: () => {
           const changed = l.id !== this.state.lang;
+          const s0 = this.state;
+          const courant = s0.activeFile === 'main.py' ? s0.code : ((s0.files || {})['main.py'] || '');
+          const vierge = buildStartCode(LANGS.find((x) => x.id === s0.lang) || LANGS[0]);
+          const intact = courant.trim() === vierge.trim();
           this.setState((p) => {
+            if (!intact) return { lang: l.id, langOpen: false };
             const newMain = buildStartCode(l);
             const files = { ...p.files, [p.activeFile]: p.code, 'main.py': newMain };
             return {
@@ -5199,7 +5219,7 @@ class Component extends DCLogic {
               sel: p.activeFile === 'main.py' ? [] : p.sel,
             };
           });
-          if (changed) this.say(this.tUi('switched'));
+          if (changed) this.say(this.tUi(intact ? 'switched' : 'langueGardee', l.id));
         },
       })),
       mentorSees: view === 'ide'

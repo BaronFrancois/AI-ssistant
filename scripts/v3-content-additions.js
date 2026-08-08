@@ -6,7 +6,7 @@
  *
  * 1. PLAY_EXOS  : défis du Bac d'essai pour les 21 fiches qui retombaient sur
  *    les deux défis génériques (8 fiches méthode + 13 fiches jargon).
- * 2. OBJ_FALLBACK : textes honnêtes pour les jalons pas encore outillés
+ * 2. OBJ_FALLBACK : texts honnêtes pour les jalons pas encore outillés
  *    (fini le « Reprends le module Variables » sur tous les modules).
  * 3. Conditions & boucles + Collections : jalons OPÉRATIONNELS — consignes
  *    ajustées, solutions applicables (diff), vérifications réelles sur le
@@ -21,14 +21,14 @@ Object.assign(PLAY_EXOS, {
   strip: ["Nettoyez \"  bonjour  \" et prouvez-le en l'entourant de tirets dans un print.", "Retirez .strip() : comptez les espaces qui polluent la comparaison =="],
   split: ["Découpez une phrase et affichez son NOMBRE de mots avec len().", "Découpez \"a,b,,c\" sur la virgule : d'où vient l'élément vide ?"],
   replace: ["Censurez toutes les voyelles « e » d'une phrase par des étoiles.", "Appliquez replace sans réaffecter la variable : pourquoi l'original ne change-t-il pas ?"],
-  append: ["Construisez la liste des carrés de 1 à 5 avec une boucle et .append().", "Remplacez panier.append(...) par panier = panier.append(...) et observez le None."],
+  append: ["Construisez la liste des carrés de 1 à 5 avec une boucle et .append().", "Remplacez basket.append(...) par basket = basket.append(...) et observez le None."],
   range: ["Affichez les nombres pairs de 0 à 10 avec range et son pas.", "Faites afficher 1 à 5 inclus — la borne de fin va vous surprendre."],
   'try': ["Convertissez « 12 » puis « douze » avec int() sous try : rattrapez la ValueError.", "Retirez le try/except et lisez la dernière ligne de l'erreur brute."],
   'j-fonction': ["Écrivez perimetre(l, h) sur le modèle de aire, testez avec 2 et 3.", "Appelez aire sans parenthèses : qu'affiche print(aire) ? Pourquoi rien ne se calcule ?"],
   'j-methode': ["Trouvez une TROISIÈME méthode de chaîne (essayez .title() ou .count()).", "Appliquez .upper() à un nombre : lisez l'erreur — les méthodes appartiennent à un type."],
   'j-classe': ["Ajoutez une méthode dormir() à la classe Chien et appelez-la.", "Oubliez self dans aboyer() et lisez le TypeError au moment de l'appel."],
   'j-objet': ["Créez DEUX chiens différents : chacun aboie — un plan, plusieurs objets.", "Comparez rex == medor puis rex == rex : que teste vraiment == ici ?"],
-  'j-param': ["Ajoutez un deuxième paramètre humeur à saluer et utilisez-le dans le message.", "Appelez saluer() sans argument : lisez l'erreur qui réclame le paramètre."],
+  'j-param': ["Ajoutez un deuxième paramètre humeur à saluer et utilisez-le dans le message.", "Appelez greet() sans argument : lisez l'erreur qui réclame le paramètre."],
   'j-module': ["Importez math et affichez math.pi.", "Utilisez randint sans importer random : NameError — l'import donne accès au module."],
   'j-syntaxe': ["Corrigez le if en ajoutant le : manquant, vérifiez que l'erreur disparaît.", "Enlevez une parenthèse fermante et comparez le message avec le premier."],
   'j-indent': ["Ajoutez une 2e ligne décalée DANS le if, puis une 3e collée à gauche : lesquelles dépendent du if ?", "Décalez le print de 3 espaces au lieu de 4 : lisez l'IndentationError."],
@@ -124,8 +124,8 @@ Object.assign(OBJ_SOL, {
 EXTRA_MILESTONES['collections'] = [
   { id: 'col-read-list', phase: 'comprendre', title: 'Lire une liste et ses index', instruction: "Ajoutez la liste d'entraînement (« Montre-moi la solution » l'insère) : affichez l'élément d'index 2, puis le dernier avec l'index -1.", done: false },
   { id: 'col-append', phase: 'accompagne', title: 'Construire une liste', instruction: "Partez d'une liste vide et remplissez-la avec .append() dans une boucle, puis affichez-la.", done: false },
-  { id: 'col-dict', phase: 'accompagne', title: 'Retrouver par clé', instruction: "Créez un dictionnaire personne, affichez une valeur par sa clé — puis testez .get() sur une clé absente.", done: false },
-  { id: 'col-inventory', phase: 'autonomie', title: "L'inventaire", instruction: "Seul : un dictionnaire produit → quantité, une boucle qui affiche « produit : quantité », et le total des quantités avec sum().", done: false },
+  { id: 'col-dict', phase: 'accompagne', title: 'Retrouver par clé', instruction: "Créez un dictionnaire person, affichez une valeur par sa clé — puis testez .get() sur une clé absente.", done: false },
+  { id: 'col-inventory', phase: 'autonomie', title: "L'inventaire", instruction: "Seul : un dictionnaire item → quantité, une boucle qui affiche « item : quantité », et le total des quantités avec sum().", done: false },
 ];
 
 Object.assign(OBJ_SPEC, {
@@ -143,8 +143,8 @@ Object.assign(OBJ_SPEC, {
   },
   'col-append': {
     lines: [], code: 'liste.append(...)',
-    hint: "Trois temps : panier = [] (vide), une boucle, et panier.append(élément) à chaque tour. .append() modifie la liste en place, sans rien renvoyer.",
-    ok: "Votre liste s'est construite tour après tour — c'est LE motif d'accumulation, vous le réutiliserez partout. (Piège évité : panier = panier.append(...) l'aurait détruite avec un None.)",
+    hint: "Trois temps : basket = [] (vide), une boucle, et basket.append(élément) à chaque tour. .append() modifie la liste en place, sans rien renvoyer.",
+    ok: "Votre liste s'est construite tour après tour — c'est LE motif d'accumulation, vous le réutiliserez partout. (Piège évité : basket = basket.append(...) l'aurait détruite avec un None.)",
     warn: "Il faut une liste vide au départ, une boucle, et un .append() DANS la boucle. Le Bac d'essai de la fiche .append() est parfait pour s'échauffer.",
     test: (code) => /\.append\s*\(/.test(code) && /(\bfor\b|\bwhile\b)/.test(code) && /\[\s*\]/.test(code),
     demo: [
@@ -154,10 +154,10 @@ Object.assign(OBJ_SPEC, {
     ],
   },
   'col-dict': {
-    lines: [], code: 'personne["nom"] · .get()',
-    hint: "Un dictionnaire associe des clés à des valeurs : personne[\"nom\"] lit par la clé. Sur une clé absente, [ ] plante (KeyError) mais .get() renvoie None poliment.",
+    lines: [], code: 'person["name"] · .get()',
+    hint: "Un dictionnaire associe des clés à des valeurs : person[\"name\"] lit par la clé. Sur une clé absente, [ ] plante (KeyError) mais .get() renvoie None poliment.",
     ok: "Vous savez lire un dictionnaire des deux façons — et vous connaissez la différence qui sauve des programmes : .get() ne plante pas sur une clé absente.",
-    warn: "Créez un dictionnaire {\"nom\": ..., \"age\": ...}, lisez une clé avec [ ], puis essayez personne.get(\"ville\") : comparez les deux comportements.",
+    warn: "Créez un dictionnaire {\"name\": ..., \"age\": ...}, lisez une clé avec [ ], puis essayez person.get(\"city\") : comparez les deux comportements.",
     test: (code) => /\{[^}]*:/.test(code) && /\.get\s*\(/.test(code),
     demo: [
       { line: 9, col: 0, len: 40, cap: "Des paires clé → valeur, entre accolades." },
@@ -167,9 +167,9 @@ Object.assign(OBJ_SPEC, {
   },
   'col-inventory': {
     lines: [], code: 'sum(stock.values())',
-    hint: "Trois briques que vous avez déjà : un dictionnaire produit → quantité, un for qui parcourt stock.items() (ou les clés), et sum(stock.values()) pour le total.",
+    hint: "Trois briques que vous avez déjà : un dictionnaire item → quantité, un for qui parcourt stock.items() (ou les clés), et sum(stock.values()) pour le total.",
     ok: "L'inventaire tourne : parcours du dictionnaire ET agrégat avec sum(). C'est exactement la forme des vrais programmes de gestion — en cinq lignes.",
-    warn: "Le plan : stock = {\"pain\": 3, ...}, une boucle qui affiche chaque produit avec sa quantité, puis print(sum(stock.values())). Construisez brique par brique, Run entre chaque.",
+    warn: "Le plan : stock = {\"pain\": 3, ...}, une boucle qui affiche chaque item avec sa quantité, puis print(sum(stock.values())). Construisez brique par brique, Run entre chaque.",
     test: (code) => /sum\s*\(/.test(code) && /\bfor\b/.test(code) && /\{[^}]*:/.test(code),
     demo: null,
   },
@@ -177,9 +177,9 @@ Object.assign(OBJ_SPEC, {
 
 Object.assign(OBJ_SOL, {
   'col-read-list': { line: 8, del: 0, add: ['', 'notes = [12, 15, 9, 17]', 'print(notes[2])', 'print(notes[-1])'], note: "La liste d'entraînement et les deux lectures : index 2 (troisième) et index -1 (dernier)." },
-  'col-append': { line: 8, del: 0, add: ['', 'panier = []', 'for produit in ["pain", "lait", "riz"]:', '    panier.append(produit)', 'print(panier)'], note: "Liste vide, boucle, append à chaque tour — le motif d'accumulation." },
-  'col-dict': { line: 8, del: 0, add: ['', 'personne = {"nom": "Alice", "age": 25}', 'print(personne["nom"])', 'print(personne.get("ville"))'], note: "Lecture par clé avec [ ], puis .get() qui renvoie None au lieu de planter." },
-  'col-inventory': { line: 8, del: 0, add: ['', 'stock = {"pain": 3, "lait": 2, "riz": 5}', 'for produit in stock:', '    print(produit, ":", stock[produit])', 'print("total :", sum(stock.values()))'], note: "Parcours du dictionnaire puis total des quantités avec sum(stock.values())." },
+  'col-append': { line: 8, del: 0, add: ['', 'basket = []', 'for item in ["pain", "lait", "riz"]:', '    basket.append(item)', 'print(basket)'], note: "Liste vide, boucle, append à chaque tour — le motif d'accumulation." },
+  'col-dict': { line: 8, del: 0, add: ['', 'person = {"name": "Alice", "age": 25}', 'print(person["name"])', 'print(person.get("city"))'], note: "Lecture par clé avec [ ], puis .get() qui renvoie None au lieu de planter." },
+  'col-inventory': { line: 8, del: 0, add: ['', 'stock = {"pain": 3, "lait": 2, "riz": 5}', 'for item in stock:', '    print(item, ":", stock[item])', 'print("total :", sum(stock.values()))'], note: "Parcours du dictionnaire puis total des quantités avec sum(stock.values())." },
 });
 
 /* ── 4. i18n des nouveaux jalons (le design applique OBJ_I18N[lang][id]) ── */
@@ -191,7 +191,7 @@ Object.assign(OBJ_I18N.en, {
   'cf-fizz': { t: 'The clever counter', i: 'On your own: count 1 to 15; for multiples of 3 print “top” instead of the number (hint: the % operator).' },
   'col-read-list': { t: 'Read a list and its indexes', i: 'Add the practice list (“Show me the solution” inserts it): print the element at index 2, then the last one with index -1.' },
   'col-append': { t: 'Build a list', i: 'Start from an empty list and fill it with .append() inside a loop, then print it.' },
-  'col-dict': { t: 'Look up by key', i: 'Create a personne dictionary, print a value by its key — then try .get() on a missing key.' },
+  'col-dict': { t: 'Look up by key', i: 'Create a person dictionary, print a value by its key — then try .get() on a missing key.' },
   'col-inventory': { t: 'The inventory', i: 'On your own: a product → quantity dictionary, a loop printing “product: quantity”, and the total with sum().' },
 });
 Object.assign(OBJ_I18N.es, {
@@ -202,7 +202,7 @@ Object.assign(OBJ_I18N.es, {
   'cf-fizz': { t: 'El contador listo', i: 'Tú solo: cuenta de 1 a 15; para los múltiplos de 3 muestra «top» en lugar del número (pista: el operador %).' },
   'col-read-list': { t: 'Leer una lista y sus índices', i: 'Añade la lista de práctica («Muéstrame la solución» la inserta): muestra el elemento de índice 2 y el último con índice -1.' },
   'col-append': { t: 'Construir una lista', i: 'Parte de una lista vacía y llénala con .append() dentro de un bucle; luego muéstrala.' },
-  'col-dict': { t: 'Buscar por clave', i: 'Crea un diccionario personne, muestra un valor por su clave y prueba .get() con una clave ausente.' },
+  'col-dict': { t: 'Buscar por clave', i: 'Crea un diccionario person, muestra un valor por su clave y prueba .get() con una clave ausente.' },
   'col-inventory': { t: 'El inventario', i: 'Tú solo: un diccionario producto → cantidad, un bucle que muestre «producto: cantidad» y el total con sum().' },
 });
 
@@ -211,7 +211,7 @@ Object.assign(OBJ_I18N.es, {
  * On les surcharge ici. Deux défauts mesurés en simulant ce que vit l'élève
  * (enchaîner « Montre-moi la solution » sur tous les jalons d'un module) :
  *
- *  · write-goodbye définissait dire_au_revoir SANS jamais l'appeler. L'élève
+ *  · write-goodbye définissait say_goodbye SANS jamais l'appeler. L'élève
  *    écrivait sa première fonction et ne voyait rien s'afficher — le geste
  *    perdait tout son sens. On ajoute l'appel ET l'affichage du retour.
  *
@@ -240,13 +240,13 @@ Object.assign(OBJ_SOL, {
     del: 0,
     add: [
       '',
-      'def dire_au_revoir(nom):',
-      '    message = f"Au revoir, {nom} !"',
+      'def say_goodbye(name):',
+      '    message = f"Au revoir, {name} !"',
       '    return message',
       '',
-      'print(dire_au_revoir("Développeur"))',
+      'print(say_goodbye("Développeur"))',
     ],
-    note: "Même structure que dire_bonjour : def, une f-string, un return. La dernière ligne est essentielle — définir une fonction ne l'exécute pas. Il faut l'appeler, et afficher ce qu'elle retourne, sinon rien n'apparaît au terminal.",
+    note: "Même structure que say_hello : def, une f-string, un return. La dernière ligne est essentielle — définir une fonction ne l'exécute pas. Il faut l'appeler, et afficher ce qu'elle retourne, sinon rien n'apparaît au terminal.",
   },
 });
 
@@ -277,29 +277,29 @@ Object.assign(OBJ_SPEC, {
     hint: "Python lit le fichier de haut en bas, mais n'exécute le corps d'une fonction qu'au moment de l'appel. Définir, c'est ranger une recette ; appeler, c'est la cuisiner.",
     ok: "Voilà l'ordre réel : la définition est mise de côté, puis l'appel la déclenche. C'est pour ça qu'une fonction jamais appelée n'affiche rien.",
     warn: "Insérez le petit script d'entraînement (« Montre-moi la solution » → Appliquer), lancez Run, et comparez l'ordre des affichages à l'ordre des lignes.",
-    test: (code) => /def\s+crier\s*\(/.test(code) && /print\s*\(\s*crier\s*\(/.test(code),
+    test: (code) => /def\s+shout\s*\(/.test(code) && /print\s*\(\s*shout\s*\(/.test(code),
     demo: [
-      { line: 9, col: 0, len: 16, cap: "Cette ligne DÉFINIT crier — Python la retient, sans l'exécuter." },
+      { line: 9, col: 0, len: 16, cap: "Cette ligne DÉFINIT shout — Python la retient, sans l'exécuter." },
       { line: 13, col: 0, len: 22, cap: "C'est CET appel qui déclenche le corps de la fonction." },
     ],
   },
   'fn-return': {
     lines: [], code: 'return vs print',
     hint: "print AFFICHE et rend None ; return REND une valeur que l'appelant peut réutiliser. Une fonction qui ne fait qu'afficher est un cul-de-sac.",
-    ok: "C'est ça : doubler(4) rend 8, et cette valeur sert ensuite dans un calcul. Une fonction qui afficherait sans return ne pourrait pas être réutilisée.",
-    warn: "Il manque la fonction doubler avec un return, puis une utilisation de sa valeur dans un calcul — pas seulement un affichage.",
-    test: (code) => /def\s+doubler\s*\(/.test(code) && /return\s+/.test(code) && /doubler\s*\([^)]*\)\s*\+/.test(code),
+    ok: "C'est ça : double(4) rend 8, et cette valeur sert ensuite dans un calcul. Une fonction qui afficherait sans return ne pourrait pas être réutilisée.",
+    warn: "Il manque la fonction double avec un return, puis une utilisation de sa valeur dans un calcul — pas seulement un affichage.",
+    test: (code) => /def\s+double\s*\(/.test(code) && /return\s+/.test(code) && /double\s*\([^)]*\)\s*\+/.test(code),
     demo: [
       { line: 10, col: 4, len: 18, cap: "return rend la valeur à celui qui a appelé la fonction." },
       { line: 12, col: 0, len: 30, cap: "Ici on RÉUTILISE le résultat dans un calcul — impossible avec un simple affichage." },
     ],
   },
   'fn-write': {
-    lines: [], code: 'aire_rectangle(l, h)',
+    lines: [], code: 'rect_area(l, h)',
     hint: "Deux paramètres entre les parenthèses, un return qui rend le produit, puis un appel dont on affiche le résultat.",
     ok: "Votre fonction à deux paramètres marche. Changez les valeurs de l'appel et relancez : la même recette sert pour n'importe quel rectangle — c'est tout l'intérêt.",
-    warn: "Pas encore : il faut def aire_rectangle(largeur, hauteur), un return du produit, et un appel affiché pour voir le résultat.",
-    test: (code) => /def\s+aire_rectangle\s*\(\s*\w+\s*,\s*\w+\s*\)/.test(code) && /return[^\n]*\*/.test(code) && /aire_rectangle\s*\(\s*\d/.test(code),
+    warn: "Pas encore : il faut def rect_area(width, height), un return du produit, et un appel affiché pour voir le résultat.",
+    test: (code) => /def\s+rect_area\s*\(\s*\w+\s*,\s*\w+\s*\)/.test(code) && /return[^\n]*\*/.test(code) && /rect_area\s*\(\s*\d/.test(code),
     demo: [
       { line: 9, col: 0, len: 38, cap: "Deux paramètres : les deux informations dont la recette a besoin." },
       { line: 10, col: 4, len: 24, cap: "return rend le produit — la fonction n'affiche rien elle-même." },
@@ -307,14 +307,14 @@ Object.assign(OBJ_SPEC, {
     ],
   },
   'fn-compose': {
-    lines: [], code: 'nettoyer() puis presenter()',
+    lines: [], code: 'clean() puis format_name()',
     hint: "Une fonction nettoie le texte (strip + lower), l'autre le met en forme et APPELLE la première. Composer, c'est faire faire le travail par la fonction qui sait le faire.",
     ok: "Deux fonctions, une seule responsabilité chacune, et la seconde s'appuie sur la première. C'est le geste qui rend un programme lisible quand il grandit.",
-    warn: "Il manque la composition : presenter doit appeler nettoyer plutôt que refaire le nettoyage elle-même.",
-    test: (code) => /def\s+nettoyer\s*\(/.test(code) && /def\s+presenter\s*\(/.test(code) && /def\s+presenter[\s\S]*nettoyer\s*\(/.test(code),
+    warn: "Il manque la composition : format_name doit appeler clean plutôt que refaire le nettoyage elle-même.",
+    test: (code) => /def\s+clean\s*\(/.test(code) && /def\s+format_name\s*\(/.test(code) && /def\s+format_name[\s\S]*clean\s*\(/.test(code),
     demo: [
-      { line: 9, col: 0, len: 20, cap: "nettoyer : une seule responsabilité, enlever le bruit du texte." },
-      { line: 13, col: 4, len: 30, cap: "presenter APPELLE nettoyer — elle ne refait pas le travail." },
+      { line: 9, col: 0, len: 20, cap: "clean : une seule responsabilité, enlever le bruit du texte." },
+      { line: 13, col: 4, len: 30, cap: "format_name APPELLE clean — elle ne refait pas le travail." },
     ],
   },
 });
@@ -322,44 +322,44 @@ Object.assign(OBJ_SPEC, {
 Object.assign(OBJ_SOL, {
   'fn-read-flow': {
     anchor: 'appel', after: true, line: 8, del: 0,
-    add: ['', 'def crier(texte):', '    return texte.upper()', '', 'print("avant l\'appel")', 'print(crier("on y va"))'],
-    note: "Le corps de crier ne s'exécute PAS à la ligne def : Python le met de côté. Lancez Run — « avant l'appel » s'affiche d'abord, alors que la fonction est écrite plus haut. C'est l'appel, en dernière ligne, qui déclenche le travail.",
+    add: ['', 'def shout(text):', '    return text.upper()', '', 'print("avant l\'appel")', 'print(shout("on y va"))'],
+    note: "Le corps de shout ne s'exécute PAS à la ligne def : Python le met de côté. Lancez Run — « avant l'appel » s'affiche d'abord, alors que la fonction est écrite plus haut. C'est l'appel, en dernière ligne, qui déclenche le travail.",
   },
   'fn-return': {
     anchor: 'appel', after: true, line: 8, del: 0,
-    add: ['', 'def doubler(n):', '    return n * 2', '', 'total = doubler(4) + doubler(5)', 'print("total :", total)'],
+    add: ['', 'def double(n):', '    return n * 2', '', 'total = double(4) + double(5)', 'print("total :", total)'],
     note: "return rend une valeur à l'appelant, au lieu de l'afficher et de l'oublier. C'est ce qui permet de la RÉUTILISER : ici les deux résultats s'additionnent. Avec un simple affichage dans la fonction, ce calcul serait impossible.",
   },
   'fn-write': {
     anchor: 'appel', after: true, line: 8, del: 0,
-    add: ['', 'def aire_rectangle(largeur, hauteur):', '    return largeur * hauteur', '', 'print("aire 3x4 :", aire_rectangle(3, 4))', 'print("aire 10x2 :", aire_rectangle(10, 2))'],
+    add: ['', 'def rect_area(width, height):', '    return width * height', '', 'print("aire 3x4 :", rect_area(3, 4))', 'print("aire 10x2 :", rect_area(10, 2))'],
     note: "Deux paramètres, un return, et deux appels avec des valeurs différentes. La même recette sert pour n'importe quel rectangle — c'est exactement pour ça qu'on écrit une fonction plutôt que de recopier le calcul.",
   },
   'fn-compose': {
     anchor: 'appel', after: true, line: 8, del: 0,
-    add: ['', 'def nettoyer(texte):', '    return texte.strip().lower()', '', 'def presenter(texte):', '    propre = nettoyer(texte)', '    return propre.capitalize()', '', 'print(presenter("   bONJOUR le monde   "))'],
-    note: "presenter ne refait pas le nettoyage : elle APPELLE nettoyer. Chaque fonction garde une seule responsabilité, et corriger le nettoyage se fera à un seul endroit. C'est ce découpage qui empêche un programme de devenir illisible.",
+    add: ['', 'def clean(text):', '    return text.strip().lower()', '', 'def format_name(text):', '    cleaned = clean(text)', '    return cleaned.capitalize()', '', 'print(format_name("   bONJOUR le monde   "))'],
+    note: "format_name ne refait pas le nettoyage : elle APPELLE clean. Chaque fonction garde une seule responsabilité, et corriger le nettoyage se fera à un seul endroit. C'est ce découpage qui empêche un programme de devenir illisible.",
   },
 });
 
 EXTRA_MILESTONES['functions'] = [
   { id: 'fn-read-flow', phase: 'comprendre', title: "Suivre le flux d'un appel", instruction: "Insérez le script d'entraînement (« Montre-moi la solution »), lancez Run, et observez : l'affichage ne suit PAS l'ordre des lignes. Pourquoi ?", done: false },
-  { id: 'fn-return', phase: 'comprendre', title: 'print ou return ?', instruction: "Ajoutez la fonction doubler et servez-vous de ce qu'elle REND dans un calcul — ce qu'un simple affichage rendrait impossible.", done: false },
-  { id: 'fn-write', phase: 'accompagne', title: 'Écrire une fonction à paramètres', instruction: "Écrivez aire_rectangle(largeur, hauteur) qui RETOURNE le produit, puis affichez le résultat pour deux rectangles différents.", done: false },
-  { id: 'fn-compose', phase: 'autonomie', title: 'Composer deux fonctions', instruction: "Seul : nettoyer(texte) enlève espaces et majuscules ; presenter(texte) l'appelle puis met en forme. Affichez le résultat.", done: false },
+  { id: 'fn-return', phase: 'comprendre', title: 'print ou return ?', instruction: "Ajoutez la fonction double et servez-vous de ce qu'elle REND dans un calcul — ce qu'un simple affichage rendrait impossible.", done: false },
+  { id: 'fn-write', phase: 'accompagne', title: 'Écrire une fonction à paramètres', instruction: "Écrivez rect_area(width, height) qui RETOURNE le produit, puis affichez le résultat pour deux rectangles différents.", done: false },
+  { id: 'fn-compose', phase: 'autonomie', title: 'Composer deux fonctions', instruction: "Seul : clean(text) enlève espaces et majuscules ; format_name(text) l'appelle puis met en forme. Affichez le résultat.", done: false },
 ];
 
 Object.assign(OBJ_I18N.en, {
   'fn-read-flow': { t: 'Follow the flow of a call', i: 'Insert the practice script (“Show me the solution”), hit Run, and notice: the output does NOT follow the order of the lines. Why?' },
-  'fn-return': { t: 'print or return?', i: 'Add the doubler function and use what it RETURNS inside a calculation — something a plain print would make impossible.' },
-  'fn-write': { t: 'Write a function with parameters', i: 'Write aire_rectangle(largeur, hauteur) that RETURNS the product, then print the result for two different rectangles.' },
-  'fn-compose': { t: 'Compose two functions', i: 'On your own: nettoyer(texte) strips spaces and lowercases; presenter(texte) calls it, then formats. Print the result.' },
+  'fn-return': { t: 'print or return?', i: 'Add the double function and use what it RETURNS inside a calculation — something a plain print would make impossible.' },
+  'fn-write': { t: 'Write a function with parameters', i: 'Write rect_area(width, height) that RETURNS the product, then print the result for two different rectangles.' },
+  'fn-compose': { t: 'Compose two functions', i: 'On your own: clean(text) strips spaces and lowercases; format_name(text) calls it, then formats. Print the result.' },
 });
 Object.assign(OBJ_I18N.es, {
   'fn-read-flow': { t: 'Seguir el flujo de una llamada', i: 'Inserta el script de práctica («Muéstrame la solución»), pulsa Run y observa: la salida NO sigue el orden de las líneas. ¿Por qué?' },
-  'fn-return': { t: '¿print o return?', i: 'Añade la función doubler y usa lo que DEVUELVE dentro de un cálculo — algo que un simple print haría imposible.' },
-  'fn-write': { t: 'Escribir una función con parámetros', i: 'Escribe aire_rectangle(largeur, hauteur) que DEVUELVA el producto y muestra el resultado para dos rectángulos distintos.' },
-  'fn-compose': { t: 'Componer dos funciones', i: 'Tú solo: nettoyer(texte) quita espacios y mayúsculas; presenter(texte) la llama y luego da formato. Muestra el resultado.' },
+  'fn-return': { t: '¿print o return?', i: 'Añade la función double y usa lo que DEVUELVE dentro de un cálculo — algo que un simple print haría imposible.' },
+  'fn-write': { t: 'Escribir una función con parámetros', i: 'Escribe rect_area(width, height) que DEVUELVA el producto y muestra el resultado para dos rectángulos distintos.' },
+  'fn-compose': { t: 'Componer dos funciones', i: 'Tú solo: clean(text) quita espacios y mayúsculas; format_name(text) la llama y luego da formato. Muestra el resultado.' },
 });
 
 Object.assign(MILESTONES, EXTRA_MILESTONES);
@@ -381,7 +381,7 @@ var VUE_MODULE = {
 };
 
 /* ── 9. Modules retirés du parcours (masqués, pas supprimés) ──────────────────
- * Décision du 8 août, à neuf jours du dépôt : le bac à sable « Mes propres
+ * Décision du 8 août, à neuf jours du dépôt : le bac à sable « Mes cleaneds
  * algorithmes » est encore fouillis. On masque l'onglet — et, avec lui, le
  * module `algo-write`, dont les TROIS jalons décrivent précisément cet écran
  * (« Dans le bac à sable, remplissez les trois champs », « Traduisez votre

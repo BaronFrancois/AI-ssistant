@@ -666,7 +666,7 @@
    * Ceux-là ne sont ni du balisage (donc hors catalogue) ni de la donnée
    * structurée (donc hors applyContentI18n) : ils sont assemblés à la volée
    * dans le rendu. Un helper suffit, appelé depuis des greffes ciblées. */
-  tUi(key) {
+  tUi(key, langue) {
     const L = {
       done:      { fr: 'Fait',       en: 'Done',        es: 'Hecho' },
       assisted:  { fr: 'Fait avec l’IA — à refaire seul', en: 'Done with the AI — redo it alone', es: 'Hecho con la IA — repítelo solo' },
@@ -713,6 +713,18 @@
       algoExoFin:   { fr: ' » · ',        en: '” · ',          es: '» · ' },
       algoPosees:   { fr: ' posées',      en: ' placed',       es: ' colocados' },
       algoBac:      { fr: 'Bac à sable · ', en: 'Sandbox · ',  es: 'Espacio de pruebas · ' },
+      /* Changement de langue, deuxième issue : main.py a déjà été écrit, on
+         le laisse tel quel — et on le dit, plutôt que de ne rien faire en
+         silence. La première issue (fichier vierge, régénéré) est portée par
+         `switched`, plus bas. */
+      /* Auto-référentiel comme `switched` : la phrase nomme sa propre langue,
+         pas de {lang} à interpoler — un gabarit à trous imposerait l'ordre des
+         mots du français. */
+      langueGardee: {
+        fr: "Interface en français. Votre main.py n'a pas été touché : vous y avez déjà écrit, il reste tel quel. Les identifiants Python sont les mêmes dans toutes les langues.",
+        en: 'Interface in English. Your main.py was left untouched: you have already written in it, so it stays as is. Python identifiers are the same in every language.',
+        es: 'Interfaz en español. No se ha tocado tu main.py: ya has escrito en él, así que se queda igual. Los identificadores de Python son los mismos en todos los idiomas.',
+      },
       algoBlocs:    { fr: ' bloc(s)',     en: ' block(s)',     es: ' bloque(s)' },
       /* Fil de commentaire de l'atelier : c'est le retour pédagogique du
          mode « ranger les étapes ». Huit messages, écrits depuis sept
@@ -789,7 +801,10 @@
         es: 'Sesión iniciada, pero el guardado en el servidor no está disponible ahora — tu progreso queda local.',
       },
     };
-    const lang = (this.state && this.state.lang) || 'fr';
+    /* `langue` force la langue au lieu de lire l'état : appelé depuis le
+       changement de langue, où setState n'a pas encore été appliqué et où
+       state.lang désigne encore la langue QUITTÉE. */
+    const lang = langue || (this.state && this.state.lang) || 'fr';
     const e = L[key];
     return e ? (e[lang] || e.fr) : '';
   }

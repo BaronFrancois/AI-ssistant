@@ -19,6 +19,7 @@
 import { existsSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { angliciser, RENOMMAGES } from './identifiants-anglais.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -80,6 +81,15 @@ for (const v of VENDORS) {
 let html = read('design/v3/AIssistant.dc.html');
 let support = read('design/v3/support.js');
 const bridge = read('scripts/v3-bridge.methods.js');
+
+// ── 1ter. Identifiants Python en anglais dans les trois langues ─────────────
+// Table des renommages dans scripts/identifiants-anglais.mjs, partagée avec
+// audit-content.mjs : deux listes auraient divergé et l'audit aurait cessé de
+// refléter ce que voit l'élève. Appliqué AVANT l'injection du contenu
+// additionnel — celui-ci est déjà écrit en anglais, le recompter ferait
+// échouer les assertions.
+html = angliciser(html);
+console.log(`[build-v3] identifiants Python unifiés en anglais (${RENOMMAGES.length} renommages).`);
 
 // ── 1bis. Contenu additionnel (exercices) ───────────────────────────────────
 // Étend les constantes du design (PLAY_EXOS, OBJ_SPEC, OBJ_SOL, milestones)
@@ -196,10 +206,53 @@ html = replaceOnce(
 html = replaceOnce(
   html,
   'fallback objectif sans chip',
-  `  lines: [3], code: '{nom}',
+  // `{name}` et non `{nom}` : le §1ter a déjà anglicisé `html`. L'export
+  // pristine, lui, dit encore `{nom}` — ne pas s'y fier pour ancrer ici.
+  `  lines: [3], code: '{name}',
   hint: "Ce jalon n'est pas encore ouvert.`,
   `  lines: [], code: '',
   hint: "Ce jalon n'est pas encore ouvert.`
+);
+
+// ── Garde de migration sur le changement de langue ──────────────────────────
+// Le design régénérait main.py à CHAQUE bascule de langue, sans regarder ce
+// qu'il contenait : un élève qui avait déjà écrit voyait son fichier remplacé
+// sous ses yeux. Depuis l'anglicisation des identifiants, la régénération n'a
+// plus grand-chose à apporter — seuls le commentaire, la docstring et le
+// message changent — mais elle reste utile sur un fichier vierge.
+// Règle : régénérer si et seulement si main.py est resté intact, c'est-à-dire
+// identique au fichier de départ de la langue QUITTÉE. Même garde que la
+// préparation de jalon (cf. message d'accueil du mentor dans le pont).
+html = replaceOnce(
+  html,
+  'garde de migration main.py au changement de langue',
+  `        onPick: () => {
+          const changed = l.id !== this.state.lang;
+          this.setState((p) => {
+            const newMain = buildStartCode(l);
+            const files = { ...p.files, [p.activeFile]: p.code, 'main.py': newMain };
+            return {
+              lang: l.id, langOpen: false, files,
+              code: p.activeFile === 'main.py' ? newMain : p.code,
+              sel: p.activeFile === 'main.py' ? [] : p.sel,
+            };
+          });`,
+  `        onPick: () => {
+          const changed = l.id !== this.state.lang;
+          const s0 = this.state;
+          const courant = s0.activeFile === 'main.py' ? s0.code : ((s0.files || {})['main.py'] || '');
+          const vierge = buildStartCode(LANGS.find((x) => x.id === s0.lang) || LANGS[0]);
+          const intact = courant.trim() === vierge.trim();
+          this.setState((p) => {
+            if (!intact) return { lang: l.id, langOpen: false };
+            const newMain = buildStartCode(l);
+            const files = { ...p.files, [p.activeFile]: p.code, 'main.py': newMain };
+            return {
+              lang: l.id, langOpen: false, files,
+              code: p.activeFile === 'main.py' ? newMain : p.code,
+              sel: p.activeFile === 'main.py' ? [] : p.sel,
+            };
+          });`
 );
 // (regex /g : robuste que le design exporte ce bouton en 1 ou plusieurs exemplaires)
 {
@@ -759,10 +812,16 @@ html = replaceOnce(
     swap('filtre « Tout » des fiches', "label: 'Tout'", "label: this.tUi('all')", 1);
     // Le message de bascule annonçait « Leçons et fiches seront traduites par
     // le LLM en production » — ce n'est plus vrai, elles le sont maintenant.
+    // Deux corrections en plus du texte :
+    //  · `l.id` explicite — tUi lit state.lang, encore la langue QUITTÉE ici
+    //    (setState n'est pas appliqué), donc la bascule FR→EN annonçait en
+    //    français qu'on passait à l'anglais ;
+    //  · deux issues depuis la garde de migration : régénéré, ou laissé tel
+    //    quel parce que l'élève avait déjà écrit dedans.
     swap(
       'message de bascule de langue',
       "this.say('Interface en ' + l.native + ' : chrome traduit et main.py regénéré — identifiants en anglais (bonne pratique de l\\u2019industrie), commentaires et messages dans votre langue. Leçons et fiches seront traduites par le LLM en production.')",
-      "this.say(this.tUi('switched'))",
+      "this.say(this.tUi(intact ? 'switched' : 'langueGardee', l.id))",
       1
     );
     swap(

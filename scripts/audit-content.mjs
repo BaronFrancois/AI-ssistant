@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { produitUneSortie, fonctionsOrphelines } from './content-rules.mjs';
+import { angliciser } from './identifiants-anglais.mjs';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,13 +18,13 @@ const src = readFileSync(join(root, 'scripts/v3-content-additions.js'), 'utf8');
 
 const START_CODE = [
   '# Premier script Python',
-  'def dire_bonjour(nom):',
+  'def say_hello(name):',
   '    """Affiche un message de salutation."""',
-  '    message = f"Bonjour, {nom} ! Bienvenue dans l\'espace de travail AIssistant."',
+  '    message = f"Bonjour, {name} ! Bienvenue dans l\'espace de travail AIssistant."',
   '    print(message)',
   '    return message',
   '',
-  'dire_bonjour("Développeur")',
+  'say_hello("Développeur")',
   '',
 ].join('\n');
 
@@ -51,18 +52,21 @@ const { ligneAppelTopLevel, resoudreInsertion } = (() => {
   return boite;
 })();
 
-const designSrc = readFileSync(join(root, 'design/v3/AIssistant.dc.html'), 'utf8');
-const extraireConstante = (nom) => {
-  const i = designSrc.indexOf('const ' + nom + ' = ');
-  if (i < 0) throw new Error(`[audit-content] constante ${nom} introuvable dans l'export design.`);
+/* Anglicisé comme au build : sans cela l'audit extrait `dire_bonjour("Alice")`
+ * là où la page servie contient `say_hello("Alice")`, et sa simulation cesse de
+ * prouver quoi que ce soit sur ce que voit l'élève. */
+const designSrc = angliciser(readFileSync(join(root, 'design/v3/AIssistant.dc.html'), 'utf8'));
+const extraireConstante = (name) => {
+  const i = designSrc.indexOf('const ' + name + ' = ');
+  if (i < 0) throw new Error(`[audit-content] constante ${name} introuvable dans l'export design.`);
   // Fin délimitée par comptage, pas par la première occurrence de « \n}; » :
   // celle-ci tombait bien au-delà pour les tableaux (BRANCHES finit par « ]; »)
   // et avalait les constantes suivantes. Ça marchait par accident.
-  const debut = i + ('const ' + nom + ' = ').length;
+  const debut = i + ('const ' + name + ' = ').length;
   const ouvrant = designSrc[debut];
   const fermant = ouvrant === '[' ? ']' : '}';
   if (ouvrant !== '[' && ouvrant !== '{') {
-    throw new Error(`[audit-content] ${nom} n'est ni un objet ni un tableau littéral.`);
+    throw new Error(`[audit-content] ${name} n'est ni un objet ni un tableau littéral.`);
   }
   let profondeur = 0;
   let fin = -1;
@@ -71,7 +75,7 @@ const extraireConstante = (nom) => {
     if (c === ouvrant) profondeur++;
     else if (c === fermant) { profondeur--; if (profondeur === 0) { fin = k + 1; break; } }
   }
-  if (fin < 0) throw new Error(`[audit-content] fin de ${nom} introuvable.`);
+  if (fin < 0) throw new Error(`[audit-content] fin de ${name} introuvable.`);
   const boite = {};
   // OBJ_DEMO / LINE_HELP sont référencés par OBJ_SPEC : on les fournit vides,
   // l'audit ne juge que la forme des solutions et l'ordre des insertions.
