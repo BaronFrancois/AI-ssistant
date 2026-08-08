@@ -714,6 +714,37 @@
       algoPosees:   { fr: ' posées',      en: ' placed',       es: ' colocados' },
       algoBac:      { fr: 'Bac à sable · ', en: 'Sandbox · ',  es: 'Espacio de pruebas · ' },
       algoBlocs:    { fr: ' bloc(s)',     en: ' block(s)',     es: ' bloque(s)' },
+      /* Fil de commentaire de l'atelier : c'est le retour pédagogique du
+         mode « ranger les étapes ». Huit messages, écrits depuis sept
+         endroits — d'où les fragments, qui se recollent autour de valeurs
+         calculées (nombre d'emplacements restants, étape attendue). */
+      ordreAccueil: {
+        fr: "Sept étapes à remettre dans l'ordre. Rien n'est bloquant : essaie, vérifie, recommence.",
+        en: 'Seven steps to put back in order. Nothing is blocking: try, check, start again.',
+        es: 'Siete pasos para reordenar. Nada bloquea: prueba, comprueba, vuelve a empezar.',
+      },
+      ordreAttenduAv: { fr: "Voici l'ordre attendu. ", en: 'Here is the expected order. ', es: 'Este es el orden esperado. ' },
+      ordreAttenduAp: { fr: " Remélangez pour l'essayer seul.", en: ' Shuffle again to try it on your own.', es: ' Vuelve a mezclar para intentarlo tú solo.' },
+      ordrePosee:   { fr: "Étape posée. Continue, puis vérifie l'ordre.", en: 'Step placed. Keep going, then check the order.', es: 'Paso colocado. Sigue y luego comprueba el orden.' },
+      ordreModifie: { fr: "Ordre modifié. Vérifie quand tu veux, rien n'est bloquant.", en: 'Order changed. Check whenever you like, nothing is blocking.', es: 'Orden modificado. Comprueba cuando quieras, nada bloquea.' },
+      /* Phrases ENTIÈRES, pas des fragments : découper « Il reste N
+         emplacements à remplir » en morceaux impose l'ordre des mots du
+         français, et l'anglais sortait en « There 7 slots are left ». */
+      ordreReste1: {
+        fr: 'Il reste 1 emplacement à remplir avant de vérifier.',
+        en: '1 slot left to fill before checking.',
+        es: 'Queda 1 hueco por rellenar antes de comprobar.',
+      },
+      ordreResteN: {
+        fr: 'Il reste {n} emplacements à remplir avant de vérifier.',
+        en: '{n} slots left to fill before checking.',
+        es: 'Quedan {n} huecos por rellenar antes de comprobar.',
+      },
+      ordreCorrect: { fr: 'Ordre correct. ', en: 'Order is correct. ', es: 'El orden es correcto. ' },
+      ordreSlotAv:  { fr: 'Emplacement ', en: 'Slot ', es: 'Hueco ' },
+      ordreSlotMi:  { fr: ' : on attend plutôt « ', en: ': the expected one is “', es: ': se espera más bien «' },
+      ordreSlotAp:  { fr: ' ». ', en: '”. ', es: '». ' },
+      ordreAutres:  { fr: ' autre(s) étape(s) à revoir ensuite.', en: ' other step(s) to review next.', es: ' otro(s) paso(s) que revisar después.' },
       foldObj:   { fr: "Réduire / ouvrir l'objectif", en: 'Collapse / open the goal', es: 'Contraer / abrir el objetivo' },
       demoPasPrete: {
         fr: "Cette démonstration est écrite pour le script d'entraînement de cette étape, et votre fichier ne le contient pas encore. Ouvrez « Montre-moi » → « Montre-moi la solution », appliquez, puis relancez la démonstration.",
@@ -761,6 +792,13 @@
     const lang = (this.state && this.state.lang) || 'fr';
     const e = L[key];
     return e ? (e[lang] || e.fr) : '';
+  }
+
+  /** Comme tUi, avec un nombre à insérer. Les phrases restent entières dans
+   *  chaque langue : les découper en fragments imposerait l'ordre des mots du
+   *  français. */
+  tUiN(key, n) {
+    return String(this.tUi(key)).replace('{n}', String(n));
   }
 
   /* ── i18n du CONTENU (données JS du design) ──────────────────────────────

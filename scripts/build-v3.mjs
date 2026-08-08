@@ -481,11 +481,37 @@ html = replaceOnce(
     j('titre de la portée algo',
       `(s.algoTab === 'mine' ? 'Bac à sable · ' + s.mine.length + ' bloc(s)' : 'Exercice « ' + exById(s.algoExId).title + ' » · ' + filledCount + '/' + s.slots.length + ' posées')`,
       `(s.algoTab === 'mine' ? this.tUi('algoBac') + s.mine.length + this.tUi('algoBlocs') : this.tUi('algoExo') + exById(s.algoExId).title + this.tUi('algoExoFin') + filledCount + '/' + s.slots.length + this.tUi('algoPosees'))`);
-    // NON TRAITÉ ICI : `orderMsg`, le fil de commentaire de l'atelier. Ce
-    // n'est pas une chaîne mais huit messages distincts, écrits depuis sept
-    // endroits (pose d'une étape, ordre modifié, emplacement attendu…).
-    // Les vider pour « traduire » supprimerait le retour pédagogique : c'est
-    // un sous-lot à part, à faire d'un bloc.
+    // `orderMsg` : le fil de commentaire de l'atelier — huit messages écrits
+    // depuis sept endroits. C'est le retour pédagogique du mode « ranger les
+    // étapes » ; le vider pour « traduire » l'aurait supprimé. Deux d'entre
+    // eux reposent sur ex.goal, déjà traduit par la table algoEx.
+    // L'accueil est posé dans l'état INITIAL, où this.tUi n'existe pas encore.
+    // On le vide là, et on le rétablit traduit au rendu : tant que l'élève n'a
+    // rien fait, `orderMsg` est vide et le message d'accueil s'affiche.
+    j('atelier — accueil (état initial)',
+      `orderMsg: "Sept étapes à remettre dans l'ordre. Rien n'est bloquant : essaie, vérifie, recommence.",`,
+      `orderMsg: '',`);
+    j('atelier — accueil (rendu)',
+      `      orderMsg: s.orderMsg,`,
+      `      orderMsg: s.orderMsg || this.tUi('ordreAccueil'),`);
+    j('atelier — ordre attendu',
+      `orderMsg: "Voici l'ordre attendu. " + ex.solved + " Remélangez pour l'essayer seul." });`,
+      `orderMsg: this.tUi('ordreAttenduAv') + ex.solved + this.tUi('ordreAttenduAp') });`);
+    j('atelier — étape posée',
+      `orderMsg: "Étape posée. Continue, puis vérifie l'ordre.",`,
+      `orderMsg: this.tUi('ordrePosee'),`);
+    j('atelier — ordre modifié',
+      `orderMsg: "Ordre modifié. Vérifie quand tu veux, rien n'est bloquant.",`,
+      `orderMsg: this.tUi('ordreModifie'),`);
+    j('atelier — emplacements restants',
+      `orderMsg: 'Il reste ' + missing + ' emplacement' + (missing > 1 ? 's' : '') + " à remplir avant de vérifier.",`,
+      `orderMsg: this.tUiN(missing > 1 ? 'ordreResteN' : 'ordreReste1', missing),`);
+    j('atelier — ordre correct',
+      `orderMsg: 'Ordre correct. ' + ex.solved,`,
+      `orderMsg: this.tUi('ordreCorrect') + ex.solved,`);
+    j('atelier — emplacement attendu',
+      `orderMsg: 'Emplacement ' + (first + 1) + ' : on attend plutôt « ' + expected.label + ' ' + expected.text + ' ». ' + (wrong.length > 1 ? (wrong.length - 1) + ' autre(s) étape(s) à revoir ensuite.' : ''),`,
+      `orderMsg: this.tUi('ordreSlotAv') + (first + 1) + this.tUi('ordreSlotMi') + expected.label + ' ' + expected.text + this.tUi('ordreSlotAp') + (wrong.length > 1 ? (wrong.length - 1) + this.tUi('ordreAutres') : ''),`);
   }
 
   // Onglet « Mes propres algorithmes » : masqué, pas supprimé. Le bac à sable

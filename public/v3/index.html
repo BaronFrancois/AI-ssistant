@@ -3747,6 +3747,37 @@ class Component extends DCLogic {
       algoPosees:   { fr: ' posées',      en: ' placed',       es: ' colocados' },
       algoBac:      { fr: 'Bac à sable · ', en: 'Sandbox · ',  es: 'Espacio de pruebas · ' },
       algoBlocs:    { fr: ' bloc(s)',     en: ' block(s)',     es: ' bloque(s)' },
+      /* Fil de commentaire de l'atelier : c'est le retour pédagogique du
+         mode « ranger les étapes ». Huit messages, écrits depuis sept
+         endroits — d'où les fragments, qui se recollent autour de valeurs
+         calculées (nombre d'emplacements restants, étape attendue). */
+      ordreAccueil: {
+        fr: "Sept étapes à remettre dans l'ordre. Rien n'est bloquant : essaie, vérifie, recommence.",
+        en: 'Seven steps to put back in order. Nothing is blocking: try, check, start again.',
+        es: 'Siete pasos para reordenar. Nada bloquea: prueba, comprueba, vuelve a empezar.',
+      },
+      ordreAttenduAv: { fr: "Voici l'ordre attendu. ", en: 'Here is the expected order. ', es: 'Este es el orden esperado. ' },
+      ordreAttenduAp: { fr: " Remélangez pour l'essayer seul.", en: ' Shuffle again to try it on your own.', es: ' Vuelve a mezclar para intentarlo tú solo.' },
+      ordrePosee:   { fr: "Étape posée. Continue, puis vérifie l'ordre.", en: 'Step placed. Keep going, then check the order.', es: 'Paso colocado. Sigue y luego comprueba el orden.' },
+      ordreModifie: { fr: "Ordre modifié. Vérifie quand tu veux, rien n'est bloquant.", en: 'Order changed. Check whenever you like, nothing is blocking.', es: 'Orden modificado. Comprueba cuando quieras, nada bloquea.' },
+      /* Phrases ENTIÈRES, pas des fragments : découper « Il reste N
+         emplacements à remplir » en morceaux impose l'ordre des mots du
+         français, et l'anglais sortait en « There 7 slots are left ». */
+      ordreReste1: {
+        fr: 'Il reste 1 emplacement à remplir avant de vérifier.',
+        en: '1 slot left to fill before checking.',
+        es: 'Queda 1 hueco por rellenar antes de comprobar.',
+      },
+      ordreResteN: {
+        fr: 'Il reste {n} emplacements à remplir avant de vérifier.',
+        en: '{n} slots left to fill before checking.',
+        es: 'Quedan {n} huecos por rellenar antes de comprobar.',
+      },
+      ordreCorrect: { fr: 'Ordre correct. ', en: 'Order is correct. ', es: 'El orden es correcto. ' },
+      ordreSlotAv:  { fr: 'Emplacement ', en: 'Slot ', es: 'Hueco ' },
+      ordreSlotMi:  { fr: ' : on attend plutôt « ', en: ': the expected one is “', es: ': se espera más bien «' },
+      ordreSlotAp:  { fr: ' ». ', en: '”. ', es: '». ' },
+      ordreAutres:  { fr: ' autre(s) étape(s) à revoir ensuite.', en: ' other step(s) to review next.', es: ' otro(s) paso(s) que revisar después.' },
       foldObj:   { fr: "Réduire / ouvrir l'objectif", en: 'Collapse / open the goal', es: 'Contraer / abrir el objetivo' },
       demoPasPrete: {
         fr: "Cette démonstration est écrite pour le script d'entraînement de cette étape, et votre fichier ne le contient pas encore. Ouvrez « Montre-moi » → « Montre-moi la solution », appliquez, puis relancez la démonstration.",
@@ -3794,6 +3825,13 @@ class Component extends DCLogic {
     const lang = (this.state && this.state.lang) || 'fr';
     const e = L[key];
     return e ? (e[lang] || e.fr) : '';
+  }
+
+  /** Comme tUi, avec un nombre à insérer. Les phrases restent entières dans
+   *  chaque langue : les découper en fragments imposerait l'ordre des mots du
+   *  français. */
+  tUiN(key, n) {
+    return String(this.tUi(key)).replace('{n}', String(n));
   }
 
   /* ── i18n du CONTENU (données JS du design) ──────────────────────────────
@@ -4124,7 +4162,7 @@ class Component extends DCLogic {
     tray: shuffled('saluer'),
     slots: exById('saluer').order.map(() => null),
     wrong: [],
-    orderMsg: "Sept étapes à remettre dans l'ordre. Rien n'est bloquant : essaie, vérifie, recommence.",
+    orderMsg: '',
     orderKind: 'info',
     algoText: '',
     coach: '',
@@ -5492,7 +5530,7 @@ class Component extends DCLogic {
       algoShowMe: () => {
         const ex = exById(s.algoExId);
         this.setState({ slots: [...ex.order], tray: [], wrong: [], orderKind: 'info',
-          orderMsg: "Voici l'ordre attendu. " + ex.solved + " Remélangez pour l'essayer seul." });
+          orderMsg: this.tUi('ordreAttenduAv') + ex.solved + this.tUi('ordreAttenduAp') });
       },
       algoReset: () => {
         const ex = exById(s.algoExId);
@@ -5551,7 +5589,7 @@ class Component extends DCLogic {
         };
       }),
       checkOrder: () => this.checkOrder(),
-      orderMsg: s.orderMsg,
+      orderMsg: s.orderMsg || this.tUi('ordreAccueil'),
       orderIcon: s.orderKind === 'ok' ? 'check_circle' : (s.orderKind === 'bad' ? 'error' : 'info'),
       orderIconColor: s.orderKind === 'ok' ? 'var(--app-success)' : (s.orderKind === 'bad' ? 'var(--app-danger)' : 'var(--app-muted)'),
 
@@ -5885,7 +5923,7 @@ class Component extends DCLogic {
       slots[slotIndex] = id;
       let tray = s.tray.filter((t) => t !== id);
       if (prev) tray = [...tray, prev];
-      return { slots, tray, wrong: [], orderMsg: "Étape posée. Continue, puis vérifie l'ordre.", orderKind: 'info' };
+      return { slots, tray, wrong: [], orderMsg: this.tUi('ordrePosee'), orderKind: 'info' };
     });
   }
 
@@ -5907,7 +5945,7 @@ class Component extends DCLogic {
       const slots = [...s.slots];
       const [item] = slots.splice(from, 1);
       slots.splice(to, 0, item);
-      return { slots, wrong: [], dragOver: null, orderMsg: "Ordre modifié. Vérifie quand tu veux, rien n'est bloquant.", orderKind: 'info' };
+      return { slots, wrong: [], dragOver: null, orderMsg: this.tUi('ordreModifie'), orderKind: 'info' };
     });
   }
 
@@ -5978,14 +6016,14 @@ class Component extends DCLogic {
     const s = this.state;
     const missing = s.slots.filter((x) => !x).length;
     if (missing) {
-      this.setState({ orderMsg: 'Il reste ' + missing + ' emplacement' + (missing > 1 ? 's' : '') + " à remplir avant de vérifier.", orderKind: 'info', wrong: [] });
+      this.setState({ orderMsg: this.tUiN(missing > 1 ? 'ordreResteN' : 'ordreReste1', missing), orderKind: 'info', wrong: [] });
       return;
     }
     const ex = exById(s.algoExId);
     const wrong = s.slots.map((id, i) => (id === ex.order[i] ? -1 : i)).filter((i) => i >= 0);
     if (!wrong.length) {
       this.setState((p) => ({
-        orderMsg: 'Ordre correct. ' + ex.solved, orderKind: 'ok', wrong: [],
+        orderMsg: this.tUi('ordreCorrect') + ex.solved, orderKind: 'ok', wrong: [],
         algoSolved: p.algoSolved.includes(ex.id) ? p.algoSolved : [...p.algoSolved, ex.id],
       }));
       return;
@@ -5993,7 +6031,7 @@ class Component extends DCLogic {
     const first = wrong[0];
     const expected = ex.steps.find((x) => x.id === ex.order[first]);
     this.setState({
-      orderMsg: 'Emplacement ' + (first + 1) + ' : on attend plutôt « ' + expected.label + ' ' + expected.text + ' ». ' + (wrong.length > 1 ? (wrong.length - 1) + ' autre(s) étape(s) à revoir ensuite.' : ''),
+      orderMsg: this.tUi('ordreSlotAv') + (first + 1) + this.tUi('ordreSlotMi') + expected.label + ' ' + expected.text + this.tUi('ordreSlotAp') + (wrong.length > 1 ? (wrong.length - 1) + this.tUi('ordreAutres') : ''),
       orderKind: 'bad',
       wrong,
     });
