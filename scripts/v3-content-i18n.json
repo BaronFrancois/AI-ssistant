@@ -725,5 +725,425 @@
       "Fonctions": "Funciones",
       "Erreurs": "Errores"
     }
+  },
+  "algoSteps": {
+    "en": {
+      "s1": {
+        "label": "SET",
+        "text": "name ← user input"
+      },
+      "s2": {
+        "label": "IF",
+        "text": "name is empty THEN"
+      },
+      "s3": {
+        "label": "DISPLAY",
+        "text": "\"Hello, stranger!\""
+      },
+      "s4": {
+        "label": "OTHERWISE",
+        "text": "the other branch of the If"
+      },
+      "s5": {
+        "label": "SET",
+        "text": "message ← \"Hello \" + name"
+      },
+      "s6": {
+        "label": "DISPLAY",
+        "text": "message"
+      },
+      "s7": {
+        "label": "RETURN",
+        "text": "message"
+      }
+    },
+    "es": {
+      "s1": {
+        "label": "DEFINIR",
+        "text": "nombre ← respuesta del usuario"
+      },
+      "s2": {
+        "label": "SI",
+        "text": "nombre está vacío ENTONCES"
+      },
+      "s3": {
+        "label": "MOSTRAR",
+        "text": "\"¡Hola, desconocido!\""
+      },
+      "s4": {
+        "label": "SI NO",
+        "text": "el otro caso del Si"
+      },
+      "s5": {
+        "label": "DEFINIR",
+        "text": "mensaje ← \"Hola \" + nombre"
+      },
+      "s6": {
+        "label": "MOSTRAR",
+        "text": "mensaje"
+      },
+      "s7": {
+        "label": "DEVOLVER",
+        "text": "mensaje"
+      }
+    }
+  },
+  "palette": {
+    "en": [
+      {
+        "label": "Action",
+        "hint": "what this step does"
+      },
+      {
+        "label": "Set",
+        "hint": "name ← value"
+      },
+      {
+        "label": "If",
+        "hint": "the condition to test"
+      },
+      {
+        "label": "Otherwise",
+        "hint": "the other branch of the “If”"
+      },
+      {
+        "label": "Loop",
+        "hint": "for each item of …"
+      },
+      {
+        "label": "Display",
+        "hint": "the message to show"
+      },
+      {
+        "label": "Return",
+        "hint": "the value sent back"
+      }
+    ],
+    "es": [
+      {
+        "label": "Acción",
+        "hint": "lo que hace este paso"
+      },
+      {
+        "label": "Definir",
+        "hint": "nombre ← valor"
+      },
+      {
+        "label": "Si",
+        "hint": "la condición a comprobar"
+      },
+      {
+        "label": "Si no",
+        "hint": "el otro caso del «Si»"
+      },
+      {
+        "label": "Bucle",
+        "hint": "para cada elemento de …"
+      },
+      {
+        "label": "Mostrar",
+        "hint": "el mensaje a mostrar"
+      },
+      {
+        "label": "Devolver",
+        "hint": "el valor devuelto"
+      }
+    ]
+  },
+  "myBlocks": {
+    "en": [
+      {
+        "label": "SET",
+        "hint": "name ← incoming data"
+      },
+      {
+        "label": "IF",
+        "hint": "name is empty"
+      },
+      {
+        "label": "DISPLAY",
+        "hint": "\"Hello, stranger!\""
+      },
+      {
+        "label": "OTHERWISE",
+        "hint": "the other branch of the “If”"
+      },
+      {
+        "label": "SET",
+        "hint": "message ← \"Hello \" + name"
+      },
+      {
+        "label": "DISPLAY",
+        "hint": "message"
+      },
+      {
+        "label": "RETURN",
+        "hint": "message"
+      }
+    ],
+    "es": [
+      {
+        "label": "DEFINIR",
+        "hint": "nombre ← dato recibido"
+      },
+      {
+        "label": "SI",
+        "hint": "nombre está vacío"
+      },
+      {
+        "label": "MOSTRAR",
+        "hint": "\"¡Hola, desconocido!\""
+      },
+      {
+        "label": "SI NO",
+        "hint": "el otro caso del «Si»"
+      },
+      {
+        "label": "DEFINIR",
+        "hint": "mensaje ← \"Hola \" + nombre"
+      },
+      {
+        "label": "MOSTRAR",
+        "hint": "mensaje"
+      },
+      {
+        "label": "DEVOLVER",
+        "hint": "mensaje"
+      }
+    ]
+  },
+  "algoEx": {
+    "en": {
+      "saluer": {
+        "title": "Greet a person",
+        "goal": "Greet a person, or say hello to a stranger when the name is missing.",
+        "solved": "The “If” handles the empty case, the “Otherwise” handles the other one, and the message is returned at the end."
+      },
+      "compter": {
+        "title": "Count the words",
+        "goal": "Count how many words a sentence contains, without using a ready-made function.",
+        "solved": "The counter is set up before the loop, incremented inside it, and returned afterwards.",
+        "steps": [
+          {
+            "label": "SET",
+            "text": "sentence ← incoming text"
+          },
+          {
+            "label": "SET",
+            "text": "total ← 0"
+          },
+          {
+            "label": "LOOP",
+            "text": "for each word of sentence"
+          },
+          {
+            "label": "ACTION",
+            "text": "total ← total + 1"
+          },
+          {
+            "label": "DISPLAY",
+            "text": "total"
+          },
+          {
+            "label": "RETURN",
+            "text": "total"
+          }
+        ]
+      },
+      "maximum": {
+        "title": "Find the largest",
+        "goal": "Find the largest number in a list, and handle the empty-list case.",
+        "solved": "The empty list is ruled out first, the first item becomes the candidate, and it is replaced only when something better shows up.",
+        "steps": [
+          {
+            "label": "IF",
+            "text": "the list is empty THEN"
+          },
+          {
+            "label": "RETURN",
+            "text": "nothing — there is no maximum"
+          },
+          {
+            "label": "SET",
+            "text": "largest ← first item"
+          },
+          {
+            "label": "LOOP",
+            "text": "for each following number"
+          },
+          {
+            "label": "IF",
+            "text": "number > largest THEN"
+          },
+          {
+            "label": "ACTION",
+            "text": "largest ← number"
+          },
+          {
+            "label": "RETURN",
+            "text": "largest"
+          }
+        ]
+      },
+      "dicho": {
+        "title": "Binary search",
+        "goal": "Find a value in a sorted list by cutting the range in half at each turn.",
+        "solved": "The two bounds frame the range, the middle is recomputed each turn, and every comparison rules out one half.",
+        "steps": [
+          {
+            "label": "SET",
+            "text": "start ← 0, end ← last index"
+          },
+          {
+            "label": "LOOP",
+            "text": "while start ≤ end"
+          },
+          {
+            "label": "SET",
+            "text": "middle ← (start + end) / 2"
+          },
+          {
+            "label": "IF",
+            "text": "value at middle = target THEN"
+          },
+          {
+            "label": "RETURN",
+            "text": "middle"
+          },
+          {
+            "label": "IF",
+            "text": "value at middle < target THEN"
+          },
+          {
+            "label": "ACTION",
+            "text": "start ← middle + 1"
+          },
+          {
+            "label": "OTHERWISE",
+            "text": "end ← middle - 1"
+          },
+          {
+            "label": "RETURN",
+            "text": "nothing — the target is absent"
+          }
+        ]
+      }
+    },
+    "es": {
+      "saluer": {
+        "title": "Saludar a una persona",
+        "goal": "Saludar a una persona, o decir hola a un desconocido si falta el nombre.",
+        "solved": "El «Si» cubre el caso vacío, el «Si no» trata el otro caso, y al final se devuelve el mensaje."
+      },
+      "compter": {
+        "title": "Contar las palabras",
+        "goal": "Contar cuántas palabras tiene una frase, sin usar una función ya hecha.",
+        "solved": "El contador se inicializa antes del bucle, se incrementa dentro y se devuelve después.",
+        "steps": [
+          {
+            "label": "DEFINIR",
+            "text": "frase ← texto recibido"
+          },
+          {
+            "label": "DEFINIR",
+            "text": "total ← 0"
+          },
+          {
+            "label": "BUCLE",
+            "text": "para cada palabra de frase"
+          },
+          {
+            "label": "ACCIÓN",
+            "text": "total ← total + 1"
+          },
+          {
+            "label": "MOSTRAR",
+            "text": "total"
+          },
+          {
+            "label": "DEVOLVER",
+            "text": "total"
+          }
+        ]
+      },
+      "maximum": {
+        "title": "Encontrar el mayor",
+        "goal": "Encontrar el número mayor de una lista y gestionar el caso de la lista vacía.",
+        "solved": "Primero se descarta la lista vacía, se toma el primero como candidato y solo se sustituye si aparece algo mejor.",
+        "steps": [
+          {
+            "label": "SI",
+            "text": "la lista está vacía ENTONCES"
+          },
+          {
+            "label": "DEVOLVER",
+            "text": "nada — no hay máximo"
+          },
+          {
+            "label": "DEFINIR",
+            "text": "mayor ← primer elemento"
+          },
+          {
+            "label": "BUCLE",
+            "text": "para cada número siguiente"
+          },
+          {
+            "label": "SI",
+            "text": "número > mayor ENTONCES"
+          },
+          {
+            "label": "ACCIÓN",
+            "text": "mayor ← número"
+          },
+          {
+            "label": "DEVOLVER",
+            "text": "mayor"
+          }
+        ]
+      },
+      "dicho": {
+        "title": "Búsqueda binaria",
+        "goal": "Encontrar un valor en una lista ordenada cortando el intervalo por la mitad en cada vuelta.",
+        "solved": "Los dos límites enmarcan el intervalo, el medio se recalcula en cada vuelta y cada comparación elimina una mitad.",
+        "steps": [
+          {
+            "label": "DEFINIR",
+            "text": "inicio ← 0, fin ← último índice"
+          },
+          {
+            "label": "BUCLE",
+            "text": "mientras inicio ≤ fin"
+          },
+          {
+            "label": "DEFINIR",
+            "text": "medio ← (inicio + fin) / 2"
+          },
+          {
+            "label": "SI",
+            "text": "valor en el medio = objetivo ENTONCES"
+          },
+          {
+            "label": "DEVOLVER",
+            "text": "medio"
+          },
+          {
+            "label": "SI",
+            "text": "valor en el medio < objetivo ENTONCES"
+          },
+          {
+            "label": "ACCIÓN",
+            "text": "inicio ← medio + 1"
+          },
+          {
+            "label": "SI NO",
+            "text": "fin ← medio - 1"
+          },
+          {
+            "label": "DEVOLVER",
+            "text": "nada — el objetivo no está"
+          }
+        ]
+      }
+    }
   }
 }

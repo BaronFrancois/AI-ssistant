@@ -215,7 +215,7 @@ html = replaceOnce(
   html,
   'authSheetHint avec erreur',
   `      authSheetHint: s.user ? "Votre progression est liée à ce compte." : "Pour retrouver votre progression sur tous vos appareils.",`,
-  `      authSheetHint: s.authError || (s.user ? "Votre progression est liée à ce compte." : "Pour retrouver votre progression sur tous vos appareils."),
+  `      authSheetHint: s.authError || (s.user ? this.tUi('authLie') : this.tUi('authRetrouver')),
       authHintColor: s.authError ? 'var(--app-danger, #e5484d)' : 'var(--app-muted)',`
 );
 html = replaceOnce(
@@ -428,7 +428,9 @@ html = replaceOnce(
     "      authLabel: s.user ? this.tUi('monCompte') : this.tUi('seConnecter'),\n" +
       "      authTitle: s.user ? this.tUi('monCompte') : this.tUi('authTitre'),"
   );
-  // authSub est déjà traduit plus haut, dans la greffe « badge synchro honnête ».
+  // authSub et authSheetHint sont déjà traduits plus haut, dans les greffes
+  // « badge synchro honnête » et « authSheetHint avec erreur » : les retraduire
+  // ici ferait doublon, et l'assertion d'ancrage le refuserait.
   html = replaceOnce(
     html,
     'préfixe « Étape N »',
@@ -450,6 +452,30 @@ html = replaceOnce(
     "s.activeFile + ' · étape ' + (objIdx + 1) + '/' + milestones.length + ' — ' + obj.title",
     "s.activeFile + this.tUi('voisEtape') + (objIdx + 1) + '/' + milestones.length + ' — ' + obj.title"
   );
+
+  // Libellés de l'atelier Algo construits en JS : compteurs, boutons, statut.
+  // Le contenu (exercices, étapes, palette, blocs) passe par
+  // v3-content-i18n.json ; ceux-ci sont assemblés au rendu.
+  {
+    const j = (label, from, to) => (html = replaceOnce(html, label, from, to));
+    j('compteur d’exercices résolus', "ALGO_EX.length + ' résolus'", "ALGO_EX.length + this.tUi('algoResolus')");
+    j('compteur d’étapes', "e.order.length + ' étapes'", "e.order.length + this.tUi('algoEtapes')");
+    j('bouton « Montre-moi » de l’atelier',
+      `s.algoShow ? "J'écris… (stop)" : "Montre-moi, s'il te plaît"`,
+      "s.algoShow ? this.tUi('algoEcrit') : this.tUi('algoMontre')");
+    j('statut de l’algorithme',
+      "lint.done === 6 ? 'Algorithme complet' : (lint.done === 0 ? 'Rien encore écrit' : 'En cours')",
+      "lint.done === 6 ? this.tUi('algoComplet') : (lint.done === 0 ? this.tUi('algoVide') : this.tUi('algoEnCours'))");
+    j('repères de l’algorithme', '{{ doneCount }} / 6 repères', '{{ doneCount }}{{ tAlgoReperes }}');
+    j('titre de la portée algo',
+      `(s.algoTab === 'mine' ? 'Bac à sable · ' + s.mine.length + ' bloc(s)' : 'Exercice « ' + exById(s.algoExId).title + ' » · ' + filledCount + '/' + s.slots.length + ' posées')`,
+      `(s.algoTab === 'mine' ? this.tUi('algoBac') + s.mine.length + this.tUi('algoBlocs') : this.tUi('algoExo') + exById(s.algoExId).title + this.tUi('algoExoFin') + filledCount + '/' + s.slots.length + this.tUi('algoPosees'))`);
+    // NON TRAITÉ ICI : `orderMsg`, le fil de commentaire de l'atelier. Ce
+    // n'est pas une chaîne mais huit messages distincts, écrits depuis sept
+    // endroits (pose d'une étape, ordre modifié, emplacement attendu…).
+    // Les vider pour « traduire » supprimerait le retour pédagogique : c'est
+    // un sous-lot à part, à faire d'un bloc.
+  }
 
   // Onglet « Mes propres algorithmes » : masqué, pas supprimé. Le bac à sable
   // reste entièrement en place derrière — c'est un attribut et une règle CSS
@@ -752,7 +778,7 @@ html = replaceOnce(
   // catalogue ci-dessus ne couvre que le balisage ; celui-ci est appliqué en
   // place par le pont au changement de langue.
   const contentI18n = JSON.parse(read('scripts/v3-content-i18n.json'));
-  const contentTables = ['modules', 'branches', 'levels', 'themes', 'phases', 'jargon', 'cards', 'cats'];
+  const contentTables = ['modules', 'branches', 'levels', 'themes', 'phases', 'jargon', 'cards', 'cats', 'algoSteps', 'algoEx'];
   const contentCount = contentTables.reduce(
     (n, t) => n + Object.keys((contentI18n[t] || {}).en || {}).length,
     0
@@ -771,6 +797,7 @@ html = replaceOnce(
     'spread i18n dans renderVals',
     '      authOpen: s.authOpen,',
     '      ...this.i18nVals(),\n' +
+      '      tAlgoReperes: this.tUi(\'algoReperes\'),\n' +
       '      tPlanLibre: this.tUi(\'planLibre\'),\n' +
       '      tPlanCompte: this.tUi(\'planCompte\'),\n' +
       '      tSoldeAvant: this.tUi(\'soldeAvant\'),\n' +

@@ -690,6 +690,8 @@
       progSync:   { fr: 'Progression synchronisée', en: 'Progress synced', es: 'Progreso sincronizado' },
       progSave:   { fr: 'Sauvegarder ma progression', en: 'Save my progress', es: 'Guardar mi progreso' },
       progLocale: { fr: 'Progression locale — serveur indisponible', en: 'Progress kept locally — server unavailable', es: 'Progreso local: servidor no disponible' },
+      authLie:    { fr: 'Votre progression est liée à ce compte.', en: 'Your progress is tied to this account.', es: 'Tu progreso está vinculado a esta cuenta.' },
+      authRetrouver: { fr: 'Pour retrouver votre progression sur tous vos appareils.', en: 'So you find your progress again on all your devices.', es: 'Para recuperar tu progreso en todos tus dispositivos.' },
       monCompte:  { fr: 'Mon compte', en: 'My account', es: 'Mi cuenta' },
       seConnecter:{ fr: 'Connexion', en: 'Sign in', es: 'Iniciar sesión' },
       authTitre:  { fr: 'Se connecter pour synchroniser sa progression', en: 'Sign in to sync your progress', es: 'Inicia sesión para sincronizar tu progreso' },
@@ -699,6 +701,19 @@
       portParcours: { fr: 'Parcours',     en: 'Path',          es: 'Ruta' },
       portFiches:   { fr: 'Fiches',       en: 'Cards',         es: 'Fichas' },
       portEditeur:  { fr: 'Éditeur',      en: 'Editor',        es: 'Editor' },
+      algoResolus:  { fr: ' résolus',     en: ' solved',       es: ' resueltos' },
+      algoEtapes:   { fr: ' étapes',      en: ' steps',        es: ' pasos' },
+      algoReperes:  { fr: ' / 6 repères', en: ' / 6 checks',   es: ' / 6 puntos' },
+      algoMontre:   { fr: "Montre-moi, s'il te plaît", en: 'Show me, please', es: 'Muéstrame, por favor' },
+      algoEcrit:    { fr: 'J’écris… (stop)', en: 'Writing… (stop)', es: 'Escribiendo… (parar)' },
+      algoComplet:  { fr: 'Algorithme complet', en: 'Algorithm complete', es: 'Algoritmo completo' },
+      algoVide:     { fr: 'Rien encore écrit', en: 'Nothing written yet', es: 'Nada escrito todavía' },
+      algoEnCours:  { fr: 'En cours',     en: 'In progress',   es: 'En curso' },
+      algoExo:      { fr: 'Exercice « ',  en: 'Exercise “',    es: 'Ejercicio «' },
+      algoExoFin:   { fr: ' » · ',        en: '” · ',          es: '» · ' },
+      algoPosees:   { fr: ' posées',      en: ' placed',       es: ' colocados' },
+      algoBac:      { fr: 'Bac à sable · ', en: 'Sandbox · ',  es: 'Espacio de pruebas · ' },
+      algoBlocs:    { fr: ' bloc(s)',     en: ' block(s)',     es: ' bloque(s)' },
       foldObj:   { fr: "Réduire / ouvrir l'objectif", en: 'Collapse / open the goal', es: 'Contraer / abrir el objetivo' },
       demoPasPrete: {
         fr: "Cette démonstration est écrite pour le script d'entraînement de cette étape, et votre fichier ne le contient pas encore. Ouvrez « Montre-moi » → « Montre-moi la solution », appliquez, puis relancez la démonstration.",
@@ -810,6 +825,57 @@
       // les fiches rendues : leur `cat` restait français pendant que les thèmes
       // passaient en anglais. Seul « Jargon » survivait — le seul mot identique
       // dans les deux langues.
+
+      /* ── Atelier Algo ────────────────────────────────────────────────────
+       * Exercices, étapes, palette et blocs sont des DONNÉES, pas du
+       * balisage : elles échappaient au catalogue et restaient en français
+       * sous un en-tête traduit. Le pseudo-code est du matériel pédagogique —
+       * ses mots-clés suivent la langue, comme le placeholder de l'éditeur
+       * d'algo (BEGIN / INICIO). */
+      patch(typeof EX_STEPS !== 'undefined' ? EX_STEPS : null, 'algoSteps', ['label', 'text']);
+
+      // Palette et blocs sont indexés par position : aucun identifiant.
+      const parIndex = (store, table, champs) => {
+        const liste = ((data[table] || {})[lang]) || null;
+        if (!Array.isArray(store)) return;
+        if (!this._contentFr) this._contentFr = {};
+        store.forEach((obj, i) => {
+          if (!obj) return;
+          const cle = table + ':' + i;
+          if (!this._contentFr[cle]) {
+            const snap = {};
+            for (const f of champs) snap[f] = obj[f];
+            this._contentFr[cle] = snap;
+          }
+          const src = lang === 'fr' ? this._contentFr[cle] : (liste ? liste[i] : null);
+          for (const f of champs) {
+            const v = src && src[f];
+            obj[f] = v != null ? v : this._contentFr[cle][f];
+          }
+        });
+      };
+      parIndex(typeof PALETTE !== 'undefined' ? PALETTE : null, 'palette', ['label', 'hint']);
+      parIndex(typeof MY_BLOCKS !== 'undefined' ? MY_BLOCKS : null, 'myBlocks', ['label', 'hint']);
+
+      if (typeof ALGO_EX !== 'undefined' && Array.isArray(ALGO_EX)) {
+        patch(ALGO_EX, 'algoEx', ['title', 'goal', 'solved']);
+        // Les étapes propres à un exercice (celles qui ne sont pas EX_STEPS,
+        // déjà traduit au-dessus) suivent la même clé, par position.
+        for (const ex of ALGO_EX) {
+          if (!ex || !Array.isArray(ex.steps)) continue;
+          if (typeof EX_STEPS !== 'undefined' && ex.steps === EX_STEPS) continue;
+          const tr = (((data.algoEx || {})[lang] || {})[ex.id] || {}).steps;
+          if (!this._algoStepsFr) this._algoStepsFr = {};
+          if (!this._algoStepsFr[ex.id]) {
+            this._algoStepsFr[ex.id] = ex.steps.map((s) => ({ label: s.label, text: s.text }));
+          }
+          ex.steps.forEach((s, i) => {
+            const src = lang === 'fr' ? this._algoStepsFr[ex.id][i] : (tr ? tr[i] : null);
+            s.label = (src && src.label) != null ? src.label : this._algoStepsFr[ex.id][i].label;
+            s.text = (src && src.text) != null ? src.text : this._algoStepsFr[ex.id][i].text;
+          });
+        }
+      }
 
       // Message d'accueil du mentor : posé dans l'état initial, donc figé en
       // français au chargement. On ne le retraduit que s'il est resté intact
