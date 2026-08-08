@@ -494,6 +494,69 @@
     this.pushOut(lignes.map((l, i) => ({ id: 'o' + tag + '-' + i, kind: l.kind, text: l.text })));
   }
 
+  /* ── Modale Formules ─────────────────────────────────────────────────────
+   * Les trois formules étaient construites en dur, en français, dans
+   * renderVals. Résultat en anglais : un titre traduit au-dessus d'un corps
+   * entièrement français. Une modale mi-traduite est pire qu'une modale non
+   * traduite — le débutant croit que le site est cassé, et c'est l'écran de
+   * conversion.
+   *
+   * Le barème de crédits est aussi rendu visible ici : il existait côté
+   * serveur (+3 retour utile, +10 bug reproductible, 30/mois maximum) sans que
+   * rien ne le dise à l'élève. On l'annonce, sans y toucher.
+   * ──────────────────────────────────────────────────────────────────────── */
+  tPlans(planActuel) {
+    const lang = (this.state && this.state.lang) || 'fr';
+    const T = {
+      fr: {
+        free: { name: 'Découverte', price: 'Gratuit', per: 'pour toujours', qty: '30 coups de main par mois',
+          lines: ['Éditeur, terminal et jalons sans aucune limite', 'Les 23 modules ouverts, aucun verrou', 'Le mentor répond 30 fois par mois', 'Un retour utile rapporte 3 coups de main, un bug reproductible 10'],
+          cta: 'Revenir à Découverte' },
+        sub: { name: 'Abonnement', price: '5,99 €', per: 'par mois, résiliable à tout moment', qty: '500 coups de main par mois',
+          lines: ['Tout Découverte, sans le compteur qui gêne', "Le solde non utilisé s'accumule, sans expirer", 'Mise en pause automatique après un mois sans usage'],
+          cta: 'Choisir l’abonnement' },
+        payg: { name: 'À l’usage', price: '5 €', per: 'une fois, sans prélèvement', qty: '300 coups de main',
+          lines: ['Aucun engagement, aucune carte enregistrée', "Les coups de main n'expirent jamais", 'Rechargeable quand vous voulez'],
+          cta: 'Prendre un pack' },
+        vôtre: 'Votre formule',
+      },
+      en: {
+        free: { name: 'Discovery', price: 'Free', per: 'forever', qty: '30 helping hands a month',
+          lines: ['Editor, terminal and milestones with no limit', 'All 23 modules open, nothing locked', 'The mentor answers 30 times a month', 'A useful report earns 3 helping hands, a reproducible bug 10'],
+          cta: 'Back to Discovery' },
+        sub: { name: 'Subscription', price: '€5.99', per: 'per month, cancel any time', qty: '500 helping hands a month',
+          lines: ['Everything in Discovery, without the counter in the way', 'Unused balance carries over and never expires', 'Pauses itself automatically after a month without use'],
+          cta: 'Choose the subscription' },
+        payg: { name: 'Pay as you go', price: '€5', per: 'once, no recurring charge', qty: '300 helping hands',
+          lines: ['No commitment, no card stored', 'Helping hands never expire', 'Top up whenever you want'],
+          cta: 'Get a pack' },
+        vôtre: 'Your plan',
+      },
+      es: {
+        free: { name: 'Descubrimiento', price: 'Gratis', per: 'para siempre', qty: '30 ayudas al mes',
+          lines: ['Editor, terminal y jalones sin ningún límite', 'Los 23 módulos abiertos, nada bloqueado', 'El mentor responde 30 veces al mes', 'Un comentario útil da 3 ayudas; un fallo reproducible, 10'],
+          cta: 'Volver a Descubrimiento' },
+        sub: { name: 'Suscripción', price: '5,99 €', per: 'al mes, cancelable cuando quieras', qty: '500 ayudas al mes',
+          lines: ['Todo Descubrimiento, sin el contador que estorba', 'El saldo no usado se acumula y no caduca', 'Se pausa sola tras un mes sin uso'],
+          cta: 'Elegir la suscripción' },
+        payg: { name: 'De uso puntual', price: '5 €', per: 'una vez, sin cargo recurrente', qty: '300 ayudas',
+          lines: ['Sin compromiso, sin tarjeta guardada', 'Las ayudas no caducan nunca', 'Recargable cuando quieras'],
+          cta: 'Comprar un paquete' },
+        vôtre: 'Tu plan',
+      },
+    };
+    const t = T[lang] || T.fr;
+    return ['free', 'sub', 'payg'].map((id) => ({
+      id,
+      name: t[id].name,
+      price: t[id].price,
+      per: t[id].per,
+      qty: t[id].qty,
+      lines: t[id].lines,
+      cta: planActuel === id ? t['vôtre'] : t[id].cta,
+    }));
+  }
+
   /** Libellé AFFICHÉ d'une catégorie de fiche. La valeur stockée (`cat`) reste
    *  française : c'est la clé de regroupement des thèmes, elle ne doit jamais
    *  être traduite. Seul ce libellé l'est, au moment du rendu. */
@@ -610,6 +673,32 @@
       current:   { fr: 'En cours',   en: 'In progress', es: 'En curso' },
       todo:      { fr: 'À faire',    en: 'To do',       es: 'Por hacer' },
       all:       { fr: 'Tout',       en: 'All',         es: 'Todo' },
+      plusChoisi: { fr: 'Le plus choisi', en: 'Most chosen', es: 'El más elegido' },
+      planLibre: {
+        fr: "L'éditeur, le terminal et les 23 modules sont ouverts sans limite et sans carte bancaire. Seules les réponses du mentor sont décomptées, parce qu'elles coûtent quelque chose à produire.",
+        en: 'The editor, the terminal and all 23 modules are open with no limit and no card. Only the mentor’s replies are counted, because they cost something to produce.',
+        es: 'El editor, el terminal y los 23 módulos están abiertos sin límite y sin tarjeta. Solo se descuentan las respuestas del mentor, porque cuestan algo producirlas.',
+      },
+      planCompte: {
+        fr: 'Une réponse du mentor : une explication, une analyse de votre code, une démonstration guidée ou une phrase lue à voix haute. Écrire, exécuter, valider un jalon et parcourir les modules ne consomment rien.',
+        en: 'One mentor reply: an explanation, an analysis of your code, a guided walkthrough or a sentence read aloud. Writing, running, validating a milestone and browsing the modules cost nothing.',
+        es: 'Una respuesta del mentor: una explicación, un análisis de tu código, una demostración guiada o una frase leída en voz alta. Escribir, ejecutar, validar un jalón y recorrer los módulos no consumen nada.',
+      },
+      soldeAvant: { fr: ' — il vous reste ', en: ' — you have ', es: ' — te quedan ' },
+      soldeApres: { fr: ' coups de main sur ', en: ' helping hands out of ', es: ' ayudas de ' },
+      soldeFin:   { fr: ' ce mois-ci.', en: ' this month.', es: ' este mes.' },
+      progSync:   { fr: 'Progression synchronisée', en: 'Progress synced', es: 'Progreso sincronizado' },
+      progSave:   { fr: 'Sauvegarder ma progression', en: 'Save my progress', es: 'Guardar mi progreso' },
+      progLocale: { fr: 'Progression locale — serveur indisponible', en: 'Progress kept locally — server unavailable', es: 'Progreso local: servidor no disponible' },
+      monCompte:  { fr: 'Mon compte', en: 'My account', es: 'Mi cuenta' },
+      seConnecter:{ fr: 'Connexion', en: 'Sign in', es: 'Iniciar sesión' },
+      authTitre:  { fr: 'Se connecter pour synchroniser sa progression', en: 'Sign in to sync your progress', es: 'Inicia sesión para sincronizar tu progreso' },
+      etapeN:     { fr: 'Étape ', en: 'Step ', es: 'Paso ' },
+      voisEtape:  { fr: ' · étape ', en: ' · step ', es: ' · paso ' },
+      portAlgo:     { fr: 'Atelier algo', en: 'Algo workshop', es: 'Taller de algoritmos' },
+      portParcours: { fr: 'Parcours',     en: 'Path',          es: 'Ruta' },
+      portFiches:   { fr: 'Fiches',       en: 'Cards',         es: 'Fichas' },
+      portEditeur:  { fr: 'Éditeur',      en: 'Editor',        es: 'Editor' },
       foldObj:   { fr: "Réduire / ouvrir l'objectif", en: 'Collapse / open the goal', es: 'Contraer / abrir el objetivo' },
       demoPasPrete: {
         fr: "Cette démonstration est écrite pour le script d'entraînement de cette étape, et votre fichier ne le contient pas encore. Ouvrez « Montre-moi » → « Montre-moi la solution », appliquez, puis relancez la démonstration.",

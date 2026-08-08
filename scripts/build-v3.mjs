@@ -230,7 +230,7 @@ html = replaceOnce(
   html,
   'badge synchro honnête',
   "      authSub: s.user ? 'Progression synchronisée' : 'Sauvegarder ma progression',",
-  "      authSub: s.user ? (s.syncOff ? 'Progression locale — serveur indisponible' : 'Progression synchronisée') : 'Sauvegarder ma progression',"
+  "      authSub: s.user ? (s.syncOff ? this.tUi('progLocale') : this.tUi('progSync')) : this.tUi('progSave'),"
 );
 html = replaceOnce(
   html,
@@ -358,6 +358,97 @@ html = replaceOnce(
       "        }), () => this.pinTerminal());\n" +
       "      },",
     "      runScript: () => { this.runPythonReal(); },"
+  );
+
+  // Modale Formules : les trois cartes étaient écrites en dur, en français,
+  // dans renderVals. En anglais, cela donnait un titre traduit au-dessus d'un
+  // corps entièrement français — pire qu'une modale non traduite, sur l'écran
+  // de conversion. Le bloc entier passe par tPlans(), qui rend aussi visible
+  // le barème de crédits du feedback.
+  {
+    const deb = html.indexOf('      plans: [');
+    const fin = html.indexOf('].map((p) => ({ ...p,', deb);
+    if (deb < 0 || fin < 0) {
+      throw new Error("[build-v3] ancrage « tableau des formules » introuvable — l'export a changé.");
+    }
+    // `fin + 1` : on saute le crochet fermant du tableau littéral, sinon il
+    // reste orphelin devant `.map(` et casse la page entière.
+    html = html.slice(0, deb) + '      plans: this.tPlans(s.plan)\n      ' + html.slice(fin + 1);
+  }
+  html = replaceOnce(
+    html,
+    'badge « Le plus choisi »',
+    "badge: p.id === 'sub' ? 'Le plus choisi' : ''",
+    "badge: p.id === 'sub' ? this.tUi('plusChoisi') : ''"
+  );
+  html = replaceOnce(
+    html,
+    'libellé de la formule courante',
+    "planLabel: s.plan === 'free' ? 'Découverte' : (s.plan === 'sub' ? 'Abonnement' : 'À l\\u2019usage'),",
+    "planLabel: (this.tPlans(s.plan).find((p) => p.id === s.plan) || {}).name || '',"
+  );
+
+  // Textes restants de la modale Formules et de la barre latérale. Les deux
+  // longs paragraphes et les fragments autour de {{ }} échappent au catalogue
+  // (qui ne templatise que `>texte<` sans interpolation) : on les passe par
+  // des interpolations dédiées.
+  {
+    const texte = (label, from, cle) =>
+      (html = replaceOnce(html, label, '>' + from + '<', '>{{ ' + cle + ' }}<'));
+    texte(
+      'modale Formules — ce qui est gratuit',
+      "L'éditeur, le terminal et les 23 modules sont ouverts sans limite et sans carte bancaire. Seules les réponses du mentor sont décomptées, parce qu'elles coûtent quelque chose à produire.",
+      'tPlanLibre'
+    );
+    texte(
+      'modale Formules — ce qui compte pour un coup de main',
+      'Une réponse du mentor : une explication, une analyse de votre code, une démonstration guidée ou une phrase lue à voix haute. Écrire, exécuter, valider un jalon et parcourir les modules ne consomment rien.',
+      'tPlanCompte'
+    );
+    html = replaceOnce(
+      html,
+      'modale Formules — solde restant',
+      'Formule {{ planLabel }} — il vous reste ',
+      '{{ planLabel }}{{ tSoldeAvant }}'
+    );
+    html = replaceOnce(
+      html,
+      'modale Formules — solde mensuel',
+      ' coups de main sur {{ balanceMonthly }} ce mois-ci.',
+      '{{ tSoldeApres }}{{ balanceMonthly }}{{ tSoldeFin }}'
+    );
+  }
+
+  // Libellés du compte, construits en JS dans renderVals.
+  html = replaceOnce(
+    html,
+    'libellés du bouton de compte',
+    "      authLabel: s.user ? 'Mon compte' : 'Connexion',\n" +
+      "      authTitle: s.user ? 'Mon compte' : 'Se connecter pour synchroniser sa progression',",
+    "      authLabel: s.user ? this.tUi('monCompte') : this.tUi('seConnecter'),\n" +
+      "      authTitle: s.user ? this.tUi('monCompte') : this.tUi('authTitre'),"
+  );
+  // authSub est déjà traduit plus haut, dans la greffe « badge synchro honnête ».
+  html = replaceOnce(
+    html,
+    'préfixe « Étape N »',
+    "'Étape ' + (objIdx + 2) + ' : '",
+    "this.tUi('etapeN') + (objIdx + 2) + ' : '"
+  );
+
+// Deux libellés du panneau mentor, construits en JS : la portée courante
+  // (« Éditeur », « Parcours »…) et la ligne « Je vois : … étape n/N ».
+  html = replaceOnce(
+    html,
+    'portée du mentor',
+    "mentorScope: view === 'algo' ? 'Atelier algo' : (view === 'skills' ? 'Parcours' : (view === 'refs' ? 'Fiches' : 'Éditeur')),",
+    "mentorScope: this.tUi(view === 'algo' ? 'portAlgo' : (view === 'skills' ? 'portParcours' : (view === 'refs' ? 'portFiches' : 'portEditeur'))),"
+  );
+  html = replaceOnce(
+    html,
+    'ligne « Je vois » du mentor',
+    "s.activeFile + ' · étape ' + (objIdx + 1) + '/' + milestones.length + ' — ' + obj.title",
+    "s.activeFile + this.tUi('voisEtape') + (objIdx + 1) + '/' + milestones.length + ' — ' + obj.title"
   );
 
   // Onglet « Mes propres algorithmes » : masqué, pas supprimé. Le bac à sable
@@ -680,6 +771,11 @@ html = replaceOnce(
     'spread i18n dans renderVals',
     '      authOpen: s.authOpen,',
     '      ...this.i18nVals(),\n' +
+      '      tPlanLibre: this.tUi(\'planLibre\'),\n' +
+      '      tPlanCompte: this.tUi(\'planCompte\'),\n' +
+      '      tSoldeAvant: this.tUi(\'soldeAvant\'),\n' +
+      '      tSoldeApres: this.tUi(\'soldeApres\'),\n' +
+      '      tSoldeFin: this.tUi(\'soldeFin\'),\n' +
       '      leftFoldAttr: s.leftOpen ? \'0\' : \'1\',\n' +
       '      objMenuAttr: s.showMenuOpen ? \'1\' : \'0\',\n' +
       '      objFoldAttr: s.objFolded ? \'1\' : \'0\',\n' +

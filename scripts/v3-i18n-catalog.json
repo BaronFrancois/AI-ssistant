@@ -892,5 +892,53 @@
     "fr": "Ferme le bac et envoie votre essai au mentor",
     "en": "Close the sandbox and send your attempt to the mentor",
     "es": "Cierra el espacio de pruebas y envía tu intento al mentor"
+  },
+  {
+    "k": "i_sand_hint",
+    "fr": "Cochez quand c'est fait. Bloqué ? Fermez le bac et demandez au mentor, il voit votre essai.",
+    "en": "Tick it when it is done. Stuck? Close the sandbox and ask the mentor — it can see your attempt.",
+    "es": "Márcalo cuando esté hecho. ¿Atascado? Cierra el espacio de pruebas y pregunta al mentor: ve tu intento."
+  },
+  {
+    "k": "i_imp_files",
+    "fr": "Déposez vos fichiers .py : le mentor les lit, explique le code fichier par fichier et prépare des exercices de compréhension dessus.",
+    "en": "Drop your .py files: the mentor reads them, explains the code file by file, and builds comprehension exercises from it.",
+    "es": "Suelta tus archivos .py: el mentor los lee, explica el código archivo por archivo y prepara ejercicios de comprensión sobre él."
+  },
+  {
+    "k": "i_imp_idea",
+    "fr": "Décrivez ce que vous voulez construire : le mentor le découpe en étapes à votre niveau et crée les fichiers de départ.",
+    "en": "Describe what you want to build: the mentor breaks it into steps at your level and creates the starting files.",
+    "es": "Describe lo que quieres construir: el mentor lo divide en pasos a tu nivel y crea los archivos de partida."
+  },
+  {
+    "k": "i_algo_first",
+    "fr": "Posez une première étape depuis la palette ci-dessus, écrivez ce qu'elle fait, puis demandez à l'IA de la relire.",
+    "en": "Drop a first step from the palette above, write what it does, then ask the AI to review it.",
+    "es": "Coloca un primer paso desde la paleta de arriba, escribe qué hace y luego pide a la IA que lo revise."
+  },
+  {
+    "k": "i_algo_else",
+    "fr": "Un « Sinon » doit toujours suivre un « Si ».",
+    "en": "An “Otherwise” must always follow an “If”.",
+    "es": "Un «Si no» siempre debe seguir a un «Si»."
+  },
+  {
+    "k": "i_plan_rollover",
+    "fr": "Ce que vous ne consommez pas n'est jamais perdu : le solde s'accumule d'un mois sur l'autre, et un mois sans usage met l'abonnement en pause tout seul.",
+    "en": "What you do not use is never lost: the balance carries over from month to month, and a month without use pauses the subscription on its own.",
+    "es": "Lo que no consumes nunca se pierde: el saldo se acumula de un mes a otro, y un mes sin uso pausa la suscripción por sí solo."
+  },
+  {
+    "k": "i_plan_stripe",
+    "fr": "Paiement par Stripe — aucune donnée bancaire ne transite par AIssistant. Résiliation en un clic.",
+    "en": "Payment by Stripe — no card details ever pass through AIssistant. Cancel in one click.",
+    "es": "Pago con Stripe: ningún dato bancario pasa por AIssistant. Cancelación en un clic."
+  },
+  {
+    "k": "i_imp_intro",
+    "fr": "Importez un projet ou proposez une idée : le mentor l'analyse et prépare ici vos questions et exercices personnalisés.",
+    "en": "Import a project or suggest an idea: the mentor analyses it and prepares your personalised questions and exercises here.",
+    "es": "Importa un proyecto o propón una idea: el mentor lo analiza y prepara aquí tus preguntas y ejercicios personalizados."
   }
 ]
