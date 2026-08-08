@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIssistant — mentions légales, CGV et données personnelles</title>
+<meta name="robots" content="index,follow">
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<!--
+  ⚠️ À LIRE AVANT PUBLICATION — ce document est un SQUELETTE, pas un conseil juridique.
+  Je ne suis pas juriste. Tous les passages entre [crochets] doivent être remplis avec
+  vos informations réelles, et l'ensemble relu par une personne compétente avant d'encaisser
+  au-delà de quelques euros. Trois points méritent une attention particulière :
+   1. le régime de TVA (micro-entreprise : mention « TVA non applicable, art. 293 B du CGI ») ;
+   2. le droit de rétractation : pour du contenu numérique fourni immédiatement, l'acheteur
+      doit CONSENTIR EXPRESSÉMENT à l'exécution immédiate et RECONNAÎTRE qu'il perd son droit
+      de rétractation. Il ne suffit pas de l'écrire ici : il faut le recueillir au moment du
+      paiement (Stripe Checkout sait le faire — consent_collection + terms_of_service) ;
+   3. le médiateur de la consommation, obligatoire pour un vendeur en ligne aux consommateurs.
+-->
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b0f14;--panel:#131a22;--ink:#f2f5f8;--ink-2:#a9b4c0;--ink-3:#75818f;
+    --line:rgba(255,255,255,.09);--accent:#5b9dff;
+  }
+  @media (prefers-color-scheme: light){
+    :root{color-scheme:light;--bg:#f7f9fb;--panel:#fff;--ink:#0d1116;--ink-2:#4a5563;--ink-3:#7a8694;
+          --line:rgba(13,17,22,.10);--accent:#1f6feb}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:0 22px}
+  a{color:var(--accent)}
+  header{border-bottom:1px solid var(--line);padding:18px 0;margin-bottom:34px}
+  header .wrap{display:flex;align-items:center;gap:14px}
+  header a.logo{font-weight:800;text-decoration:none;color:var(--ink)}
+  header nav{margin-left:auto;display:flex;gap:16px;font-size:14.5px}
+  header nav a{color:var(--ink-2);text-decoration:none}
+  h1{font-size:28px;letter-spacing:-.02em;margin:0 0 6px}
+  .maj{color:var(--ink-3);font-size:13.5px;margin:0 0 40px}
+  h2{font-size:20px;letter-spacing:-.01em;margin:44px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+  h3{font-size:16px;margin:24px 0 6px}
+  p,li{color:var(--ink-2);font-size:15.5px}
+  ul{padding-left:20px}
+  .todo{background:var(--panel);border:1px solid var(--line);border-left:3px solid #ffb84d;
+        border-radius:8px;padding:12px 14px;margin:14px 0;color:var(--ink-2);font-size:14.5px}
+  code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:13.5px}
+  footer{border-top:1px solid var(--line);margin-top:60px;padding:26px 0 60px;color:var(--ink-3);font-size:14px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="/">AIssistant</a>
+    <nav>
+      <a href="#mentions">Mentions légales</a>
+      <a href="#cgv">CGV</a>
+      <a href="#donnees">Données personnelles</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1>Informations légales</h1>
+  <p class="maj">Dernière mise à jour : [date de publication]</p>
+
+  <h2 id="mentions">Mentions légales</h2>
+
+  <h3>Éditeur du site</h3>
+  <p>
+    [Nom et prénom ou dénomination sociale]<br>
+    [Forme juridique — par exemple : entrepreneur individuel]<br>
+    [Adresse du siège]<br>
+    SIREN / SIRET : [numéro]<br>
+    [Le cas échéant : numéro de TVA intracommunautaire]<br>
+    Contact : [adresse e-mail de contact]
+  </p>
+  <div class="todo">
+    À compléter avec les informations de l'entité qui encaisse les paiements —
+    la même que celle du compte Stripe, sans quoi les factures et le site se contredisent.
+  </div>
+
+  <h3>Directeur de la publication</h3>
+  <p>[Nom et prénom]</p>
+
+  <h3>Hébergement</h3>
+  <p>
+    Le site est hébergé par Google Cloud Platform (Google Cloud EMEA Limited,
+    70 Sir John Rogerson's Quay, Dublin 2, Irlande), sur l'infrastructure Cloud Run,
+    région <code>europe-west1</code> (Belgique). Le nom de domaine est enregistré chez
+    Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis.
+  </p>
+
+  <h3>Propriété intellectuelle</h3>
+  <p>
+    Les contenus pédagogiques, textes, interfaces et éléments graphiques du site sont protégés.
+    Toute reproduction ou réutilisation sans autorisation écrite préalable est interdite.
+    Python est une marque de la Python Software Foundation ; AIssistant n'est ni affilié à
+    cette fondation, ni approuvé par elle.
+  </p>
+
+  <h2 id="cgv">Conditions générales de vente</h2>
+
+  <h3>1. Objet</h3>
+  <p>
+    Les présentes conditions régissent la vente, par [éditeur], de crédits d'utilisation
+    (« coups de main ») donnant accès aux réponses du mentor IA du service AIssistant,
+    accessible à l'adresse <a href="https://aissistant-learn.com">aissistant-learn.com</a>.
+    L'accès à l'éditeur, au terminal et aux modules pédagogiques est gratuit et ne fait pas
+    l'objet des présentes.
+  </p>
+
+  <h3>2. Offres et prix</h3>
+  <p>
+    Trois formules sont proposées : une formule gratuite (30 coups de main par mois,
+    non cumulables), un abonnement mensuel à 5,99 € (500 coups de main par mois, solde
+    cumulable), et un pack ponctuel à 5,00 € (300 coups de main, sans expiration).
+    Les prix sont indiqués en euros, toutes taxes comprises.
+  </p>
+  <div class="todo">
+    Sous le régime de la micro-entreprise, ajouter ici et sur les factures :
+    « TVA non applicable, article 293 B du CGI ». À confirmer selon votre régime réel.
+  </div>
+
+  <h3>3. Paiement</h3>
+  <p>
+    Les paiements sont traités par Stripe Payments Europe, Ltd. Aucune donnée bancaire
+    n'est collectée ni conservée par [éditeur]. La commande est ferme à compter de la
+    confirmation du paiement par Stripe.
+  </p>
+
+  <h3>4. Fourniture et droit de rétractation</h3>
+  <p>
+    Les crédits sont fournis immédiatement après confirmation du paiement. Conformément à
+    l'article L221-28 13° du code de la consommation, le client qui demande expressément
+    l'exécution immédiate de la prestation et reconnaît perdre son droit de rétractation
+    ne peut plus exercer ce droit une fois les crédits mis à disposition. Ce consentement
+    est recueilli au moment du paiement.
+  </p>
+  <div class="todo">
+    Point de vigilance technique : cette clause n'a d'effet que si le consentement est
+    réellement recueilli à la commande. Activer dans Stripe Checkout l'acceptation des
+    conditions générales (<code>consent_collection</code>) et y faire figurer la renonciation.
+  </div>
+
+  <h3>5. Abonnement, durée et résiliation</h3>
+  <p>
+    L'abonnement est mensuel, sans engagement de durée, et résiliable à tout moment depuis
+    le compte client ou par simple demande à [adresse e-mail]. La résiliation prend effet à
+    la fin de la période en cours ; les crédits déjà acquis restent utilisables. Un compte
+    sans usage pendant un mois entraîne la mise en pause automatique de l'abonnement.
+  </p>
+
+  <h3>6. Remboursement</h3>
+  <p>
+    En cas d'indisponibilité prolongée du service ou d'erreur de facturation, [éditeur]
+    procède au remboursement sur demande adressée à [adresse e-mail], sous [délai] jours.
+  </p>
+
+  <h3>7. Responsabilité</h3>
+  <p>
+    AIssistant est un outil pédagogique. Les réponses du mentor sont produites par un
+    modèle de langage et peuvent comporter des erreurs ; elles ne constituent ni un conseil
+    professionnel ni une garantie de résultat. [Éditeur] met en œuvre les moyens
+    raisonnables pour assurer la disponibilité du service, sans garantie de continuité
+    absolue.
+  </p>
+
+  <h3>8. Médiation et droit applicable</h3>
+  <p>
+    Conformément à l'article L612-1 du code de la consommation, le client peut recourir
+    gratuitement au médiateur de la consommation : [nom et coordonnées du médiateur].
+    Les présentes sont soumises au droit français.
+  </p>
+  <div class="todo">
+    L'adhésion à un service de médiation de la consommation est obligatoire pour vendre
+    en ligne à des particuliers en France. À souscrire avant de dépasser les premiers euros.
+  </div>
+
+  <h2 id="donnees">Données personnelles</h2>
+
+  <h3>Ce que nous collectons</h3>
+  <ul>
+    <li>Votre adresse e-mail et un identifiant de compte, lors de la création d'un compte.</li>
+    <li>Votre progression pédagogique : jalons validés, module en cours, langue et thème.</li>
+    <li>Le contenu de vos échanges avec le mentor, le temps de produire la réponse.</li>
+    <li>Vos retours d'utilisation, lorsque vous en envoyez.</li>
+    <li>Pour les visiteurs non connectés : une empreinte technique non nominative servant
+        uniquement à limiter le nombre de réponses gratuites par jour.</li>
+  </ul>
+
+  <h3>Pourquoi</h3>
+  <p>
+    Pour vous permettre de retrouver votre progression sur vos appareils, pour produire les
+    réponses du mentor, pour facturer les formules payantes, et pour corriger les défauts
+    que vous nous signalez. Aucune donnée n'est vendue ni utilisée à des fins publicitaires.
+  </p>
+
+  <h3>Sous-traitants</h3>
+  <ul>
+    <li>Google (Firebase Authentication, Cloud Firestore, Cloud Run, API Gemini) — hébergement,
+        authentification et production des réponses.</li>
+    <li>Stripe — traitement des paiements.</li>
+  </ul>
+  <div class="todo">
+    Préciser si des données sont transférées hors Union européenne et sur quelle base
+    (clauses contractuelles types). Le service tourne en région européenne, mais les API
+    de génération peuvent traiter les requêtes ailleurs — à vérifier et à écrire honnêtement.
+  </div>
+
+  <h3>Durée de conservation</h3>
+  <p>
+    Les données de compte et de progression sont conservées tant que le compte existe, puis
+    supprimées [délai] après sa fermeture. Les données de facturation sont conservées selon
+    les obligations comptables légales.
+  </p>
+
+  <h3>Vos droits</h3>
+  <p>
+    Vous disposez d'un droit d'accès, de rectification, d'effacement, de portabilité et
+    d'opposition. Pour l'exercer, écrivez à [adresse e-mail] ; une réponse vous sera
+    apportée sous un mois. Vous pouvez également saisir la CNIL.
+  </p>
+
+  <h3>Cookies</h3>
+  <p>
+    Le site n'utilise aucun cookie publicitaire ni de mesure d'audience tierce. Seuls des
+    stockages techniques strictement nécessaires sont utilisés : la session de connexion et
+    la mémorisation de votre langue d'affichage.
+  </p>
+  <div class="todo">
+    Cette rédaction suppose l'absence de tout traceur non essentiel. Si un outil de mesure
+    d'audience est ajouté un jour, une bannière de consentement devient obligatoire.
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <a href="/">← AIssistant</a>
+  </div>
+</footer>
+
+</body>
+</html>

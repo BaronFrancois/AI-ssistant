@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIssistant — apprendre Python quand on n'y connaît rien</title>
+<meta name="description" content="Un atelier Python pour grands débutants. Un mentor IA lit votre code, surligne la ligne dont il parle et repart d'où vous êtes bloqué. Gratuit, sans carte bancaire.">
+<meta property="og:title" content="AIssistant — apprendre Python quand on n'y connaît rien">
+<meta property="og:description" content="Un mentor IA qui regarde le même écran que vous. Gratuit, sans carte bancaire.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aissistant-learn.com/">
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b0f14; --panel:#131a22; --panel-2:#182029;
+    --ink:#f2f5f8; --ink-2:#a9b4c0; --ink-3:#75818f;
+    --line:rgba(255,255,255,.09);
+    --accent:#5b9dff; --accent-soft:rgba(91,157,255,.14); --success:#4bde7a;
+  }
+  @media (prefers-color-scheme: light){
+    :root{color-scheme:light;--bg:#f7f9fb;--panel:#fff;--panel-2:#eef2f7;
+          --ink:#0d1116;--ink-2:#4a5563;--ink-3:#7a8694;
+          --line:rgba(13,17,22,.10);--accent:#1f6feb;--accent-soft:rgba(31,111,235,.10);--success:#0ca33f}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;
+       min-height:100svh;display:flex;flex-direction:column}
+  a{color:var(--accent)}
+  .wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ── en-tête ── */
+  header{border-bottom:1px solid var(--line);flex:none}
+  header .wrap{display:flex;align-items:center;gap:14px;height:60px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.01em;
+        text-decoration:none;color:var(--ink);font-size:17px}
+  .logo img{width:26px;height:26px;border-radius:7px}
+  header nav{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  header nav a,header nav button.lien{
+    color:var(--ink-2);text-decoration:none;font:inherit;font-size:14px;background:none;border:0;
+    cursor:pointer;padding:7px 10px;border-radius:8px;white-space:nowrap}
+  header nav a:hover,header nav button.lien:hover{color:var(--ink);background:var(--panel)}
+  .lang{display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;margin-left:4px}
+  .lang button{font:inherit;font-size:12px;font-weight:700;border:0;background:transparent;color:var(--ink-3);
+               border-radius:999px;padding:4px 9px;cursor:pointer}
+  .lang button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+  .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#fff;
+       text-decoration:none;font-weight:700;font-size:15px;border-radius:999px;padding:11px 20px;border:0;
+       cursor:pointer;white-space:nowrap;margin-left:6px}
+  .cta:hover{filter:brightness(1.08)}
+  .cta.grand{font-size:16px;padding:14px 26px}
+
+  /* ── vue unique ── */
+  main{flex:1;display:flex;align-items:center;padding:28px 0}
+  .duo{display:grid;gap:34px;align-items:center}
+  @media(min-width:900px){.duo{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:48px}}
+  h1{font-size:clamp(30px,4.2vw,46px);line-height:1.08;letter-spacing:-.025em;margin:0 0 16px}
+  .lead{font-size:clamp(16px,1.7vw,18.5px);color:var(--ink-2);margin:0 0 24px;max-width:52ch}
+  .note{color:var(--ink-3);font-size:13.5px;margin:16px 0 0}
+  .prix-eclair{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .puce{background:var(--panel);border:1px solid var(--line);border-radius:999px;
+        padding:6px 13px;font-size:13px;color:var(--ink-2)}
+  .puce b{color:var(--ink)}
+
+  .video{background:var(--panel);border:1px solid var(--line);border-radius:16px;aspect-ratio:16/9;
+         display:flex;align-items:center;justify-content:center;color:var(--ink-3);text-align:center;
+         padding:22px;font-size:14.5px;overflow:hidden}
+  .video iframe{width:100%;height:100%;border:0;display:block}
+
+  /* ── tarifs (boîte de dialogue) ── */
+  dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);
+         padding:0;max-width:900px;width:calc(100% - 40px)}
+  dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+  .modale{padding:26px}
+  .modale h2{margin:0 0 6px;font-size:21px;letter-spacing:-.015em}
+  .modale p.sous{margin:0 0 22px;color:var(--ink-2);font-size:14.5px;max-width:70ch}
+  .plans{display:grid;gap:12px}
+  @media(min-width:720px){.plans{grid-template-columns:repeat(3,1fr)}}
+  .plan{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px;
+        display:flex;flex-direction:column;gap:11px;position:relative}
+  .plan.reco{border-color:var(--accent)}
+  .plan .badge{position:absolute;top:-10px;left:16px;background:var(--accent);color:#fff;font-size:10.5px;
+               font-weight:800;letter-spacing:.04em;border-radius:999px;padding:3px 9px;text-transform:uppercase}
+  .plan h3{margin:0;font-size:15px}
+  .plan .prix{font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1}
+  .plan .per{color:var(--ink-3);font-size:12.5px}
+  .plan .qty{background:var(--panel-2);border-radius:9px;padding:8px 10px;font-size:13.5px;font-weight:650}
+  .plan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .plan li{position:relative;padding-left:21px;color:var(--ink-2);font-size:13.5px;line-height:1.45}
+  .plan li::before{content:"";position:absolute;left:3px;top:7px;width:8px;height:4px;
+                   border-left:2px solid var(--success);border-bottom:2px solid var(--success);transform:rotate(-45deg)}
+  .modale .pied{display:flex;align-items:center;gap:14px;margin-top:20px;flex-wrap:wrap}
+  .modale .pied span{color:var(--ink-3);font-size:12.5px}
+  .fermer{margin-left:auto;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+          font:inherit;font-size:14px;border-radius:999px;padding:9px 18px;cursor:pointer}
+
+  footer{flex:none;border-top:1px solid var(--line);padding:14px 0;color:var(--ink-3);font-size:13px}
+  footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+  footer a{color:var(--ink-3);text-decoration:none}
+  footer a:hover{color:var(--ink-2)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="/">
+      <img src="/brand/logo.svg" alt="" onerror="this.style.display='none'">
+      AIssistant
+    </a>
+    <nav>
+      <button class="lien" id="ouvrirTarifs" data-fr="Tarifs" data-en="Pricing">Tarifs</button>
+      <a href="/accueil/legal.html#mentions" data-fr="Mentions légales" data-en="Legal notice">Mentions légales</a>
+      <a href="/accueil/legal.html#cgv" data-fr="CGV" data-en="Terms">CGV</a>
+      <div class="lang" role="group" aria-label="Langue">
+        <button data-lang="fr" aria-pressed="true">FR</button>
+        <button data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <a class="cta" href="/v3/" data-fr="Commencer, c'est gratuit" data-en="Start — it's free">Commencer, c'est gratuit</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap duo">
+    <div>
+      <h1 data-fr="Apprendre Python quand on n'y connaît rien."
+          data-en="Learn Python when you know nothing about it.">Apprendre Python quand on n'y connaît rien.</h1>
+      <p class="lead"
+         data-fr="Les cours supposent que vous savez déjà poser la question. Ici, un mentor IA regarde le même écran que vous : il lit votre code, surligne la ligne dont il parle, et repart d'où vous êtes bloqué."
+         data-en="Most courses assume you already know how to ask the question. Here, an AI mentor looks at the same screen as you: it reads your code, highlights the line it is talking about, and starts from wherever you are stuck.">
+        Les cours supposent que vous savez déjà poser la question. Ici, un mentor IA regarde le même écran que vous : il lit votre code, surligne la ligne dont il parle, et repart d'où vous êtes bloqué.
+      </p>
+      <a class="cta grand" href="/v3/" data-fr="Ouvrir l'atelier" data-en="Open the workshop">Ouvrir l'atelier</a>
+      <div class="prix-eclair">
+        <span class="puce" data-fr="<b>Gratuit</b> — 30 coups de main / mois" data-en="<b>Free</b> — 30 helping hands / month"><b>Gratuit</b> — 30 coups de main / mois</span>
+        <span class="puce" data-fr="<b>5,99 €</b> / mois" data-en="<b>€5.99</b> / month"><b>5,99 €</b> / mois</span>
+        <span class="puce" data-fr="<b>5 €</b> le pack, sans engagement" data-en="<b>€5</b> a pack, no commitment"><b>5 €</b> le pack, sans engagement</span>
+      </div>
+      <p class="note"
+         data-fr="Sans carte bancaire. 23 modules ouverts dès la première seconde. Français, anglais, espagnol."
+         data-en="No card required. All 23 modules open from the first second. French, English, Spanish.">
+        Sans carte bancaire. 23 modules ouverts dès la première seconde. Français, anglais, espagnol.
+      </p>
+    </div>
+
+    <div>
+      <!-- Quand la vidéo est en ligne, remplacez le contenu de .video par :
+           <iframe src="https://www.youtube.com/embed/ID" title="AIssistant" allowfullscreen></iframe> -->
+      <div class="video" data-fr="La vidéo de 3 minutes arrive ici." data-en="The 3-minute video goes here.">La vidéo de 3 minutes arrive ici.</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> AIssistant</span>
+    <a href="/accueil/legal.html#mentions" data-fr="Mentions légales" data-en="Legal notice">Mentions légales</a>
+    <a href="/accueil/legal.html#cgv" data-fr="Conditions générales de vente" data-en="Terms of sale">Conditions générales de vente</a>
+    <a href="/accueil/legal.html#donnees" data-fr="Données personnelles" data-en="Privacy">Données personnelles</a>
+  </div>
+</footer>
+
+<dialog id="tarifs">
+  <div class="modale">
+    <h2 data-fr="Apprendre est gratuit. Seules les réponses du mentor sont comptées."
+        data-en="Learning is free. Only the mentor's replies are counted.">Apprendre est gratuit. Seules les réponses du mentor sont comptées.</h2>
+    <p class="sous"
+       data-fr="L'éditeur, le terminal et les 23 modules sont ouverts sans limite et sans carte bancaire. Une réponse du mentor coûte quelque chose à produire : c'est la seule chose qu'on décompte."
+       data-en="The editor, the terminal and all 23 modules are open with no limit and no card. A mentor reply costs something to produce: that is the only thing we count.">
+      L'éditeur, le terminal et les 23 modules sont ouverts sans limite et sans carte bancaire. Une réponse du mentor coûte quelque chose à produire : c'est la seule chose qu'on décompte.
+    </p>
+
+    <div class="plans">
+      <div class="plan">
+        <h3 data-fr="Découverte" data-en="Discovery">Découverte</h3>
+        <div><div class="prix" data-fr="Gratuit" data-en="Free">Gratuit</div>
+             <div class="per" data-fr="pour toujours" data-en="forever">pour toujours</div></div>
+        <div class="qty" data-fr="30 coups de main par mois" data-en="30 helping hands a month">30 coups de main par mois</div>
+        <ul>
+          <li data-fr="Éditeur, terminal et jalons sans aucune limite" data-en="Editor, terminal and milestones with no limit">Éditeur, terminal et jalons sans aucune limite</li>
+          <li data-fr="Les 23 modules ouverts, aucun verrou" data-en="All 23 modules open, nothing locked">Les 23 modules ouverts, aucun verrou</li>
+          <li data-fr="Un retour utile rapporte 3 coups de main, un bug reproductible 10" data-en="A useful report earns 3 helping hands, a reproducible bug 10">Un retour utile rapporte 3 coups de main, un bug reproductible 10</li>
+        </ul>
+      </div>
+      <div class="plan reco">
+        <span class="badge" data-fr="Le plus choisi" data-en="Most chosen">Le plus choisi</span>
+        <h3 data-fr="Abonnement" data-en="Subscription">Abonnement</h3>
+        <div><div class="prix">5,99 €</div>
+             <div class="per" data-fr="par mois, résiliable à tout moment" data-en="per month, cancel any time">par mois, résiliable à tout moment</div></div>
+        <div class="qty" data-fr="500 coups de main par mois" data-en="500 helping hands a month">500 coups de main par mois</div>
+        <ul>
+          <li data-fr="Tout Découverte, sans le compteur qui gêne" data-en="Everything in Discovery, without the counter in the way">Tout Découverte, sans le compteur qui gêne</li>
+          <li data-fr="Le solde non utilisé s'accumule, sans expirer" data-en="Unused balance carries over and never expires">Le solde non utilisé s'accumule, sans expirer</li>
+          <li data-fr="Mise en pause automatique après un mois sans usage" data-en="Pauses itself automatically after a month without use">Mise en pause automatique après un mois sans usage</li>
+        </ul>
+      </div>
+      <div class="plan">
+        <h3 data-fr="À l'usage" data-en="Pay as you go">À l'usage</h3>
+        <div><div class="prix">5 €</div>
+             <div class="per" data-fr="une fois, sans prélèvement" data-en="once, no recurring charge">une fois, sans prélèvement</div></div>
+        <div class="qty" data-fr="300 coups de main" data-en="300 helping hands">300 coups de main</div>
+        <ul>
+          <li data-fr="Aucun engagement, aucune carte enregistrée" data-en="No commitment, no card stored">Aucun engagement, aucune carte enregistrée</li>
+          <li data-fr="Les coups de main n'expirent jamais" data-en="Helping hands never expire">Les coups de main n'expirent jamais</li>
+          <li data-fr="Rechargeable quand vous voulez" data-en="Top up whenever you want">Rechargeable quand vous voulez</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pied">
+      <span data-fr="Paiement par Stripe — aucune donnée bancaire ne transite par AIssistant. L'achat vaut acceptation des CGV."
+            data-en="Payments by Stripe — no card data ever passes through AIssistant. Purchasing means accepting the terms of sale.">
+        Paiement par Stripe — aucune donnée bancaire ne transite par AIssistant. L'achat vaut acceptation des CGV.
+      </span>
+      <button class="fermer" data-fr="Fermer" data-en="Close">Fermer</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  (function () {
+    // Langue : on détecte, on applique, on retient. Aucune question posée avant
+    // d'avoir montré le produit — un visiteur qui arrive sur un choix repart.
+    var CLE = 'aissistant.lang', DISPO = ['fr', 'en'];
+    function appliquer(l) {
+      document.documentElement.lang = l;
+      var n = document.querySelectorAll('[data-' + l + ']');
+      for (var i = 0; i < n.length; i++) {
+        var v = n[i].getAttribute('data-' + l);
+        // <b> est le seul balisage autorisé dans ces attributs (puces de prix).
+        if (v.indexOf('<b>') >= 0) n[i].innerHTML = v; else n[i].textContent = v;
+      }
+      var b = document.querySelectorAll('.lang button');
+      for (var j = 0; j < b.length; j++) b[j].setAttribute('aria-pressed', String(b[j].dataset.lang === l));
+      try { localStorage.setItem(CLE, l); } catch (e) {}
+    }
+    var retenue = null;
+    try { retenue = localStorage.getItem(CLE); } catch (e) {}
+    var nav = (navigator.language || 'fr').slice(0, 2).toLowerCase();
+    appliquer(DISPO.indexOf(retenue) >= 0 ? retenue : (DISPO.indexOf(nav) >= 0 ? nav : 'fr'));
+    document.querySelector('.lang').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (b) appliquer(b.dataset.lang);
+    });
+
+    // Tarifs : boîte de dialogue native, pour que la page tienne en une vue.
+    var d = document.getElementById('tarifs');
+    document.getElementById('ouvrirTarifs').addEventListener('click', function () { d.showModal(); });
+    d.querySelector('.fermer').addEventListener('click', function () { d.close(); });
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+
+    document.getElementById('year').textContent = String(new Date().getFullYear());
+  })();
+</script>
+</body>
+</html>
