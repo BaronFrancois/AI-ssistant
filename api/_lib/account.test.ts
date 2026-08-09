@@ -1,16 +1,21 @@
 // Tests de la logique pure des comptes/crédits (vague 2).
 // Les transactions Firestore elles-mêmes sont exercées en intégration ;
-// ici on verrouille le barème : solde, roulement mensuel, plafond feedback.
+// ici on verrouille le barème : solde, roulement des périodes, primes,
+// plafond feedback.
 import { describe, expect, it } from 'vitest';
 import {
   AccountUnavailable,
+  appliquerBonus,
   balanceOf,
+  BONUS,
   computeAward,
   decideStripeAction,
   freshUser,
   isInfrastructureError,
-  rollMonth,
+  premierJalonAtteint,
+  rollPeriodes,
   type FeedbackReview,
+  type UserDoc,
 } from './account.js';
 
 const review = (over: Partial<FeedbackReview> = {}): FeedbackReview => ({
@@ -22,13 +27,13 @@ const review = (over: Partial<FeedbackReview> = {}): FeedbackReview => ({
 });
 
 describe('balanceOf', () => {
-  it('compte 30 coups de main gratuits sur un compte neuf', () => {
-    expect(balanceOf(freshUser('a@b.fr'))).toBe(30);
+  it('compte 10 coups de main gratuits par jour sur un compte neuf', () => {
+    expect(balanceOf(freshUser('a@b.fr'))).toBe(10);
   });
 
   it('additionne quota gratuit restant et crédits payés', () => {
-    const u = { ...freshUser(null), freeUsed: 12, paidBalance: 300 };
-    expect(balanceOf(u)).toBe(18 + 300);
+    const u = { ...freshUser(null), freeUsed: 4, paidBalance: 300 };
+    expect(balanceOf(u)).toBe(6 + 300);
   });
 
   it('ne passe jamais le gratuit en négatif', () => {
@@ -37,21 +42,87 @@ describe('balanceOf', () => {
   });
 });
 
-describe('rollMonth', () => {
-  it('ne touche à rien dans le même mois', () => {
-    const u = { ...freshUser(null), freeUsed: 9, fbAwarded: 6, freeMonth: '2026-08', fbMonth: '2026-08' };
-    const r = rollMonth(u, '2026-08');
+describe('rollPeriodes', () => {
+  it('ne touche à rien dans le même jour et le même mois', () => {
+    const u = { ...freshUser(null), freeUsed: 9, fbAwarded: 6, freeDay: '2026-08-09', fbMonth: '2026-08' };
+    const r = rollPeriodes(u, '2026-08-09', '2026-08');
     expect(r.freeUsed).toBe(9);
     expect(r.fbAwarded).toBe(6);
   });
 
-  it('remet à zéro le quota gratuit et le plafond feedback au changement de mois', () => {
-    const u = { ...freshUser(null), freeUsed: 30, fbAwarded: 30, paidBalance: 120, freeMonth: '2026-08', fbMonth: '2026-08' };
-    const r = rollMonth(u, '2026-09');
+  it('remet le quota gratuit à zéro au changement de JOUR, sans toucher au feedback', () => {
+    const u = { ...freshUser(null), freeUsed: 10, fbAwarded: 12, paidBalance: 120, freeDay: '2026-08-09', fbMonth: '2026-08' };
+    const r = rollPeriodes(u, '2026-08-10', '2026-08');
     expect(r.freeUsed).toBe(0);
+    expect(r.freeDay).toBe('2026-08-10');
+    expect(r.fbAwarded).toBe(12);   // plafond feedback : mensuel, pas quotidien
+    expect(r.paidBalance).toBe(120); // les crédits payés n'expirent pas
+  });
+
+  it('remet le plafond feedback à zéro au changement de MOIS', () => {
+    const u = { ...freshUser(null), fbAwarded: 30, freeDay: '2026-08-31', fbMonth: '2026-08' };
+    const r = rollPeriodes(u, '2026-09-01', '2026-09');
     expect(r.fbAwarded).toBe(0);
-    expect(r.freeMonth).toBe('2026-09');
-    expect(r.paidBalance).toBe(120); // les crédits payés ne expirent pas
+  });
+
+  it('migre un compte de l’ancien barème mensuel sans lui faire perdre de quota', () => {
+    // Document d'avant : `freeMonth`, pas de `freeDay`.
+    const ancien = { ...freshUser(null), freeUsed: 30, fbMonth: '2026-08' } as UserDoc;
+    delete (ancien as Partial<UserDoc>).freeDay;
+    const r = rollPeriodes(ancien, '2026-08-10', '2026-08');
+    expect(r.freeUsed).toBe(0);
+    expect(r.freeDay).toBe('2026-08-10');
+  });
+});
+
+describe('appliquerBonus — chaque prime une seule fois', () => {
+  it('crédite le montant du barème et le marque', () => {
+    const u = freshUser('a@b.fr');
+    expect(appliquerBonus(u, 'signup')).toBe(BONUS.signup);
+    expect(u.paidBalance).toBe(BONUS.signup);
+    expect(u.bonus?.signup).toBe(BONUS.signup);
+  });
+
+  it('ne recrédite jamais la même prime', () => {
+    const u = freshUser('a@b.fr');
+    appliquerBonus(u, 'signup');
+    expect(appliquerBonus(u, 'signup')).toBe(0);
+    expect(u.paidBalance).toBe(BONUS.signup);
+  });
+
+  it('les primes sont indépendantes les unes des autres', () => {
+    const u = freshUser('a@b.fr');
+    appliquerBonus(u, 'signup');
+    expect(appliquerBonus(u, 'firstMilestone')).toBe(BONUS.firstMilestone);
+    expect(u.paidBalance).toBe(BONUS.signup + BONUS.firstMilestone);
+  });
+
+  it('la prime survit au roulement de période — ce n’est pas un quota', () => {
+    const u = freshUser('a@b.fr');
+    appliquerBonus(u, 'signup');
+    const r = rollPeriodes(u, '2026-12-25', '2026-12');
+    expect(r.paidBalance).toBe(BONUS.signup);
+    expect(r.bonus?.signup).toBe(BONUS.signup);
+  });
+});
+
+describe('premierJalonAtteint — ne prime que le travail fait seul', () => {
+  it('faux sans progression', () => {
+    expect(premierJalonAtteint(null)).toBe(false);
+    expect(premierJalonAtteint({})).toBe(false);
+    expect(premierJalonAtteint({ doneIds: [] })).toBe(false);
+  });
+
+  it('vrai dès un jalon validé sans aide', () => {
+    expect(premierJalonAtteint({ doneIds: ['a'], doneAssisted: [] })).toBe(true);
+  });
+
+  it('faux si le seul jalon fait l’a été en lisant la solution', () => {
+    expect(premierJalonAtteint({ doneIds: ['a'], doneAssisted: ['a'] })).toBe(false);
+  });
+
+  it('vrai si au moins un jalon sur plusieurs a été fait seul', () => {
+    expect(premierJalonAtteint({ doneIds: ['a', 'b'], doneAssisted: ['a'] })).toBe(true);
   });
 });
 

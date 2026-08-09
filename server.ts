@@ -232,8 +232,10 @@ app.post('/api/progress', async (req: Request, res: Response) => {
   try {
     const user = await authedOr(req);
     if (!user) return res.status(401).json({ error: 'Connexion requise' });
-    await saveProgress(user, req.body?.progress);
-    res.json({ ok: true });
+    // `awarded` : prime du premier jalon franchi seul, 0 les fois suivantes.
+    // L'interface l'annonce quand elle est non nulle.
+    const awarded = await saveProgress(user, req.body?.progress);
+    res.json({ ok: true, awarded });
   } catch (err) {
     if (isAccountDown(err)) return res.status(503).json({ error: 'Comptes indisponibles (Firestore/ADC non configurés)' });
     res.status(500).json({ error: 'sauvegarde impossible' });

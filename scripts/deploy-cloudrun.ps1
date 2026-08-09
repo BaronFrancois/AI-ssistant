@@ -24,7 +24,16 @@ $STRIPE_PRICE_PACK = "price_1U29etEWkhnyRDau8Xr2hq5i"   # pack 5 € — tarif L
 # Passage en live : remplacer ces deux valeurs par les tarifs créés hors
 # sandbox, et ajouter des versions live aux secrets (docs/STRIPE.md §6).
 
-$ENV_VARS = "NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash,GEMINI_LITE_MODEL=gemini-3.5-flash-lite"
+# ── Quota invité ──────────────────────────────────────────────────────────────
+# Coups de main par jour et par IP pour un visiteur SANS compte. Ouvert large
+# pendant la fenêtre du jury : un évaluateur qui explore dix minutes ne doit pas
+# finir sur un mur. Redescendre à 15 après le dépôt.
+# Réglable sans redéployer :
+#   gcloud run services update aissistant --region europe-west1 `
+#     --update-env-vars GUEST_DAILY_LIMIT=15
+$GUEST_DAILY_LIMIT = 30
+
+$ENV_VARS = "NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash,GEMINI_LITE_MODEL=gemini-3.5-flash-lite,GUEST_DAILY_LIMIT=$GUEST_DAILY_LIMIT"
 $SECRETS  = "GEMINI_API_KEY=gemini-api-key:latest"
 if ($STRIPE_PRICE_SUB -and $STRIPE_PRICE_PACK) {
   $ENV_VARS = "$ENV_VARS,STRIPE_PRICE_SUB=$STRIPE_PRICE_SUB,STRIPE_PRICE_PACK=$STRIPE_PRICE_PACK"

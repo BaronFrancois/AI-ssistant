@@ -12,10 +12,15 @@
 // (AccountUnavailable) — les routes renvoient un statut clair et les appels
 // mentor passent SANS décompte : la disponibilité de l'app prime.
 //
-// Barème (aligné sur la modale Formules de la maquette) :
-//   invité        5 coups de main / jour (par IP)
-//   compte free   30 / mois (non cumulables)
-//   crédits payés cumulables, sans expiration (abonnement +500/mois, pack +300)
+// Barème (aligné sur la modale Formules) :
+//   invité        GUEST_DAILY / jour par IP hachée — 15 par défaut, réglable
+//                 par la variable d'environnement GUEST_DAILY_LIMIT
+//   compte free   10 / JOUR, non cumulables (au jour et pas au mois : l'usage
+//                 d'un débutant est en rafales, un plafond mensuel punit la
+//                 séance où le mentor sert le plus)
+//   crédits payés cumulables, sans expiration (abonnement +1500/mois, pack +300)
+//   primes        +20 inscription (e-mail vérifié), +5 premier jalon franchi
+//                 seul, +1 note — une fois chacune
 //   feedback      +3 par retour utile (LLM), +10 si bug reproductible,
 //                 plafond mensuel 30, jamais fondé sur la positivité du ton.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -63,7 +68,9 @@ function getDb(): Promise<Firestore> {
 }
 
 // ── Vérification du jeton Firebase (Authorization: Bearer <idToken>) ────────
-export type AuthedUser = { uid: string; email: string | null };
+/* `emailVerified` conditionne la prime d'inscription : sans elle, la prime se
+ * combine au quota invité pour donner une ferme à comptes jetables. */
+export type AuthedUser = { uid: string; email: string | null; emailVerified: boolean };
 
 export async function verifyBearer(authorization?: string): Promise<AuthedUser | null> {
   const m = /^Bearer (.+)$/.exec(authorization || '');
@@ -72,7 +79,7 @@ export async function verifyBearer(authorization?: string): Promise<AuthedUser |
     await getDb(); // garantit l'app admin initialisée
     const { getAuth } = await import('firebase-admin/auth');
     const decoded = await getAuth().verifyIdToken(m[1]);
-    return { uid: decoded.uid, email: decoded.email ?? null };
+    return { uid: decoded.uid, email: decoded.email ?? null, emailVerified: !!decoded.email_verified };
   } catch (err) {
     // Infrastructure en panne ≠ utilisateur non connecté : rejeter en 503,
     // sinon un porteur de jeton VALIDE reçoit un 401 mensonger.
@@ -86,18 +93,47 @@ export async function verifyBearer(authorization?: string): Promise<AuthedUser |
 }
 
 // ── Profil et solde ─────────────────────────────────────────────────────────
-const FREE_MONTHLY = 30;
-const GUEST_DAILY = 5;
+/* Quota gratuit au JOUR, pas au mois. L'usage d'un débutant est en rafales :
+ * rien pendant une semaine, puis six questions le soir où il bloque. Un
+ * plafond mensuel punit exactement la séance où le mentor sert le plus, et
+ * l'élève garde de l'app le souvenir qu'elle s'est arrêtée là. Une allocation
+ * quotidienne se recharge seule et borne l'abus aussi bien. */
+const FREE_DAILY = 10;
+
+/* Quota invité réglable SANS redéploiement du code (variable d'environnement
+ * du service). Sert à ouvrir grand pendant la fenêtre du jury : un évaluateur
+ * qui explore dix minutes ne doit pas finir sur un mur. */
+const GUEST_DAILY = Math.max(1, Number(process.env.GUEST_DAILY_LIMIT) || 15);
+
+/* Plafond technique de l'abonnement, DÉCLARÉ dans la grille tarifaire. Pas
+ * « illimité » : annoncer illimité avec une limite cachée est une pratique
+ * commerciale trompeuse. Chiffre choisi très au-dessus d'un usage intensif
+ * (50/jour tous les jours), donc jamais atteint en pratique. */
+const SUB_MONTHLY = 1500;
+const PACK_CREDITS = 300;
+
 const FEEDBACK_MONTHLY_CAP = 30;
+
+/* Crédits gagnés. Règle : ne récompenser que ce qu'un robot ne peut pas
+ * produire, et chaque prime UNE SEULE FOIS (trace dans doc.bonus). Le chemin
+ * le plus rapide vers les crédits doit rester d'apprendre Python, jamais de
+ * cliquer — d'où des montants faibles pour les gestes à un clic. */
+export const BONUS = {
+  signup: 20,          // compte créé ET e-mail vérifié : l'action la plus utile
+  firstMilestone: 5,   // premier jalon validé : récompense l'apprentissage
+  rating: 1,           // une note, c'est un clic : ça ne vaut pas un retour écrit
+} as const;
+export type BonusKind = keyof typeof BONUS;
 
 export type UserDoc = {
   email: string | null;
   plan: 'free' | 'sub';
   paidBalance: number;      // crédits achetés/abonnement — cumulables
-  freeUsed: number;         // consommation du quota gratuit du mois
-  freeMonth: string;        // 'YYYY-MM' du compteur ci-dessus
+  freeUsed: number;         // consommation du quota gratuit du JOUR
+  freeDay: string;          // 'YYYY-MM-DD' du compteur ci-dessus
   fbAwarded: number;        // crédits feedback accordés ce mois
   fbMonth: string;
+  bonus?: Partial<Record<BonusKind, number>>; // primes déjà accordées, une fois chacune
   createdAt: number;
   stripeCustomerId?: string; // mapping client Stripe ↔ compte (renouvellements)
   progress?: unknown;
@@ -113,21 +149,40 @@ export function freshUser(email: string | null): UserDoc {
     plan: 'free',
     paidBalance: 0,
     freeUsed: 0,
-    freeMonth: monthKey(),
+    freeDay: dayKey(),
     fbAwarded: 0,
     fbMonth: monthKey(),
     createdAt: Date.now(),
   };
 }
 
-export function rollMonth(u: UserDoc, mk: string = monthKey()): UserDoc {
-  if (u.freeMonth !== mk) { u.freeMonth = mk; u.freeUsed = 0; }
+/** Remet les compteurs périodiques à zéro : le quota gratuit au changement de
+ *  JOUR, le plafond feedback au changement de MOIS. Les crédits payés et les
+ *  primes ne bougent jamais.
+ *
+ *  Migration : les comptes créés sous l'ancien barème mensuel portent
+ *  `freeMonth` et pas `freeDay` — la comparaison échoue, le quota du jour
+ *  repart donc à zéro. C'est le sens voulu, et c'est généreux dans le bon
+ *  sens : personne ne perd de quota au passage. */
+export function rollPeriodes(u: UserDoc, dk: string = dayKey(), mk: string = monthKey()): UserDoc {
+  if (u.freeDay !== dk) { u.freeDay = dk; u.freeUsed = 0; }
   if (u.fbMonth !== mk) { u.fbMonth = mk; u.fbAwarded = 0; }
   return u;
 }
 
 export function balanceOf(u: UserDoc): number {
-  return Math.max(0, FREE_MONTHLY - u.freeUsed) + u.paidBalance;
+  return Math.max(0, FREE_DAILY - u.freeUsed) + u.paidBalance;
+}
+
+/** Accorde une prime, une seule fois par compte. Pure et testable : renvoie le
+ *  montant à créditer (0 si déjà accordée) et marque le document. */
+export function appliquerBonus(u: UserDoc, kind: BonusKind): number {
+  const deja = (u.bonus || {})[kind];
+  if (deja) return 0;
+  const montant = BONUS[kind];
+  u.bonus = { ...(u.bonus || {}), [kind]: montant };
+  u.paidBalance += montant; // cumulable et sans expiration, comme un crédit acheté
+  return montant;
 }
 
 export async function getProfile(user: AuthedUser) {
@@ -135,15 +190,24 @@ export async function getProfile(user: AuthedUser) {
   const ref = db.collection('users').doc(user.uid);
   const snap = await ref.get();
   let doc = (snap.exists ? (snap.data() as UserDoc) : freshUser(user.email));
-  doc = rollMonth(doc);
+  doc = rollPeriodes(doc);
+  /* Prime d'inscription accordée ici plutôt qu'à la création du compte : c'est
+   * le premier endroit où l'on VOIT le jeton, donc où l'on sait si l'e-mail a
+   * été vérifié. Un compte créé aujourd'hui et vérifié demain touche sa prime
+   * demain, au premier chargement — c'est le comportement voulu. */
+  const primeInscription = user.emailVerified ? appliquerBonus(doc, 'signup') : 0;
   await ref.set(doc, { merge: true });
   return {
     uid: user.uid,
     email: doc.email,
     plan: doc.plan,
     balance: balanceOf(doc),
-    freeRemaining: Math.max(0, FREE_MONTHLY - doc.freeUsed),
+    freeRemaining: Math.max(0, FREE_DAILY - doc.freeUsed),
     paidBalance: doc.paidBalance,
+    dailyLimit: FREE_DAILY,
+    bonus: doc.bonus || {},
+    justAwarded: primeInscription || undefined,
+    emailVerified: user.emailVerified,
   };
 }
 
@@ -199,8 +263,8 @@ export async function consumeCredit(user: AuthedUser | null, ip: string):
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     let doc = snap.exists ? (snap.data() as UserDoc) : freshUser(user.email);
-    doc = rollMonth(doc);
-    if (doc.freeUsed < FREE_MONTHLY) {
+    doc = rollPeriodes(doc);
+    if (doc.freeUsed < FREE_DAILY) {
       doc.freeUsed += 1;
     } else if (doc.paidBalance > 0) {
       doc.paidBalance -= 1;
@@ -222,7 +286,7 @@ export async function refundCredit(user: AuthedUser | null): Promise<void> {
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists) return;
-      const doc = rollMonth(snap.data() as UserDoc);
+      const doc = rollPeriodes(snap.data() as UserDoc);
       if (doc.freeUsed > 0) doc.freeUsed -= 1;
       else doc.paidBalance += 1;
       tx.set(ref, doc, { merge: true });
@@ -231,14 +295,34 @@ export async function refundCredit(user: AuthedUser | null): Promise<void> {
 }
 
 // ── Progression ─────────────────────────────────────────────────────────────
-export async function saveProgress(user: AuthedUser, data: unknown): Promise<void> {
+/** Un jalon validé SEUL, sans l'aide de l'IA, est-il présent ? `doneAssisted`
+ *  liste ceux dont l'élève a lu la solution : les primer reviendrait à payer
+ *  quelqu'un pour cliquer « Montre-moi la solution ». */
+export function premierJalonAtteint(data: unknown): boolean {
+  const p = data as { doneIds?: unknown; doneAssisted?: unknown } | null;
+  if (!p || !Array.isArray(p.doneIds)) return false;
+  const assistes = new Set(Array.isArray(p.doneAssisted) ? p.doneAssisted : []);
+  return p.doneIds.some((id) => !assistes.has(id));
+}
+
+export async function saveProgress(user: AuthedUser, data: unknown): Promise<number> {
   const raw = JSON.stringify(data ?? {});
   if (raw.length > 64_000) throw new Error('Progression trop volumineuse');
   const db = await getDb();
-  await db.collection('users').doc(user.uid).set(
-    { progress: JSON.parse(raw), progressUpdatedAt: Date.now() },
-    { merge: true }
-  );
+  const ref = db.collection('users').doc(user.uid);
+  const progress = JSON.parse(raw);
+
+  // Prime au premier jalon franchi seul. Dans la même transaction que
+  // l'écriture : deux sauvegardes concurrentes ne doivent pas la verser deux
+  // fois — `appliquerBonus` est idempotent, la transaction rend le contrôle
+  // atomique.
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const doc = snap.exists ? rollPeriodes(snap.data() as UserDoc) : freshUser(user.email);
+    const prime = premierJalonAtteint(progress) ? appliquerBonus(doc, 'firstMilestone') : 0;
+    tx.set(ref, { ...doc, progress, progressUpdatedAt: Date.now() }, { merge: true });
+    return prime;
+  });
 }
 
 export async function loadProgress(user: AuthedUser): Promise<unknown> {
@@ -331,7 +415,7 @@ export async function submitFeedback(
   const awarded = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     let u = snap.exists ? (snap.data() as UserDoc) : freshUser(user.email);
-    u = rollMonth(u);
+    u = rollPeriodes(u);
     const grant = computeAward(review, u.fbAwarded);
     if (grant > 0) {
       u.fbAwarded += grant;
@@ -451,8 +535,8 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
         const ref = byUid(action.uid);
         const snap = await tx.get(ref);
         let u = snap.exists ? (snap.data() as UserDoc) : freshUser(null);
-        u = rollMonth(u);
-        u.paidBalance += 300;
+        u = rollPeriodes(u);
+        u.paidBalance += PACK_CREDITS;
         if (action.customer) u.stripeCustomerId = action.customer;
         tx.set(ref, u, { merge: true });
       });
@@ -475,9 +559,9 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
       await db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
         let u = snap.exists ? (snap.data() as UserDoc) : freshUser(null);
-        u = rollMonth(u);
+        u = rollPeriodes(u);
         u.plan = 'sub';
-        u.paidBalance += 500;
+        u.paidBalance += SUB_MONTHLY;
         if (action.customer) u.stripeCustomerId = action.customer;
         tx.set(ref, u, { merge: true });
       });

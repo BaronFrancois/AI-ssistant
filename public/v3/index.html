@@ -3512,6 +3512,15 @@ class Component extends DCLogic {
       // Invité : on retient la limite du JOUR pour que le portefeuille cesse
       // d'annoncer un quota mensuel qui ne le concerne pas.
       if (d && d.guest) this.setState({ guestDaily: Number(d.dailyLimit) || 5 });
+      // Compte : la limite du jour vient aussi du serveur, pour que le
+      // portefeuille n'ait aucune constante recopiée à maintenir.
+      if (d && !d.guest) this.setState({ plan: d.plan || 'free', dailyLimit: Number(d.dailyLimit) || 10 });
+      // Prime d'inscription : le serveur ne la renvoie qu'au tour où il la
+      // verse. On l'annonce, sinon un crédit tombe en silence et n'encourage
+      // rien.
+      if (d && d.justAwarded) {
+        this.say(this.tUiN('primeInscription', d.justAwarded), 'bot', this.tUi('monCompte'));
+      }
     }).catch(function () {});
   }
 
@@ -3565,6 +3574,15 @@ class Component extends DCLogic {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ progress: this.collectProgress() }),
+      }).then(async (r) => {
+        // Prime du premier jalon franchi SEUL. Le serveur ne la renvoie qu'au
+        // tour où il la verse ; les sauvegardes suivantes rendent 0.
+        if (!r || !r.ok) return;
+        const d = await r.json().catch(() => null);
+        if (d && d.awarded) {
+          this.say(this.tUiN('primeJalon', d.awarded), 'bot', this.tUi('monCompte'));
+          this.accountRefresh();
+        }
       }).catch(function () {});
     }, 4000);
   }
@@ -3743,11 +3761,11 @@ class Component extends DCLogic {
     const lang = (this.state && this.state.lang) || 'fr';
     const T = {
       fr: {
-        free: { name: 'Découverte', price: 'Gratuit', per: 'pour toujours', qty: '30 coups de main par mois',
-          lines: ['Éditeur, terminal et jalons sans aucune limite', 'Les 23 modules ouverts, aucun verrou', 'Le mentor répond 30 fois par mois', 'Un retour utile rapporte 3 coups de main, un bug reproductible 10'],
+        free: { name: 'Découverte', price: 'Gratuit', per: 'pour toujours', qty: '10 coups de main par jour',
+          lines: ['Éditeur, terminal et jalons sans aucune limite', 'Les 23 modules ouverts, aucun verrou', 'Le compteur se recharge chaque matin', '+20 à la création du compte, +5 au premier jalon réussi seul', 'Un retour utile rapporte 3 coups de main, un bug reproductible 10'],
           cta: 'Revenir à Découverte' },
-        sub: { name: 'Abonnement', price: '5,99 €', per: 'par mois, résiliable à tout moment', qty: '500 coups de main par mois',
-          lines: ['Tout Découverte, sans le compteur qui gêne', "Le solde non utilisé s'accumule, sans expirer", 'Mise en pause automatique après un mois sans usage'],
+        sub: { name: 'Abonnement', price: '5,99 €', per: 'par mois, résiliable à tout moment', qty: 'Le mentor sans compteur',
+          lines: ['Tout Découverte, sans jamais compter ses questions', 'Plafond technique 1 500 par mois — hors de portée d’un usage normal', "Le solde non utilisé s'accumule, sans expirer", 'Mise en pause automatique après un mois sans usage'],
           cta: 'Choisir l’abonnement' },
         payg: { name: 'À l’usage', price: '5 €', per: 'une fois, sans prélèvement', qty: '300 coups de main',
           lines: ['Aucun engagement, aucune carte enregistrée', "Les coups de main n'expirent jamais", 'Rechargeable quand vous voulez'],
@@ -3755,11 +3773,11 @@ class Component extends DCLogic {
         vôtre: 'Votre formule',
       },
       en: {
-        free: { name: 'Discovery', price: 'Free', per: 'forever', qty: '30 helping hands a month',
-          lines: ['Editor, terminal and milestones with no limit', 'All 23 modules open, nothing locked', 'The mentor answers 30 times a month', 'A useful report earns 3 helping hands, a reproducible bug 10'],
+        free: { name: 'Discovery', price: 'Free', per: 'forever', qty: '10 helping hands a day',
+          lines: ['Editor, terminal and milestones with no limit', 'All 23 modules open, nothing locked', 'The counter refills every morning', '+20 when you create your account, +5 on your first milestone solved alone', 'A useful report earns 3 helping hands, a reproducible bug 10'],
           cta: 'Back to Discovery' },
-        sub: { name: 'Subscription', price: '€5.99', per: 'per month, cancel any time', qty: '500 helping hands a month',
-          lines: ['Everything in Discovery, without the counter in the way', 'Unused balance carries over and never expires', 'Pauses itself automatically after a month without use'],
+        sub: { name: 'Subscription', price: '€5.99', per: 'per month, cancel any time', qty: 'The mentor, uncounted',
+          lines: ['Everything in Discovery, without ever counting your questions', 'Technical ceiling 1,500 a month — out of reach of normal use', 'Unused balance carries over and never expires', 'Pauses itself automatically after a month without use'],
           cta: 'Choose the subscription' },
         payg: { name: 'Pay as you go', price: '€5', per: 'once, no recurring charge', qty: '300 helping hands',
           lines: ['No commitment, no card stored', 'Helping hands never expire', 'Top up whenever you want'],
@@ -3767,11 +3785,11 @@ class Component extends DCLogic {
         vôtre: 'Your plan',
       },
       es: {
-        free: { name: 'Descubrimiento', price: 'Gratis', per: 'para siempre', qty: '30 ayudas al mes',
-          lines: ['Editor, terminal y jalones sin ningún límite', 'Los 23 módulos abiertos, nada bloqueado', 'El mentor responde 30 veces al mes', 'Un comentario útil da 3 ayudas; un fallo reproducible, 10'],
+        free: { name: 'Descubrimiento', price: 'Gratis', per: 'para siempre', qty: '10 ayudas al día',
+          lines: ['Editor, terminal y jalones sin ningún límite', 'Los 23 módulos abiertos, nada bloqueado', 'El contador se recarga cada mañana', '+20 al crear la cuenta, +5 al primer jalón superado en solitario', 'Un comentario útil da 3 ayudas; un fallo reproducible, 10'],
           cta: 'Volver a Descubrimiento' },
-        sub: { name: 'Suscripción', price: '5,99 €', per: 'al mes, cancelable cuando quieras', qty: '500 ayudas al mes',
-          lines: ['Todo Descubrimiento, sin el contador que estorba', 'El saldo no usado se acumula y no caduca', 'Se pausa sola tras un mes sin uso'],
+        sub: { name: 'Suscripción', price: '5,99 €', per: 'al mes, cancelable cuando quieras', qty: 'El mentor sin contador',
+          lines: ['Todo Descubrimiento, sin contar nunca tus preguntas', 'Tope técnico de 1500 al mes: fuera del alcance de un uso normal', 'El saldo no usado se acumula y no caduca', 'Se pausa sola tras un mes sin uso'],
           cta: 'Elegir la suscripción' },
         payg: { name: 'De uso puntual', price: '5 €', per: 'una vez, sin cargo recurrente', qty: '300 ayudas',
           lines: ['Sin compromiso, sin tarjeta guardada', 'Las ayudas no caducan nunca', 'Recargable cuando quieras'],
@@ -4131,10 +4149,34 @@ class Component extends DCLogic {
         en: 'Trial mode — {n} of {max} mentor answers left for today.',
         es: 'Modo prueba: te quedan {n} de {max} ayudas para hoy.',
       },
+      /* Formule gratuite : quota JOURNALIER. Annoncer « ce mois-ci » à
+         quelqu'un qu'on recharge demain matin lui cache la bonne nouvelle. */
       walletCompte: {
-        fr: 'Formule {plan} — il vous reste {n} coups de main sur {max} ce mois-ci.',
-        en: 'Plan {plan} — {n} of {max} mentor answers left this month.',
-        es: 'Plan {plan} — te quedan {n} de {max} ayudas este mes.',
+        fr: 'Formule {plan} — il vous reste {n} coups de main sur {max} aujourd’hui. Le compteur repart demain matin.',
+        en: 'Plan {plan} — {n} of {max} mentor answers left today. The counter refills tomorrow morning.',
+        es: 'Plan {plan} — te quedan {n} de {max} ayudas hoy. El contador se recarga mañana por la mañana.',
+      },
+      walletInconnu: {
+        fr: 'Solde indisponible : le serveur de comptes ne répond pas. Vous pouvez continuer à écrire, exécuter et valider — seules les réponses du mentor sont concernées.',
+        en: 'Balance unavailable: the account server is not responding. You can keep writing, running and validating — only mentor replies are affected.',
+        es: 'Saldo no disponible: el servidor de cuentas no responde. Puedes seguir escribiendo, ejecutando y validando; solo afecta a las respuestas del mentor.',
+      },
+      walletAbo: {
+        fr: 'Formule {plan} — le mentor répond sans compteur. Solde technique : {n}.',
+        en: 'Plan {plan} — the mentor answers uncounted. Technical balance: {n}.',
+        es: 'Plan {plan} — el mentor responde sin contador. Saldo técnico: {n}.',
+      },
+      /* Primes. Annoncées par le mentor au moment où elles tombent : un crédit
+         qui arrive en silence n'encourage rien. */
+      primeInscription: {
+        fr: 'Compte créé et e-mail vérifié : +{n} coups de main, offerts une fois. Votre progression est maintenant sauvegardée d’un appareil à l’autre.',
+        en: 'Account created and email verified: +{n} mentor answers, a one-off gift. Your progress is now saved across devices.',
+        es: 'Cuenta creada y correo verificado: +{n} ayudas, una sola vez. Tu progreso ya se guarda entre dispositivos.',
+      },
+      primeJalon: {
+        fr: 'Premier jalon réussi sans l’aide de la solution : +{n} coups de main. C’est le travail qui les rapporte, pas les clics.',
+        en: 'First milestone solved without reading the answer: +{n} mentor answers. It is the work that earns them, not the clicks.',
+        es: 'Primer jalón superado sin leer la solución: +{n} ayudas. Lo que las gana es el trabajo, no los clics.',
       },
       planFree: { fr: 'Découverte', en: 'Free', es: 'Gratuita' },
       planSub:  { fr: 'Abonnement', en: 'Subscription', es: 'Suscripción' },
@@ -4169,9 +4211,22 @@ class Component extends DCLogic {
   walletLine() {
     const s = this.state || {};
     const invite = !s.user && s.guestDaily;
-    const max = invite ? s.guestDaily : (s.plan === 'free' ? 30 : 500);
-    return String(this.tUi(invite ? 'walletInvite' : 'walletCompte'))
-      .replace('{n}', String(s.balance == null ? 0 : s.balance))
+    /* Le maximum vient du SERVEUR (dailyLimit), jamais d'une constante
+       recopiée ici : le quota invité est réglable par variable
+       d'environnement, et le gratuit peut bouger. Une valeur en dur
+       finirait par annoncer autre chose que ce que le serveur applique. */
+    const max = invite ? s.guestDaily : (s.plan === 'sub' ? 1500 : (s.dailyLimit || 10));
+    /* Serveur de comptes injoignable : le solde affiché est encore celui de la
+       maquette (27). L'annoncer donnerait « il vous reste 27 coups de main sur
+       10 » — un chiffre faux ET incohérent. On dit plutôt qu'on ne sait pas. */
+    if (s.syncOff && !invite) return this.tUi('walletInconnu');
+    const cle = invite ? 'walletInvite' : (s.plan === 'sub' ? 'walletAbo' : 'walletCompte');
+    /* Borne de sûreté : le solde ne peut pas dépasser le maximum du jour.
+       Sans elle, tout écart entre l'état local et le serveur produit une
+       phrase absurde. */
+    const reste = Math.max(0, Math.min(s.balance == null ? 0 : s.balance, max));
+    return String(this.tUi(cle))
+      .replace('{n}', String(cle === 'walletAbo' ? (s.balance == null ? 0 : s.balance) : reste))
       .replace('{max}', String(max))
       .replace('{plan}', this.planLabel());
   }
