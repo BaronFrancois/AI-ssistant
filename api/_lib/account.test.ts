@@ -10,6 +10,7 @@ import {
   BONUS,
   computeAward,
   decideStripeAction,
+  estJure,
   freshUser,
   isInfrastructureError,
   premierJalonAtteint,
@@ -103,6 +104,31 @@ describe('appliquerBonus — chaque prime une seule fois', () => {
     const r = rollPeriodes(u, '2026-12-25', '2026-12');
     expect(r.paidBalance).toBe(BONUS.signup);
     expect(r.bonus?.signup).toBe(BONUS.signup);
+  });
+});
+
+describe('estJure — exemption nommée pour l’évaluation', () => {
+  it('faux sans liste ou sans e-mail', () => {
+    expect(estJure('a@b.fr', undefined)).toBe(false);
+    expect(estJure('a@b.fr', '')).toBe(false);
+    expect(estJure(null, 'a@b.fr')).toBe(false);
+    expect(estJure('', 'a@b.fr')).toBe(false);
+  });
+
+  it('vrai pour une adresse listée, insensible à la casse et aux espaces', () => {
+    expect(estJure('Jury@Exemple.com', ' jury@exemple.com ')).toBe(true);
+    expect(estJure('jury@exemple.com', 'a@b.fr, JURY@EXEMPLE.COM ,c@d.fr')).toBe(true);
+  });
+
+  it('faux pour une adresse absente — pas de correspondance partielle', () => {
+    expect(estJure('autre@exemple.com', 'jury@exemple.com')).toBe(false);
+    expect(estJure('jury@exemple.com.attaquant.fr', 'jury@exemple.com')).toBe(false);
+    expect(estJure('ury@exemple.com', 'jury@exemple.com')).toBe(false);
+  });
+
+  it('ignore les entrées vides de la liste', () => {
+    expect(estJure('a@b.fr', ',, ,')).toBe(false);
+    expect(estJure('a@b.fr', 'a@b.fr,,')).toBe(true);
   });
 });
 

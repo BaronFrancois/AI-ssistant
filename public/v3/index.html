@@ -4156,6 +4156,13 @@ class Component extends DCLogic {
         en: 'Plan {plan} — {n} of {max} mentor answers left today. The counter refills tomorrow morning.',
         es: 'Plan {plan} — te quedan {n} de {max} ayudas hoy. El contador se recarga mañana por la mañana.',
       },
+      /* Compte d'évaluation. Sans ce message, un juré voit un solde qui ne
+         bouge pas et se demande si le décompte est cassé. */
+      walletJury: {
+        fr: 'Accès évaluation — aucun décompte. Posez autant de questions que nécessaire.',
+        en: 'Evaluation access — nothing is counted. Ask as many questions as you need.',
+        es: 'Acceso de evaluación: no se descuenta nada. Pregunta cuanto necesites.',
+      },
       walletInconnu: {
         fr: 'Solde indisponible : le serveur de comptes ne répond pas. Vous pouvez continuer à écrire, exécuter et valider — seules les réponses du mentor sont concernées.',
         en: 'Balance unavailable: the account server is not responding. You can keep writing, running and validating — only mentor replies are affected.',
@@ -4220,6 +4227,7 @@ class Component extends DCLogic {
        maquette (27). L'annoncer donnerait « il vous reste 27 coups de main sur
        10 » — un chiffre faux ET incohérent. On dit plutôt qu'on ne sait pas. */
     if (s.syncOff && !invite) return this.tUi('walletInconnu');
+    if (s.plan === 'judge') return this.tUi('walletJury');
     const cle = invite ? 'walletInvite' : (s.plan === 'sub' ? 'walletAbo' : 'walletCompte');
     /* Borne de sûreté : le solde ne peut pas dépasser le maximum du jour.
        Sans elle, tout écart entre l'état local et le serveur produit une

@@ -33,7 +33,25 @@ $STRIPE_PRICE_PACK = "price_1U29etEWkhnyRDau8Xr2hq5i"   # pack 5 € — tarif L
 #     --update-env-vars GUEST_DAILY_LIMIT=15
 $GUEST_DAILY_LIMIT = 30
 
+# ── Accès jury ────────────────────────────────────────────────────────────────
+# Adresses exemptées de tout décompte, separees par des virgules. Le reglement
+# du concours impose un acces « without any restriction » aux organisateurs et
+# aux jures JUSQU'A LA FIN DE LA PERIODE DE JUGEMENT (15 septembre 2026), pas
+# seulement jusqu'au depot.
+# Renseigner l'adresse du compte cree pour l'evaluation, dont les identifiants
+# sont colles dans les « testing instructions » du formulaire Devpost.
+# A VIDER une fois le jugement termine (ou via la commande ci-dessous).
+#   gcloud run services update aissistant --region europe-west1 `
+#     --update-env-vars JUDGE_EMAILS=""
+$JUDGE_EMAILS = ""
+
 $ENV_VARS = "NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash,GEMINI_LITE_MODEL=gemini-3.5-flash-lite,GUEST_DAILY_LIMIT=$GUEST_DAILY_LIMIT"
+if ($JUDGE_EMAILS) {
+  $ENV_VARS = "$ENV_VARS,JUDGE_EMAILS=$JUDGE_EMAILS"
+  Write-Host "Acces jury : ACTIF pour $JUDGE_EMAILS"
+} else {
+  Write-Host "Acces jury : inactif (renseignez JUDGE_EMAILS avant le depot)"
+}
 $SECRETS  = "GEMINI_API_KEY=gemini-api-key:latest"
 if ($STRIPE_PRICE_SUB -and $STRIPE_PRICE_PACK) {
   $ENV_VARS = "$ENV_VARS,STRIPE_PRICE_SUB=$STRIPE_PRICE_SUB,STRIPE_PRICE_PACK=$STRIPE_PRICE_PACK"

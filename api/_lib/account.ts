@@ -125,6 +125,36 @@ export const BONUS = {
 } as const;
 export type BonusKind = keyof typeof BONUS;
 
+/* ── Accès jury ───────────────────────────────────────────────────────────────
+ * Le règlement du concours impose de rendre le produit accessible « free of
+ * charge and WITHOUT ANY RESTRICTION » aux organisateurs et aux jurés jusqu'à
+ * la fin de la période de jugement (15 septembre 2026). Un quota journalier
+ * est une restriction : il faut donc une voie sans compteur.
+ *
+ * Choix de conception, et il compte : c'est une EXEMPTION NOMMÉE, pas un solde
+ * gonflé. Créditer un gros `paidBalance` reviendrait à inscrire des crédits
+ * « achetés » qui n'ont jamais été payés — dans les données mêmes qui servent
+ * à produire les preuves de revenus du dossier. On ne fabrique pas de faux
+ * chiffre d'affaires pour contourner un compteur.
+ *
+ * Piloté par variable d'environnement : révocable après le jugement sans
+ * redéployer, et aucune adresse de juré n'entre dans le dépôt.
+ *   gcloud run services update aissistant --region europe-west1 \
+ *     --update-env-vars JUDGE_EMAILS=jury@exemple.com
+ * ──────────────────────────────────────────────────────────────────────────── */
+const normaliserEmail = (e: string | null | undefined): string => (e || '').trim().toLowerCase();
+
+/** Pure et testable : cet e-mail figure-t-il dans la liste d'exemption ? */
+export function estJure(email: string | null | undefined, liste: string | undefined): boolean {
+  const cible = normaliserEmail(email);
+  if (!cible) return false;
+  return (liste || '')
+    .split(',')
+    .map(normaliserEmail)
+    .filter(Boolean)
+    .includes(cible);
+}
+
 export type UserDoc = {
   email: string | null;
   plan: 'free' | 'sub';
@@ -197,10 +227,14 @@ export async function getProfile(user: AuthedUser) {
    * demain, au premier chargement — c'est le comportement voulu. */
   const primeInscription = user.emailVerified ? appliquerBonus(doc, 'signup') : 0;
   await ref.set(doc, { merge: true });
+  // Le jury voit un compte sans compteur — et le sait, plutôt que de découvrir
+  // un solde qui ne bouge pas et de se demander si l'app est cassée.
+  const jure = estJure(user.email, process.env.JUDGE_EMAILS);
   return {
     uid: user.uid,
     email: doc.email,
-    plan: doc.plan,
+    plan: jure ? 'judge' : doc.plan,
+    judge: jure || undefined,
     balance: balanceOf(doc),
     freeRemaining: Math.max(0, FREE_DAILY - doc.freeUsed),
     paidBalance: doc.paidBalance,
@@ -243,6 +277,13 @@ export async function guestStatus(ip: string): Promise<{
 // Renvoie { allowed, balance } ; balance = solde restant APRÈS décompte.
 export async function consumeCredit(user: AuthedUser | null, ip: string):
   Promise<{ allowed: boolean; balance: number; reason?: string }> {
+  // Jury : aucun décompte, aucune écriture. Placé AVANT toute transaction pour
+  // qu'un juré ne laisse aucune trace dans les compteurs — ses essais ne
+  // doivent fausser ni les quotas ni les relevés d'usage du dossier.
+  if (user && estJure(user.email, process.env.JUDGE_EMAILS)) {
+    return { allowed: true, balance: Number.MAX_SAFE_INTEGER };
+  }
+
   const db = await getDb();
 
   if (!user) {
