@@ -92,7 +92,7 @@ section[data-obj-fold] > div[data-obj-drag]::after {
   height: 4px !important;
   border-style: solid !important;
   border-color: var(--app-muted) !important;
-  opacity: 0.6 !important;
+  opacity: 1 !important; /* cf. « Visibilité des chevrons » en fin de fichier */
   pointer-events: none !important;
   z-index: 6 !important;
 }
@@ -237,7 +237,7 @@ div:has(> [style*="col-resize"])::after {
   height: 4px !important;
   border-style: solid !important;
   border-color: var(--app-muted) !important;
-  opacity: 0.6 !important;
+  opacity: 1 !important; /* cf. « Visibilité des chevrons » en fin de fichier */
   pointer-events: none !important;
   z-index: 3 !important;
 }
@@ -297,3 +297,13 @@ div:has(> [style*="col-resize"]) > button:hover {
     line-height: 1.35 !important;
   }
 }
+
+/* ── Visibilité des chevrons de poignée ──────────────────────────────────────
+   Les doubles chevrons des poignées (redimensionnement des volets, repli de
+   la carte Objectif) étaient dessinés à 0.6 d'opacité. Mesuré en thème clair :
+   var(--app-muted) donne 3,69:1 sur le fond, ce qui tient tout juste le
+   minimum de 3:1 exigé pour un composant d'interface — mais les 0.6 ramenaient
+   le rapport RÉEL autour de 2,2:1. Les chevrons disparaissaient donc en clair
+   et pas en sombre : « les flèches ne s'affichent pas toujours ».
+   Opacité retirée. En thème sombre le même gris reste franc, aucune perte.
+   Ne pas réintroduire d'opacité ici sans remesurer le contraste composité. */

@@ -214,6 +214,117 @@ html = replaceOnce(
   hint: "Ce jalon n'est pas encore ouvert.`
 );
 
+// ── Le Lexique passe en deuxième position, et s'appelle Lexique ─────────────
+// « Connaissances » ne disait pas ce qu'on y trouve — c'est un lexique : des
+// fiches courtes, cherchables par mot-clé. Et il sert pendant qu'on code, pas
+// après : sa place est juste après l'Éditeur, pas en bout de barre.
+{
+  const bouton = (handler) => {
+    const debut = html.indexOf('<button type="button" onClick="{{ ' + handler + ' }}"');
+    if (debut < 0) throw new Error(`[build-v3] onglet « ${handler} » introuvable dans la barre de navigation.`);
+    const fin = html.indexOf('</button>', debut) + '</button>'.length;
+    return { debut, fin, code: html.slice(debut, fin) };
+  };
+  const refs = bouton('goRefs');
+  const algo = bouton('goAlgo');
+  if (!(algo.debut < refs.debut)) {
+    throw new Error("[build-v3] la barre de navigation a changé d'ordre — revoir le déplacement du Lexique.");
+  }
+  // Retirer d'abord la fin, sinon les indices du début glissent.
+  html = html.slice(0, refs.debut) + html.slice(refs.fin);
+  html = html.slice(0, algo.debut) + refs.code + '\n      ' + html.slice(algo.debut);
+  console.log('[build-v3] navigation : Lexique déplacé en deuxième position.');
+}
+// Le libellé suit l'ordre du tableau `nav` de chaque langue : LN[3] est
+// devenu le deuxième onglet rendu, mais reste LN[3] dans la donnée. On
+// renomme la donnée plutôt que de permuter les index — moins de surface.
+html = replaceOnce(
+  html,
+  'libellé du Lexique (FR)',
+  "nav: ['Éditeur', 'Algo', 'Compétences', 'Connaissances']",
+  "nav: ['Éditeur', 'Algo', 'Compétences', 'Lexique']"
+);
+html = replaceOnce(
+  html,
+  'libellé du Lexique (EN)',
+  "nav: ['Editor', 'Algo', 'Skills', 'Knowledge']",
+  "nav: ['Editor', 'Algo', 'Skills', 'Glossary']"
+);
+html = replaceOnce(
+  html,
+  'libellé du Lexique (ES)',
+  "nav: ['Editor', 'Algo', 'Competencias', 'Conocimientos']",
+  "nav: ['Editor', 'Algo', 'Competencias', 'Léxico']"
+);
+html = replaceOnce(
+  html,
+  'étiquette d’écran du Lexique',
+  'data-screen-label="Connaissances"',
+  'data-screen-label="Lexique"'
+);
+html = replaceOnce(
+  html,
+  'visite guidée : mention du Lexique',
+  'Compétences pour la carte, Connaissances pour les fiches.',
+  'Compétences pour la carte, Lexique pour les fiches.'
+);
+
+// ── Espace de travail : plus de fichiers ni de dossiers décoratifs ──────────
+// `outils.py` et le dossier `données` étaient créés vides au démarrage. Ils
+// n'appartiennent à aucun jalon ouvert, encombrent l'arbre du débutant, et
+// `données` restait français en EN/ES. Le jalon `mp-split` demande justement
+// à l'élève de CRÉER outils.py : le pré-créer lui volait son exercice.
+html = replaceOnce(
+  html,
+  'fichiers de départ',
+  `files: { 'main.py': START_CODE, 'outils.py': '# Vos fonctions utilitaires\\n' },`,
+  `files: { 'main.py': START_CODE },`
+);
+html = replaceOnce(html, 'dossiers de départ', `folders: ['données'],`, `folders: [],`);
+
+// ── Légendes de démo restées sur l'ancien nom de paramètre ──────────────────
+// L'anglicisation a renommé `(nom)` et `{nom}`, mais pas le `nom` isolé cité
+// dans les explications : elles désignaient un paramètre qui n'existe plus.
+{
+  const n = html.split('`nom`').length - 1;
+  if (n !== 3) {
+    throw new Error(`[build-v3] légendes « \`nom\` » : ${n} occurrence(s), 3 attendue(s).`);
+  }
+  html = html.split('`nom`').join('`name`');
+}
+
+// ── La bulle de démo ne masque plus la ligne qu'elle commente ───────────────
+// Elle se posait « à droite du mot surligné ». Sur un éditeur large, à droite
+// du mot, c'est encore en plein milieu du code : la bulle recouvrait la ligne
+// visée et ses voisines, et on ne voyait plus de quelle ligne on parlait.
+// Elle se pose maintenant après la plus LONGUE ligne affichée — largeur
+// calculée avec les constantes de l'éditeur (CHAR_W, PAD_L), pas mesurée au
+// DOM. Le repli latéral/vertical d'origine reste en place pour les cibles
+// hors éditeur (bouton Run, barre de navigation).
+html = replaceOnce(
+  html,
+  'placement de la bulle de démo',
+  `  placeCaption(rect) {
+    const W = 272, margin = 16;
+    const vTop = Math.max(12, Math.min(rect.top + rect.height / 2 - 40, window.innerHeight - 130));
+    if (window.innerWidth - (rect.left + rect.width) >= W + margin) return { top: vTop, left: rect.left + rect.width + margin };`,
+  `  placeCaption(rect) {
+    const W = 272, margin = 16;
+    const vTop = Math.max(12, Math.min(rect.top + rect.height / 2 - 40, window.innerHeight - 130));
+    let planche = rect.left + rect.width + margin;
+    const hote = this.codeHost();
+    if (hote) {
+      const h = hote.getBoundingClientRect();
+      const dansLeCode = rect.left >= h.left && rect.left < h.right && rect.top >= h.top && rect.top < h.bottom;
+      if (dansLeCode) {
+        const colonnes = String(this.state.code || '').split('\\n').reduce((m, l) => Math.max(m, l.length), 0);
+        const apresLeCode = h.left + PAD_L + colonnes * CHAR_W + margin;
+        planche = Math.max(planche, Math.min(apresLeCode, h.right - W - 12));
+      }
+    }
+    if (window.innerWidth - planche >= W + 12) return { top: vTop, left: planche };`
+);
+
 // ── Garde de migration sur le changement de langue ──────────────────────────
 // Le design régénérait main.py à CHAQUE bascule de langue, sans regarder ce
 // qu'il contenait : un élève qui avait déjà écrit voyait son fichier remplacé
@@ -284,6 +395,22 @@ html = replaceOnce(
   'badge synchro honnête',
   "      authSub: s.user ? 'Progression synchronisée' : 'Sauvegarder ma progression',",
   "      authSub: s.user ? (s.syncOff ? this.tUi('progLocale') : this.tUi('progSync')) : this.tUi('progSave'),"
+);
+// Portefeuille : la phrase du design était figée en français ET annonçait un
+// quota MENSUEL (« sur 30 ce mois-ci ») à un invité, dont le quota est
+// journalier. Une seule interpolation, calculée par le pont (walletLine), qui
+// traduit et distingue invité / compte.
+html = replaceOnce(
+  html,
+  'phrase portefeuille traduite et honnête',
+  'Formule {{ planLabel }} — il vous reste <strong>{{ balance }}</strong> coups de main sur {{ balanceMonthly }} ce mois-ci.',
+  '{{ walletLine }}'
+);
+html = replaceOnce(
+  html,
+  'walletLine dans renderVals',
+  "      balanceMonthly: s.plan === 'free' ? 30 : 500,",
+  "      balanceMonthly: s.plan === 'free' ? 30 : 500,\n      walletLine: this.walletLine ? this.walletLine() : '',"
 );
 html = replaceOnce(
   html,
@@ -458,18 +585,14 @@ html = replaceOnce(
       'Une réponse du mentor : une explication, une analyse de votre code, une démonstration guidée ou une phrase lue à voix haute. Écrire, exécuter, valider un jalon et parcourir les modules ne consomment rien.',
       'tPlanCompte'
     );
-    html = replaceOnce(
-      html,
-      'modale Formules — solde restant',
-      'Formule {{ planLabel }} — il vous reste ',
-      '{{ planLabel }}{{ tSoldeAvant }}'
-    );
-    html = replaceOnce(
-      html,
-      'modale Formules — solde mensuel',
-      ' coups de main sur {{ balanceMonthly }} ce mois-ci.',
-      '{{ tSoldeApres }}{{ balanceMonthly }}{{ tSoldeFin }}'
-    );
+    // La phrase du solde était découpée en fragments (tSoldeAvant / tSoldeApres
+    // / tSoldeFin) pour être traduite. Elle est désormais produite d'un bloc par
+    // le pont (walletLine), plus haut dans ce fichier, pour deux raisons :
+    //   — un invité y lisait « sur 30 ce mois-ci », alors que son quota est
+    //     journalier : la promesse ne tenait pas jusqu'au soir ;
+    //   — découper une phrase en fragments impose l'ordre des mots du français
+    //     aux deux autres langues, ce que tUiN évite partout ailleurs.
+    // Les clés soldeAvant / soldeApres / soldeFin du catalogue ne servent plus.
   }
 
   // Libellés du compte, construits en JS dans renderVals.
@@ -900,9 +1023,6 @@ html = replaceOnce(
       '      tAlgoReperes: this.tUi(\'algoReperes\'),\n' +
       '      tPlanLibre: this.tUi(\'planLibre\'),\n' +
       '      tPlanCompte: this.tUi(\'planCompte\'),\n' +
-      '      tSoldeAvant: this.tUi(\'soldeAvant\'),\n' +
-      '      tSoldeApres: this.tUi(\'soldeApres\'),\n' +
-      '      tSoldeFin: this.tUi(\'soldeFin\'),\n' +
       '      leftFoldAttr: s.leftOpen ? \'0\' : \'1\',\n' +
       '      objMenuAttr: s.showMenuOpen ? \'1\' : \'0\',\n' +
       '      objFoldAttr: s.objFolded ? \'1\' : \'0\',\n' +
