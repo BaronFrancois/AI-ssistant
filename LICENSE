@@ -1,0 +1,63 @@
+AIssistant — All rights reserved
+Copyright (c) 2026 [Nom ou dénomination de l'éditeur — à compléter]
+
+================================================================================
+ENGLISH
+================================================================================
+
+This repository contains proprietary software and proprietary educational
+content: source code, build tooling, exercises, lesson material, mentor
+prompts, texts, translations and design assets.
+
+All rights are reserved. No licence, express or implied, is granted to any
+person to use, copy, modify, merge, publish, distribute, sublicense, or sell
+copies of this software or its content, in whole or in part, without the prior
+written authorisation of the copyright holder.
+
+EVALUATION GRANT — "Build with Gemini" (XPRIZE / Devpost)
+For the sole purpose of evaluating the submission to the "Build with Gemini"
+competition, the organisers, their personnel and the appointed judges are
+granted a non-exclusive, non-transferable and revocable right to access, read,
+build, run and assess this repository until the end of the judging period.
+This grant transfers no ownership, and does not permit redistribution,
+publication or any commercial use.
+
+THIRD-PARTY COMPONENTS
+Dependencies retain their own licences; see package.json and the dependency
+manifests. Python is a trademark of the Python Software Foundation; this
+project is neither affiliated with nor endorsed by that foundation.
+
+NO WARRANTY
+The software is provided "as is", without warranty of any kind, express or
+implied. The copyright holder shall not be liable for any claim, damages or
+other liability arising from the software or its use.
+
+Contact: [adresse e-mail de contact — à compléter]
+
+================================================================================
+FRANÇAIS (résumé — la version anglaise fait foi)
+================================================================================
+
+Ce dépôt contient un logiciel et des contenus pédagogiques propriétaires :
+code source, outils de construction, exercices, matériel de cours, consignes du
+mentor, textes, traductions et éléments graphiques.
+
+Tous droits réservés. Aucune autorisation d'utiliser, copier, modifier,
+publier, distribuer, sous-licencier ou vendre tout ou partie de ce logiciel et
+de ses contenus n'est accordée sans accord écrit préalable du titulaire des
+droits.
+
+Exception d'évaluation : dans le seul but de juger la candidature au concours
+« Build with Gemini », les organisateurs et les jurés désignés disposent d'un
+droit non exclusif, non transférable et révocable d'accéder à ce dépôt, de le
+lire, de le construire, de l'exécuter et de l'évaluer jusqu'à la fin de la
+période de jugement. Ce droit n'emporte aucun transfert de propriété et
+n'autorise ni la redistribution ni un usage commercial.
+
+Les dépendances tierces restent régies par leurs propres licences.
+
+--------------------------------------------------------------------------------
+Note : ce fichier est un modèle, rédigé sans conseil juridique. Complétez les
+deux champs entre crochets, et faites-le relire par un conseil avant d'engager
+une négociation avec un partenaire institutionnel.
+--------------------------------------------------------------------------------

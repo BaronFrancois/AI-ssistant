@@ -25,3 +25,6 @@ AIssistant screens redesign.zip
 # d'emploi est versionné, pour que le dossier existe dans un clone neuf.
 .retours/*
 !.retours/LISEZ-MOI.md
+
+# Exports Claude Design (archives lourdes, hors build)
+claude_design/

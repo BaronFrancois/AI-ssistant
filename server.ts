@@ -10,6 +10,7 @@ import {
   consumeCredit,
   createCheckout,
   getProfile,
+  guestStatus,
   handleStripeWebhook,
   loadProgress,
   refundCredit,
@@ -204,7 +205,11 @@ const isAccountDown = (err: unknown): boolean => isInfrastructureError(err);
 app.get('/api/me', async (req: Request, res: Response) => {
   try {
     const user = await authedOr(req);
-    if (!user) return res.status(401).json({ error: 'Connexion requise' });
+    // Invité : on répond, avec le quota RÉEL du jour. Un 401 ici obligeait
+    // l'interface à afficher la valeur de maquette (27) jusqu'à la première
+    // réponse du mentor — le visiteur croyait avoir 27 coups de main et se
+    // faisait refuser au 6e. Lecture seule : rien n'est décompté.
+    if (!user) return res.json(await guestStatus(req.ip || '0.0.0.0'));
     res.json(await getProfile(user));
   } catch (err) {
     if (isAccountDown(err)) return res.status(503).json({ error: 'Comptes indisponibles (Firestore/ADC non configurés)' });

@@ -42,6 +42,7 @@
     --app-accent: #0058bd; --app-accent-strong: #5e42cc; --app-accent-soft: rgba(0,88,189,0.11);
     --app-success: #0e8b14; --app-danger: #b42318;
     --app-shadow: rgba(60,55,48,0.12); --app-shadow-strong: rgba(60,55,48,0.20);
+    --app-handle: #d6d3ce; --app-handle-fg: #45413b; --app-success-fg: #ffffff;
     --app-field: #f4f3f1; --app-objective: #efedea; --app-sunken: #dedbd7; --app-sunken-shadow: inset 0 2px 5px rgba(60,55,48,0.20);
     --acc-blue: #0058bd; --acc-violet: #5e42cc; --acc-green: #0e8b14; --acc-amber: #725c00;
     --acc-indigo: #6366f1; --acc-pink: #ec4899; --acc-teal: #14b8a6; --acc-orange: #f59e0b;
@@ -62,6 +63,7 @@
     --app-accent: #61b4ff; --app-accent-strong: #0a84ff; --app-accent-soft: rgba(10,132,255,0.13);
     --app-success: #4bde7a; --app-danger: #ff8a7a;
     --app-shadow: rgba(0,0,0,0.40); --app-shadow-strong: rgba(0,0,0,0.60);
+    --app-handle: #333c4c; --app-handle-fg: #c8d0dc; --app-success-fg: #06210f;
     --app-field: linear-gradient(#1d222c,#14181f); --app-objective: rgba(255,255,255,0.075); --app-sunken: rgba(0,0,0,0.32); --app-sunken-shadow: inset 0 2px 6px rgba(0,0,0,0.55);
     --acc-blue: #61b4ff; --acc-violet: #bda5ff; --acc-green: #4bde7a; --acc-amber: #f2bd6a;
     --acc-indigo: #a3abff; --acc-pink: #ff97c6; --acc-teal: #55dcc8; --acc-orange: #f5c26b;
@@ -103,19 +105,20 @@
       <span>Python</span>
     </div>
 
-    <nav data-demo-target="nav" style="display:flex;align-items:center;gap:5px;padding:4px;border:1px solid var(--app-border);border-radius:999px;background:var(--app-panel-muted)">
-      <button type="button" onClick="{{ goIde }}" style="display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 20px;border:0;border-radius:999px;background:{{ tabIdeBg }};color:{{ tabIdeFg }};box-shadow:{{ tabIdeSh }};font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer">
+    <nav data-demo-target="nav" style="display:flex;align-items:center;gap:5px;padding:4px;border:0;border-radius:999px;background:transparent">
+      <button type="button" onClick="{{ goIde }}" style="display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 20px;border:0;border-radius:999px;background:{{ tabIdeBg }};color:var(--app-text);box-shadow:{{ tabIdeSh }};font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer">
         <span class="mso" style="font-size:19px">code</span>{{ navIde }}
       </button>
-      <button type="button" onClick="{{ goAlgo }}" style="display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 20px;border:0;border-radius:999px;background:{{ tabAlgoBg }};color:{{ tabAlgoFg }};box-shadow:{{ tabAlgoSh }};font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer">
-        <span class="mso" style="font-size:19px">account_tree</span>{{ navAlgo }}
-      </button>
-      <button type="button" onClick="{{ goSkills }}" style="display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 20px;border:0;border-radius:999px;background:{{ tabSkillsBg }};color:{{ tabSkillsFg }};box-shadow:{{ tabSkillsSh }};font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer">
-        <span class="mso" style="font-size:19px">school</span>{{ navSkills }}
-      </button>
-      <button type="button" onClick="{{ goRefs }}" style="display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 20px;border:0;border-radius:999px;background:{{ tabRefsBg }};color:{{ tabRefsFg }};box-shadow:{{ tabRefsSh }};font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer">
+      <button type="button" onClick="{{ goRefs }}" style="display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 20px;border:0;border-radius:999px;background:{{ tabRefsBg }};color:var(--app-text);box-shadow:{{ tabRefsSh }};font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer">
         <span class="mso" style="font-size:19px">menu_book</span>{{ navRefs }}
       </button>
+      <button type="button" onClick="{{ goAlgo }}" style="display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 20px;border:0;border-radius:999px;background:{{ tabAlgoBg }};color:var(--app-text);box-shadow:{{ tabAlgoSh }};font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer">
+        <span class="mso" style="font-size:19px">account_tree</span>{{ navAlgo }}
+      </button>
+      <button type="button" onClick="{{ goSkills }}" style="display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 20px;border:0;border-radius:999px;background:{{ tabSkillsBg }};color:var(--app-text);box-shadow:{{ tabSkillsSh }};font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer">
+        <span class="mso" style="font-size:19px">school</span>{{ navSkills }}
+      </button>
+      
     </nav>
 
     <div style="display:flex;align-items:center;gap:8px">
@@ -153,6 +156,8 @@
     </button>
     </div>
   </header>
+
+  <div style="flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0 16px 8px;font-size:11px;line-height:1.4;color:var(--app-muted);text-align:center;text-wrap:pretty">{{ navHint }}</div>
 
   <sc-if value="{{ playOpen }}" hint-placeholder-val="{{ false }}">
   <div onClick="{{ closePlay }}" style="position:fixed;inset:0;z-index:9600;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,0.42);backdrop-filter:blur(14px) saturate(0.9);-webkit-backdrop-filter:blur(14px) saturate(0.9)">
@@ -272,21 +277,53 @@
 
       <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ true }}">
         <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;gap:5px;padding:4px;border-radius:999px;background:var(--app-sunken);box-shadow:var(--app-sunken-shadow)">
+            <button type="button" onClick="{{ setAuthIn }}" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;border:0;border-radius:999px;background:transparent;color:{{ authTabInFg }};font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;box-shadow:{{ authTabInSh }};transition:box-shadow .12s ease,color .12s ease">
+              <span class="mso" style="font-size:16px">login</span>J'ai déjà un compte
+            </button>
+            <button type="button" onClick="{{ setAuthUp }}" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;border:0;border-radius:999px;background:transparent;color:{{ authTabUpFg }};font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;box-shadow:{{ authTabUpSh }};transition:box-shadow .12s ease,color .12s ease">
+              <span class="mso" style="font-size:16px">person_add</span>Créer un compte
+            </button>
+          </div>
           <label style="display:flex;flex-direction:column;gap:5px">
             <span style="font-size:9.5px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--app-muted)">Adresse e-mail</span>
             <input onChange="{{ onAuthEmail }}" value="{{ authEmail }}" type="email" autoComplete="email" placeholder="vous@exemple.fr" style="height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--app-sunken);color:var(--app-text);font-family:Inter,sans-serif;font-size:12.5px;outline:none;box-shadow:var(--app-sunken-shadow)">
           </label>
           <label style="display:flex;flex-direction:column;gap:5px">
-            <span style="font-size:9.5px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--app-muted)">Mot de passe</span>
-            <input onChange="{{ onAuthPass }}" value="{{ authPass }}" type="password" autoComplete="current-password" placeholder="••••••••" style="height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--app-sunken);color:var(--app-text);font-family:Inter,sans-serif;font-size:12.5px;outline:none;box-shadow:var(--app-sunken-shadow)">
+            <span style="font-size:9.5px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--app-muted)">{{ authPassLabel }}</span>
+            <input onChange="{{ onAuthPass }}" value="{{ authPass }}" type="password" autoComplete="{{ authPassAuto }}" placeholder="••••••••" style="height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--app-sunken);color:var(--app-text);font-family:Inter,sans-serif;font-size:12.5px;outline:none;box-shadow:var(--app-sunken-shadow)">
           </label>
+          <sc-if value="{{ authIsUp }}" hint-placeholder-val="{{ false }}">
+            <label style="display:flex;flex-direction:column;gap:5px">
+              <span style="font-size:9.5px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--app-muted)">Confirmer le mot de passe</span>
+              <input onChange="{{ onAuthPass2 }}" value="{{ authPass2 }}" type="password" autoComplete="new-password" placeholder="••••••••" style="height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--app-sunken);color:var(--app-text);font-family:Inter,sans-serif;font-size:12.5px;outline:none;box-shadow:var(--app-sunken-shadow)">
+            </label>
+            <sc-if value="{{ authMismatch }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--app-danger)">
+                <span class="mso" style="font-size:15px">error</span>Les deux mots de passe ne sont pas identiques.
+              </div>
+            </sc-if>
+            <div style="display:flex;flex-direction:column;gap:5px;padding:11px 13px;border-radius:14px;background:var(--app-panel-muted)">
+              <span style="font-size:9.5px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--app-muted)">Avec un compte</span>
+              <span style="display:flex;align-items:center;gap:7px;font-size:11.5px;line-height:1.4;color:var(--app-text-soft)"><span class="mso" style="font-size:15px;color:var(--app-success)">check</span>Votre progression vous suit d'un appareil à l'autre.</span>
+              <span style="display:flex;align-items:center;gap:7px;font-size:11.5px;line-height:1.4;color:var(--app-text-soft)"><span class="mso" style="font-size:15px;color:var(--app-success)">check</span>Vos fichiers et vos jalons validés sont conservés.</span>
+            </div>
+          </sc-if>
           <button type="button" onClick="{{ signIn }}" disabled="{{ authCannot }}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;margin-top:2px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;opacity:{{ authOpacity }};box-shadow:var(--glass-raise),var(--halo);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
-            <span class="mso" style="font-size:17px;color:var(--app-accent)">login</span>Se connecter
+            <span class="mso" style="font-size:17px;color:var(--app-accent)">{{ authCtaIcon }}</span>{{ authCta }}
           </button>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:2px">
-            <span style="font-size:10.5px;color:var(--app-muted)">Pas encore de compte ?</span>
-            <button type="button" onClick="{{ signIn }}" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">Créer un compte</button>
-          </div>
+          <sc-if value="{{ authIsIn }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:2px">
+              <span style="font-size:10.5px;color:var(--app-muted)">Pas encore de compte ?</span>
+              <button type="button" onClick="{{ setAuthUp }}" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)"><span class="mso" style="font-size:15px;color:var(--app-accent)">person_add</span>Créer un compte</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ authIsUp }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:2px">
+              <span style="font-size:10.5px;color:var(--app-muted)">Vous avez déjà un compte ?</span>
+              <button type="button" onClick="{{ setAuthIn }}" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)"><span class="mso" style="font-size:15px;color:var(--app-accent)">login</span>Se connecter</button>
+            </div>
+          </sc-if>
           <div style="padding-top:4px;font-size:10px;line-height:1.4;color:var(--app-muted)">Votre progression est enregistrée localement en attendant la connexion au serveur.</div>
         </div>
       </sc-if>
@@ -312,9 +349,27 @@
   </div>
   </sc-if>
 
+  <sc-if value="{{ shotOpen }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeShot }}" style="position:fixed;inset:0;z-index:9600;display:flex;align-items:center;justify-content:center;padding:32px;background:rgba(0,0,0,0.5);backdrop-filter:blur(10px)">
+    <div onClick="{{ eatClick }}" style="width:min(860px,calc(100vw - 64px));display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:var(--app-panel-strong);backdrop-filter:blur(24px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 24px 60px rgba(0,0,0,0.55)">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="mso" style="font-size:17px;color:var(--app-accent)">screenshot_monitor</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+          <span style="font-size:12px;font-weight:900;letter-spacing:0.04em;text-transform:uppercase">{{ viewTitle }}</span>
+          <span style="font-size:10px;color:var(--app-muted)">{{ viewLabel }} · {{ viewTime }}</span>
+        </span>
+        <button type="button" onClick="{{ closeShot }}" class="mso" aria-label="Fermer" style="width:28px;height:28px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:#d92d20;color:#ffffff;font-size:16px;cursor:pointer;transition:filter .12s ease" style-hover="filter:brightness(1.15)">close</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;border-radius:14px;background:repeating-linear-gradient(135deg, var(--app-panel-muted) 0 9px, var(--app-sunken) 9px 18px);box-shadow:inset 0 0 0 1px var(--app-border-strong)">
+        <span style="padding:7px 13px;border-radius:999px;background:var(--app-panel-strong);font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--app-text-soft)">aperçu de l'écran — {{ viewLabel }}</span>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
   <sc-if value="{{ fbOpen }}" hint-placeholder-val="{{ false }}">
-  <div style="position:fixed;inset:0;z-index:9500;display:flex;align-items:flex-start;justify-content:center;padding-top:64px;background:rgba(0,0,0,0.42)">
-    <div style="width:440px;max-width:calc(100vw - 32px);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:22px;background:var(--app-panel-strong);backdrop-filter:blur(24px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 26px 60px rgba(0,0,0,0.5)">
+  <div onClick="{{ closeFeedback }}" style="position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto;background:rgba(0,0,0,0.42);backdrop-filter:blur(10px)">
+    <div onClick="{{ eatClick }}" style="width:440px;max-width:calc(100vw - 32px);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:22px;background:var(--app-panel-strong);backdrop-filter:blur(24px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 26px 60px rgba(0,0,0,0.5)">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
         <div style="min-width:0">
           <div style="font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:17px;font-weight:800;letter-spacing:-0.015em">Votre retour</div>
@@ -341,12 +396,29 @@
 
       <textarea onChange="{{ onFbText }}" value="{{ fbText }}" rows="5" placeholder="Ce qui s'est passé, ou ce que vous aimeriez pouvoir faire…" style="width:100%;resize:vertical;min-height:104px;padding:12px 14px;border:0;border-radius:16px;background:var(--app-sunken);color:var(--app-text);font-family:Inter,sans-serif;font-size:12.5px;line-height:1.5;outline:none;box-shadow:var(--app-sunken-shadow)"></textarea>
 
+      <sc-if value="{{ fbShotTaken }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--app-panel-muted)">
+          <span style="width:52px;height:34px;flex-shrink:0;border-radius:8px;background:repeating-linear-gradient(135deg, var(--app-panel-muted) 0 9px, var(--app-sunken) 9px 18px);box-shadow:inset 0 0 0 1px var(--app-border-strong)"></span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+            <span style="font-size:11px;font-weight:800">Capture jointe</span>
+            <span style="font-size:10px;color:var(--app-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ fbShotLabel }} · {{ fbShotTime }}</span>
+          </span>
+          <button type="button" onClick="{{ viewFbShot }}" title="Voir ce qui sera envoyé" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+            <span class="mso" style="font-size:15px;color:var(--app-accent)">visibility</span>Voir l'image
+          </button>
+          <button type="button" onClick="{{ dropFbShot }}" title="Retirer la capture" aria-label="Retirer la capture" class="mso" style="width:24px;height:24px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:#d92d20;color:#ffffff;font-size:14px;cursor:pointer;transition:filter .12s ease" style-hover="filter:brightness(1.15)">close</button>
+        </div>
+      </sc-if>
+
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-        <span style="font-size:10.5px;color:var(--app-muted)">Le fichier ouvert et l'étape en cours sont joints automatiquement.</span>
+        <button type="button" onClick="{{ attachFbShot }}" title="Joindre une image de l'écran tel qu'il est maintenant" style="display:inline-flex;align-items:center;gap:7px;flex-shrink:0;height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+          <span class="mso" style="font-size:17px;color:var(--app-accent)">add_a_photo</span>Joindre une capture
+        </button>
         <button type="button" onClick="{{ sendFeedback }}" disabled="{{ fbCannotSend }}" style="display:inline-flex;align-items:center;gap:7px;flex-shrink:0;height:34px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;opacity:{{ fbOpacity }};box-shadow:var(--glass-raise),var(--halo);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
           <span class="mso" style="font-size:17px;color:var(--app-accent)">send</span>Envoyer
         </button>
       </div>
+      <span style="font-size:10.5px;line-height:1.45;color:var(--app-muted);text-wrap:pretty">Le fichier ouvert et l'étape en cours sont joints automatiquement.</span>
     </div>
   </div>
   </sc-if>
@@ -357,12 +429,68 @@
     <sc-if value="{{ isIde }}" hint-placeholder-val="{{ true }}">
     <div data-screen-label="Éditeur" style="flex:1;min-height:0;display:flex;gap:12px;padding:12px;overflow:hidden">
 
-      <aside data-demo-target="workspace" style="position:relative;width:{{ leftWpx }}px;flex-shrink:0;min-height:0;display:flex;flex-direction:column;gap:9px;color:var(--app-text);user-select:none;overflow:hidden;transition:width .18s ease">
+      <aside data-demo-target="workspace" style="position:relative;width:{{ leftWpx }}px;flex-shrink:0;min-height:0;display:flex;flex-direction:column;gap:10px;color:var(--app-text);user-select:none;overflow:hidden;transition:width .18s ease">
 
-        <div style="flex-shrink:0;display:flex;flex-direction:column;gap:10px;padding:13px 13px 4px;border-radius:18px;background:transparent">
+        <div style="flex:0 1 auto;min-height:0;max-height:{{ stepsMaxH }};display:flex;flex-direction:column;gap:6px;padding:12px 12px 13px;border-radius:20px;background:var(--app-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10),inset 0 -1px 0 rgba(0,0,0,0.22)">
+          <div style="position:relative;display:flex;align-items:center;gap:7px">
+            <span class="mso" style="font-size:15px;color:var(--app-accent)">flag</span>
+            <span style="position:absolute;left:0;right:0;pointer-events:none;text-align:center;font-size:12px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:var(--app-text)">Les étapes</span>
+            <span style="flex:1"></span>
+            <span style="flex-shrink:0;font-size:9.5px;font-weight:800;color:var(--app-accent)">{{ stepNo }}/{{ objTotal }}</span>
+            <button type="button" onClick="{{ toggleSteps }}" title="Réduire ou ouvrir les étapes" aria-label="Réduire ou ouvrir les étapes" class="mso" style="position:relative;z-index:2;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:7px;background:var(--app-handle);color:var(--app-handle-fg);font-size:15px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 1px 3px rgba(0,0,0,0.30);transition:filter .12s ease,box-shadow .12s ease" style-hover="filter:brightness(1.14)" style-active="box-shadow:inset 0 2px 4px rgba(0,0,0,0.42);filter:brightness(0.96)">{{ stepsChevron }}</button>
+          </div>
+          <sc-if value="{{ stepsOpen }}" hint-placeholder-val="{{ true }}">
+          <button type="button" onClick="{{ toggleModPicker }}" title="Changer de cours" style="display:flex;align-items:center;gap:8px;width:100%;padding:8px 8px 8px 11px;border:0;border-radius:13px;background:var(--app-sunken);color:var(--app-text);font-family:inherit;text-align:left;cursor:pointer;box-shadow:{{ modBtnSh }};transition:box-shadow .12s ease" style-hover="box-shadow:inset 0 0 0 1px var(--app-accent)">
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:8.5px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--app-muted)">Cours</span>
+              <span style="font-size:11.5px;font-weight:800;line-height:1.25;text-wrap:pretty">{{ moduleLabel }}</span>
+            </span>
+            <span class="mso" style="width:24px;height:24px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:var(--app-handle);color:var(--app-handle-fg);font-size:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 1px 3px rgba(0,0,0,0.30)">{{ modChevron }}</span>
+          </button>
+          <sc-if value="{{ modPickerOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:7px;padding:8px;border-radius:13px;background:var(--app-sunken);box-shadow:var(--app-sunken-shadow)">
+              <sc-for list="{{ modPickerGroups }}" as="G" hint-placeholder-count="4">
+                <div style="display:flex;flex-direction:column;gap:2px">
+                  <span style="padding:0 4px 2px;font-size:9px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--app-muted)">{{ G.label }}</span>
+                  <sc-for list="{{ G.items }}" as="it" hint-placeholder-count="3">
+                    <button type="button" onClick="{{ it.onPick }}" style="display:flex;align-items:center;gap:7px;width:100%;padding:0 9px;height:28px;border:0;border-radius:999px;background:transparent;color:{{ it.fg }};font-family:inherit;font-size:11px;font-weight:600;text-align:left;cursor:pointer;box-shadow:{{ it.sh }};transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+                      <span style="width:6px;height:6px;flex-shrink:0;border-radius:999px;background:{{ it.accent }}"></span>
+                      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ it.title }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ stepsList }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-radius:14px;background:var(--app-accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 30%, transparent)">
+            <span class="mso" style="margin-top:2px;font-size:15px;color:var(--app-accent)">radio_button_checked</span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:9px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;color:var(--app-accent)">En cours · étape {{ stepNo }}</span>
+              <span style="font-size:11.5px;font-weight:800;line-height:1.35;color:var(--app-text);text-wrap:pretty">{{ objTitle }}</span>
+            </span>
+          </div>
+
+          <div style="min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:2px">
+            <sc-for list="{{ objSteps }}" as="st" hint-placeholder-count="4">
+              <button type="button" onClick="{{ st.onPick }}" style="display:flex;align-items:flex-start;gap:8px;width:100%;padding:7px 9px;border:0;border-radius:11px;background:{{ st.bg }};box-shadow:{{ st.sh }};color:{{ st.fg }};font-family:inherit;font-size:11.5px;font-weight:{{ st.weight }};line-height:1.35;text-align:left;cursor:pointer;transition:background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+                <span class="mso" style="margin-top:1px;font-size:15px;color:{{ st.iconFg }}">{{ st.icon }}</span>
+                <span style="flex:1;min-width:0">{{ st.title }}</span>
+              </button>
+            </sc-for>
+          </div>
+          </sc-if>
+          </sc-if>
+        </div>
+
+        <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;border-radius:20px;background:var(--app-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10),inset 0 -1px 0 rgba(0,0,0,0.22);overflow:hidden">
+
+        <div style="flex:1;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:9px;padding:4px 10px;font-size:12px">
+
+          <div style="flex-shrink:0;display:flex;flex-direction:column;gap:10px;padding:4px 2px 0;border-radius:18px;background:transparent">
           <div style="display:flex;flex-direction:column;gap:2px">
-            <span style="font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:13.5px;font-weight:800;letter-spacing:-0.012em">Workspace</span>
-            <span style="font-size:9.5px;line-height:1.35;color:var(--app-muted)">Double-clic pour renommer</span>
+            <span style="text-align:center;font-size:12px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:var(--app-text)">Workspace</span>
+            <span style="text-align:center;font-size:9.5px;line-height:1.35;color:var(--app-muted)">Double-clic pour renommer</span>
           </div>
           <button type="button" onClick="{{ openImport }}" title="Importer ou proposer un projet — le mentor l'analyse et prépare des exercices personnalisés" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;border:0;border-radius:999px;background:transparent;color:var(--app-text-soft);font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise),var(--halo);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
             <span class="mso" style="font-size:15px;color:var(--app-accent)">upload_file</span>{{ tImpFull }}
@@ -377,8 +505,6 @@
           </div>
         </div>
 
-        <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:4px 2px;font-size:12px">
-
           <div onClick="{{ pickWsCours }}" style="display:flex;flex-direction:column;gap:2px;padding:9px 8px 7px;border-radius:18px;background:{{ wsCoursBg }};box-shadow:{{ wsCoursSh }};cursor:pointer;transition:box-shadow .15s ease,background .15s ease">
             <div style="display:flex;align-items:center;gap:7px;padding:1px 8px 6px">
               <span class="mso" style="font-size:15px;color:{{ wsCoursIcon }}">school</span>
@@ -386,20 +512,16 @@
               <span class="mso" style="font-size:14px;color:{{ wsCoursIcon }}">{{ wsCoursBadge }}</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:3px;opacity:{{ wsCoursOp }};transition:opacity .15s ease">
-            <sc-for list="{{ folderList }}" as="fd" hint-placeholder-count="1">
-              <div onDoubleClick="{{ fd.onRename }}" title="Double-cliquer pour renommer" style="margin-left:14px;display:flex;align-items:center;gap:5px;height:28px;padding:0 8px;border-radius:999px;color:var(--app-text-soft);font-size:12px;cursor:pointer">
-                <span class="mso" style="font-size:15px;color:var(--app-muted)">chevron_right</span>
-                <span class="mso" style="font-size:15px;color:var(--app-muted)">folder</span>
-                <sc-if value="{{ fd.notRenaming }}" hint-placeholder-val="{{ true }}"><span style="flex:1;min-width:0">{{ fd.name }}</span></sc-if>
-                <button type="button" onClick="{{ fd.onDelete }}" title="Supprimer le dossier" aria-label="Supprimer le dossier" class="mso" style="width:20px;height:20px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;font-size:14px;color:var(--app-muted);cursor:pointer;box-shadow:var(--glass-raise);transition:background .12s ease,color .12s ease" style-hover="background:#d92d20;color:#ffffff">delete</button>
-                <sc-if value="{{ fd.renaming }}" hint-placeholder-val="{{ false }}"><input data-rename-input="1" onChange="{{ onRenameDraft }}" onKeyDown="{{ onRenameKey }}" onBlur="{{ onRenameBlur }}" value="{{ renameDraft }}" spellcheck="false" aria-label="Renommer" style="flex:1;min-width:0;height:22px;padding:0 8px;border:0;border-radius:999px;background:var(--app-sunken);color:var(--app-text);font-family:inherit;font-size:12px;outline:none;box-shadow:var(--app-sunken-shadow)"></sc-if>
-              </div>
-            </sc-for>
-            <sc-for list="{{ fileListCours }}" as="f" hint-placeholder-count="2">
-              <div onClick="{{ f.onPick }}" onDoubleClick="{{ f.onRename }}" title="Double-cliquer pour renommer" style="margin-left:14px;display:flex;align-items:center;gap:8px;height:28px;padding:0 11px;border-radius:999px;background:transparent;color:{{ f.fg }};font-size:12px;font-weight:{{ f.weight }};box-shadow:{{ f.sh }};cursor:pointer">
+            <div style="margin-left:14px;display:flex;align-items:center;gap:5px;height:28px;padding:0 8px;border-radius:999px;color:var(--app-text-soft);font-size:12px">
+              <span class="mso" style="font-size:15px;color:var(--app-muted)">expand_more</span>
+              <span class="mso" style="font-size:15px;color:var(--app-accent)">folder_open</span>
+              <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700">{{ moduleLabel }}</span>
+            </div>
+            <sc-for list="{{ fileListCours }}" as="f" hint-placeholder-count="1">
+              <div onClick="{{ f.onPick }}" onDoubleClick="{{ f.onRename }}" title="Double-cliquer pour renommer" style="margin-left:28px;display:flex;align-items:center;gap:8px;height:28px;padding:0 11px;border-radius:999px;background:transparent;color:{{ f.fg }};font-size:12px;font-weight:{{ f.weight }};box-shadow:{{ f.sh }};cursor:pointer">
                 <span class="mso" style="font-size:15px;color:{{ f.iconFg }}">description</span>
                 <sc-if value="{{ f.notRenaming }}" hint-placeholder-val="{{ true }}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.name }}</span></sc-if>
-                <button type="button" onClick="{{ f.onDelete }}" title="Supprimer le fichier" aria-label="Supprimer le fichier" class="mso" style="width:20px;height:20px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;font-size:14px;color:var(--app-muted);cursor:pointer;box-shadow:var(--glass-raise);transition:background .12s ease,color .12s ease" style-hover="background:#d92d20;color:#ffffff">delete</button>
+                
                 <sc-if value="{{ f.renaming }}" hint-placeholder-val="{{ false }}"><input data-rename-input="1" onChange="{{ onRenameDraft }}" onKeyDown="{{ onRenameKey }}" onBlur="{{ onRenameBlur }}" value="{{ renameDraft }}" spellcheck="false" aria-label="Renommer" style="flex:1;min-width:0;height:22px;padding:0 8px;border:0;border-radius:999px;background:var(--app-sunken);color:var(--app-text);font-family:inherit;font-size:12px;outline:none;box-shadow:var(--app-sunken-shadow)"></sc-if>
               </div>
             </sc-for>
@@ -432,7 +554,7 @@
           </sc-if>
         </div>
 
-        <div style="flex-shrink:0;display:flex;flex-direction:column;gap:6px">
+        <div style="flex-shrink:0;display:flex;flex-direction:column;gap:6px;padding:0 10px 12px">
           <button type="button" onClick="{{ openAuth }}" title="{{ authTitle }}" style="display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:6px 13px;border:0;border-radius:999px;color:#ffffff;font-family:inherit;text-align:left;cursor:pointer;box-shadow:var(--glass-raise);transition:filter .12s ease;background-color:#0A40FF" style-hover="filter:brightness(1.1)">
             <span class="mso" style="font-size:18px;flex-shrink:0">{{ authIcon }}</span>
             <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
@@ -451,37 +573,26 @@
             <span class="mso" style="font-size:16px;color:var(--app-accent)">campaign</span><span>{{ tFb }}</span>
           </button>
         </div>
+      </div>
+
       </aside>
 
-      <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px;width:14px;margin:0 -5px">
-        <button type="button" onClick="{{ toggleLeft }}" title="Réduire / ouvrir le volet" aria-label="Réduire ou ouvrir le volet gauche" class="mso" style="width:14px;height:34px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:7px;background:var(--app-panel-muted);color:var(--app-muted);cursor:pointer;transition:background .12s ease,color .12s ease" style-hover="background:var(--app-panel-strong);color:var(--app-text)">{{ leftChevron }}</button>
-        <div onMouseDown="{{ dragLeft }}" title="Glisser pour redimensionner" style="flex:1;width:6px;border-radius:3px;cursor:col-resize;background:transparent;transition:background .12s ease" style-hover="background:var(--app-border-strong)"></div>
+      <div style="position:relative;flex-shrink:0;width:16px;margin:0 -6px;display:flex;align-items:flex-start;justify-content:center">
+        <div onMouseDown="{{ dragLeft }}" title="Glisser pour redimensionner" style="position:absolute;top:0;bottom:0;left:7px;right:7px;border-radius:2px;cursor:col-resize;background:var(--app-border-strong);opacity:0.5;transition:opacity .12s ease" style-hover="opacity:1"></div>
+        <span aria-hidden="true" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;pointer-events:none;color:var(--app-muted)"><span class="mso" style="font-size:13px;margin-right:1px">chevron_left</span><span class="mso" style="font-size:13px;margin-left:1px">chevron_right</span></span>
+        <button type="button" onClick="{{ toggleLeft }}" title="Réduire / ouvrir le volet" aria-label="Réduire ou ouvrir le volet gauche" class="mso" style="position:relative;z-index:2;width:16px;height:46px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:var(--app-handle);color:var(--app-handle-fg);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 1px 3px rgba(0,0,0,0.30);transition:filter .12s ease,box-shadow .12s ease" style-hover="filter:brightness(1.14)" style-active="box-shadow:inset 0 2px 4px rgba(0,0,0,0.42);filter:brightness(0.96)">{{ leftChevron }}</button>
       </div>
 
       <main data-main-col="1" style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:transparent">
 
-        <section data-demo-target="objective" style="position:relative;margin:0;padding:12px 16px;border:0;border-radius:20px;background:var(--app-objective);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);flex:0 0 auto">
-          <div style="display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center">
+        <section data-demo-target="objective" style="position:relative;flex:0 0 auto;margin:0;padding:12px 16px;border:0;border-radius:20px;background:var(--app-objective);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10),inset 0 -1px 0 rgba(0,0,0,0.22)">
+          <div style="display:flex;align-items:stretch;flex-wrap:wrap;gap:12px 16px">
+            <div style="flex:1 1 300px;min-width:260px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left">
 
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center">
-              <span style="white-space:nowrap;font-size:9.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--app-accent)">{{ tObjStep }} {{ stepNo }}/{{ objTotal }}</span>
-              <button type="button" onClick="{{ toggleModPicker }}" title="Changer de thème" style="display:inline-flex;white-space:nowrap;align-items:center;gap:4px;height:20px;padding:0 9px;border:0;border-radius:999px;background:transparent;color:var(--app-text-soft);font-family:inherit;font-size:9.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
-                <span class="mso" style="font-size:12px">category</span>{{ moduleLabel }}<span class="mso" style="font-size:13px;color:var(--app-muted)">expand_more</span>
-              </button>
-              <span style="display:inline-flex;white-space:nowrap;align-items:center;gap:4px;padding:1px 8px;border:0;border-radius:999px;background:var(--app-panel-muted);color:{{ objPhaseAccent }};font-size:9.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase">
-                <span class="mso" style="font-size:12px">{{ objPhaseIcon }}</span>{{ objPhase }}
-              </span>
-              <span style="display:inline-flex;flex-shrink:0;align-items:center;gap:4px;margin-left:2px">
-                <sc-for list="{{ objDots }}" as="d" hint-placeholder-count="4">
-                  <span style="width:18px;height:4px;border-radius:999px;background:{{ d.bg }}"></span>
-                </sc-for>
-              </span>
-            </div>
-
-            <h1 style="margin:0;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:22px;font-weight:800;line-height:1.18;letter-spacing:-0.022em;text-wrap:balance;max-width:26ch">{{ objTitle }}</h1>
+            <h1 style="margin:0;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:22px;font-weight:800;line-height:1.18;letter-spacing:-0.022em;text-wrap:balance;max-width:32ch">{{ objTitle }}</h1>
 
             <sc-if value="{{ showInstrFull }}" hint-placeholder-val="{{ true }}">
-              <div style="display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;font-size:13px;line-height:1.5;color:var(--app-text-soft);max-width:66ch;text-wrap:pretty">
+              <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:13px;line-height:1.5;color:var(--app-text-soft);max-width:62ch;text-wrap:pretty">
                 <span>{{ objInstr }}</span>
                 <sc-if value="{{ objCode }}" hint-placeholder-val="{{ true }}">
                   <code style="font-family:'JetBrains Mono',monospace;font-size:12px;padding:1px 6px;border-radius:5px;background:var(--app-panel-muted);color:var(--app-text)">{{ objCode }}</code>
@@ -489,61 +600,41 @@
               </div>
             </sc-if>
 
-            <div style="display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap">
-              <span style="position:relative;display:inline-flex;flex-shrink:0">
-                <button type="button" onClick="{{ toggleShowMenu }}" style="display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;height:34px;padding:0 12px 0 16px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise),var(--halo);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
-                  <span class="mso" style="font-size:18px;color:var(--app-accent)">play_lesson</span>{{ tShowMe }}<span class="mso" style="font-size:16px;color:var(--app-muted)">expand_more</span>
-                </button>
-                <sc-if value="{{ showMenuOpen }}" hint-placeholder-val="{{ false }}">
-                  <div style="position:absolute;top:40px;left:50%;margin-left:-136px;z-index:80;width:272px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:16px;background:var(--app-panel-strong);backdrop-filter:blur(24px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 20px 46px rgba(0,0,0,0.45);text-align:left;animation:fade-in 0.15s ease-out">
-                    <button type="button" onClick="{{ menuExplain }}" style="display:flex;align-items:flex-start;gap:9px;width:100%;padding:8px 10px;border:0;border-radius:11px;background:transparent;color:var(--app-text);font-family:inherit;text-align:left;cursor:pointer;transition:background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
-                      <span class="mso" style="font-size:17px;flex-shrink:0;margin-top:1px;color:var(--app-accent)">school</span>
-                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
-                        <span style="font-size:11.5px;font-weight:800">{{ tExplain }}</span>
-                        <span style="font-size:10px;line-height:1.35;color:var(--app-muted)">Le mentor désigne les lignes et explique, sans donner la réponse.</span>
-                      </span>
-                    </button>
-                    <button type="button" onClick="{{ menuSolution }}" style="display:flex;align-items:flex-start;gap:9px;width:100%;padding:8px 10px;border:0;border-radius:11px;background:transparent;color:var(--app-text);font-family:inherit;text-align:left;cursor:pointer;transition:background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
-                      <span class="mso" style="font-size:17px;flex-shrink:0;margin-top:1px;color:var(--app-accent)">code</span>
-                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
-                        <span style="font-size:11.5px;font-weight:800">{{ tShowSol }}</span>
-                        <span style="font-size:10px;line-height:1.35;color:var(--app-muted)">La réponse s'affiche sur le code : appliquez-la, ou refaites-la vous-même.</span>
-                      </span>
-                    </button>
-                  </div>
-                </sc-if>
-              </span>
-              <button type="button" onClick="{{ verifyStep }}" style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
-                <span class="mso" style="font-size:17px">check_circle</span>{{ verifyLabel }}
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+              <button type="button" onClick="{{ menuExplain }}" title="Le mentor désigne les lignes et explique, sans donner la réponse." style="display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;height:34px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise),var(--halo);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+                <span class="mso" style="font-size:18px;color:var(--app-accent)">school</span>{{ tExplain }}
               </button>
-              <button type="button" onClick="{{ doItForMe }}" title="Fais-le pour moi — le mentor montre où, explique pourquoi, puis exécute" aria-label="Fais-le pour moi" class="mso" style="width:34px;height:34px;flex-shrink:0;font-size:18px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:var(--app-accent);cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">bolt</button>
-              <sc-if value="{{ showHints }}" hint-placeholder-val="{{ true }}">
-                <button type="button" onClick="{{ askStuck }}" title="Je bloque" aria-label="Je bloque" style="width:34px;height:34px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:var(--app-text-soft);cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
-                  <span class="mso" style="font-size:17px">emergency_home</span>
+              <button type="button" onClick="{{ menuSolution }}" title="La réponse s'affiche sur le code : appliquez-la, ou refaites-la vous-même." style="display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;height:34px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+                <span class="mso" style="font-size:18px;color:var(--app-accent)">code</span>{{ tShowSol }}
+              </button>
+              <sc-if value="{{ objHasLine }}" hint-placeholder-val="{{ true }}">
+                <button type="button" onClick="{{ goToObjLine }}" title="Faire défiler jusqu'à la ligne concernée et la mettre en évidence" style="display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;height:34px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+                  <span class="mso" style="font-size:17px;color:var(--app-accent)">my_location</span>{{ objLineLabel }}
                 </button>
+              </sc-if>
+              </div>
+            </div>
+
+            <div style="width:1px;flex-shrink:0;align-self:stretch;background:var(--app-border-strong);opacity:0.5"></div>
+
+            <div style="flex:1 1 168px;min-width:160px;max-width:200px;display:flex;flex-direction:column;gap:9px">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+                <span style="font-size:9.5px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;color:var(--app-muted)">{{ tObjStep }}</span>
+                <span style="font-size:11px;font-weight:800;color:var(--app-accent)">{{ stepNo }}<span style="color:var(--app-muted)"> / {{ objTotal }}</span></span>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px">
+                <sc-for list="{{ objDots }}" as="d" hint-placeholder-count="5">
+                  <span style="flex:1;height:4px;border-radius:999px;background:{{ d.bg }}"></span>
+                </sc-for>
+              </div>
+              <button type="button" onClick="{{ verifyStep }}" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:38px;border:0;border-radius:999px;background:var(--app-success);color:var(--app-success-fg);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:filter .12s ease" style-hover="filter:brightness(1.08)">
+                <span class="mso" style="font-size:18px">check_circle</span>{{ verifyLabel }}
+              </button>
+              <sc-if value="{{ showNextHint }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size:10px;line-height:1.4;color:var(--app-muted);text-wrap:pretty">Ensuite : {{ nextObjLabel }}</span>
               </sc-if>
             </div>
           </div>
-          <sc-if value="{{ modPickerOpen }}" hint-placeholder-val="{{ false }}">
-            <div style="position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:60;width:330px;max-height:320px;overflow-y:auto;padding:11px;border-radius:18px;background:var(--app-panel-strong);backdrop-filter:blur(24px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 20px 46px rgba(0,0,0,0.45);text-align:left">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-                <span style="font-size:9.5px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--app-muted)">Changer de thème — tout est ouvert</span>
-                <button type="button" onClick="{{ toggleModPicker }}" class="mso" aria-label="Fermer" style="width:22px;height:22px;flex-shrink:0;font-size:14px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:var(--app-muted);cursor:pointer;box-shadow:var(--glass-raise)">close</button>
-              </div>
-              <sc-for list="{{ modPickerGroups }}" as="G" hint-placeholder-count="4">
-                <div style="display:flex;flex-direction:column;gap:3px;margin-bottom:9px">
-                  <span style="padding:0 4px 2px;font-size:9px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--app-muted)">{{ G.label }}</span>
-                  <sc-for list="{{ G.items }}" as="it" hint-placeholder-count="3">
-                    <button type="button" onClick="{{ it.onPick }}" style="display:flex;align-items:center;gap:8px;width:100%;padding:0 10px;height:30px;border:0;border-radius:999px;background:transparent;color:{{ it.fg }};font-family:inherit;font-size:11.5px;font-weight:600;text-align:left;cursor:pointer;box-shadow:{{ it.sh }};transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
-                      <span style="width:6px;height:6px;flex-shrink:0;border-radius:999px;background:{{ it.accent }}"></span>
-                      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ it.title }}</span>
-                      <span style="flex-shrink:0;font-size:9px;color:var(--app-muted)">{{ it.branchTitle }}</span>
-                    </button>
-                  </sc-for>
-                </div>
-              </sc-for>
-            </div>
-          </sc-if>
           <sc-if value="{{ verdict }}" hint-placeholder-val="{{ false }}">
             <div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid {{ verdictBorder }};border-radius:9px;background:{{ verdictBg }};color:{{ verdictFg }};font-size:11.5px;line-height:1.4">
               <span style="flex:1 1 320px;min-width:0;display:flex;align-items:flex-start;gap:8px">
@@ -560,9 +651,6 @@
                 </button>
               </sc-if>
             </div>
-          </sc-if>
-          <sc-if value="{{ showNextHint }}" hint-placeholder-val="{{ false }}">
-            <div style="margin-top:6px;padding-left:2px;font-size:10.5px;font-weight:700;color:var(--app-muted)">Ensuite : {{ nextObjLabel }}</div>
           </sc-if>
         </section>
 
@@ -708,9 +796,6 @@
               <span style="color:var(--app-accent)">PS C:\&gt;</span>
               <span>(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (&amp; C:\.venv\Scripts\Activate.ps1)</span>
             </div>
-            <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;color:var(--app-muted);font-family:Inter,sans-serif;font-size:10px;font-style:italic;user-select:none">
-              <span class="mso" style="font-size:12px">lightbulb</span>Astuce : Ctrl+clic sur une ligne de résultat pour l'expliquer.
-            </div>
             <sc-for list="{{ outputs }}" as="o" hint-placeholder-count="2">
               <div style="margin-top:4px;line-height:1.3">
                 <sc-if value="{{ o.isCmd }}" hint-placeholder-val="{{ true }}">
@@ -804,10 +889,10 @@
               <div style="margin-top:3px;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:14px;font-weight:800;letter-spacing:-0.015em;color:var(--app-text)">{{ algoExTitle }}</div>
               <div style="margin-top:2px;font-size:11.5px;line-height:1.4;color:var(--app-text-soft);text-wrap:pretty">{{ algoExGoal }}</div>
             </div>
-            <button type="button" onClick="{{ algoShowMe }}" title="Montre-moi l'ordre attendu" style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;height:30px;padding:0 13px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:11px;font-weight:900;cursor:pointer;box-shadow:var(--glass-raise),var(--halo);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+            <button type="button" onClick="{{ algoShowMe }}" title="Montre-moi l'ordre attendu" style="display:inline-flex;align-items:center;justify-content:flex-start;gap:10px;flex-shrink:0;height:30px;padding:0 19px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:11px;font-weight:900;cursor:pointer;box-shadow:var(--glass-raise),var(--halo);transition:box-shadow .12s ease,background .12s ease;position:absolute;left:866px;top:92px" style-hover="background:rgba(255,255,255,0.07)">
               <span class="mso" style="font-size:15px;color:var(--app-accent)">play_lesson</span>Montre-moi
             </button>
-            <button type="button" onClick="{{ algoReset }}" title="Remélanger les étapes" aria-label="Remélanger" class="mso" style="width:30px;height:30px;flex-shrink:0;font-size:16px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:var(--app-text-soft);cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">shuffle</button>
+            <button type="button" onClick="{{ algoReset }}" title="Remélanger les étapes" aria-label="Remélanger" class="mso" style="width:30px;height:30px;flex-shrink:0;font-size:16px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:var(--app-text-soft);cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease;position:absolute;left:1003px;top:90px" style-hover="background:rgba(255,255,255,0.07)">shuffle</button>
             <button type="button" data-demo-target="order-check" onClick="{{ checkOrder }}" style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;height:30px;padding:0 13px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:11px;font-weight:900;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07);box-shadow:inset 0 1px 0 rgba(255,255,255,0.30),0 2px 0 rgba(0,0,0,0.22),0 6px 18px rgba(0,0,0,0.46)">
               <span class="mso" style="font-size:15px">rule</span>{{ tVerify }}
             </button>
@@ -1186,7 +1271,7 @@ FIN" style="flex:1;min-height:0;margin:0;padding:14px;border:0;background:var(--
     </sc-if>
 
     <sc-if value="{{ isRefs }}" hint-placeholder-val="{{ false }}">
-    <div data-screen-label="Connaissances" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:14px 20px 20px;overflow:hidden">
+    <div data-screen-label="Lexique" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:14px 20px 20px;overflow:hidden">
       <div style="flex-shrink:0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
         <div>
           <div style="font-size:10px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;color:var(--app-accent)">{{ tNavRefs }}</div>
@@ -1275,28 +1360,54 @@ FIN" style="flex:1;min-height:0;margin:0;padding:14px;border:0;background:var(--
     </div>
 
     <sc-if value="{{ showMentor }}" hint-placeholder-val="{{ true }}">
-          <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px;width:14px;margin:12px -5px 12px 0">
-            <button type="button" onClick="{{ toggleRight }}" title="Réduire / ouvrir le mentor" aria-label="Réduire ou ouvrir le panneau mentor" class="mso" style="width:14px;height:34px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:7px;background:var(--app-panel-muted);color:var(--app-muted);cursor:pointer;transition:background .12s ease,color .12s ease" style-hover="background:var(--app-panel-strong);color:var(--app-text)">{{ rightChevron }}</button>
-            <div onMouseDown="{{ dragRight }}" title="Glisser pour redimensionner" style="flex:1;width:6px;border-radius:3px;cursor:col-resize;background:transparent;transition:background .12s ease" style-hover="background:var(--app-border-strong)"></div>
+          <div style="position:relative;flex-shrink:0;width:16px;margin:12px 6px 12px -6px;display:flex;align-items:flex-start;justify-content:center">
+        <div onMouseDown="{{ dragRight }}" title="Glisser pour redimensionner" style="position:absolute;top:0;bottom:0;left:7px;right:7px;border-radius:2px;cursor:col-resize;background:var(--app-border-strong);opacity:0.5;transition:opacity .12s ease" style-hover="opacity:1"></div>
+        <span aria-hidden="true" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;pointer-events:none;color:var(--app-muted)"><span class="mso" style="font-size:13px;margin-right:1px">chevron_left</span><span class="mso" style="font-size:13px;margin-left:1px">chevron_right</span></span>
+        <button type="button" onClick="{{ toggleRight }}" title="Réduire / ouvrir le mentor" aria-label="Réduire ou ouvrir le panneau mentor" class="mso" style="position:relative;z-index:2;width:16px;height:46px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:var(--app-handle);color:var(--app-handle-fg);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 1px 3px rgba(0,0,0,0.30);transition:filter .12s ease,box-shadow .12s ease" style-hover="filter:brightness(1.14)" style-active="box-shadow:inset 0 2px 4px rgba(0,0,0,0.42);filter:brightness(0.96)">{{ rightChevron }}</button>
           </div>
-          <div data-demo-target="mentor" style="width:{{ rightWpx }}px;flex-shrink:0;min-height:0;margin:12px 12px 12px 0;display:flex;flex-direction:column;border-radius:20px;background:var(--app-panel);transition:width .18s ease;overflow:hidden">
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:transparent;flex-shrink:0">
-              <div style="display:flex;align-items:center;gap:6px">
-                <span class="mso" style="font-size:16px;color:var(--app-accent)">neurology</span>
-                <span style="font-size:10px;font-weight:700;color:var(--app-text);letter-spacing:0.08em;text-transform:uppercase">Mentor IA</span>
+          <div style="width:{{ rightWpx }}px;flex-shrink:0;min-height:0;margin:12px 12px 12px 0;display:flex;flex-direction:column;gap:10px;transition:width .18s ease;overflow:hidden">
+
+          <div style="flex:0 1 auto;min-height:0;max-height:min(270px,42%);display:flex;flex-direction:column;gap:7px;padding:12px 12px 13px;border-radius:20px;background:var(--app-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10),inset 0 -1px 0 rgba(0,0,0,0.22)">
+          <div style="position:relative;display:flex;align-items:center;gap:7px">
+            <span class="mso" style="font-size:15px;color:var(--app-accent)">menu_book</span>
+            <span style="position:absolute;left:0;right:0;pointer-events:none;text-align:center;font-size:12px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:var(--app-text)">Les mots de l'étape</span>
+            <span style="flex:1"></span>
+            <button type="button" onClick="{{ goRefs }}" title="Ouvrir le Lexique" aria-label="Ouvrir le Lexique" class="mso" style="position:relative;z-index:2;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:7px;background:transparent;color:var(--app-accent);font-size:15px;cursor:pointer;transition:background .12s ease" style-hover="background:rgba(255,255,255,0.07)">arrow_forward</button>
+            <button type="button" onClick="{{ toggleWords }}" title="Réduire ou ouvrir les mots" aria-label="Réduire ou ouvrir les mots" class="mso" style="position:relative;z-index:2;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:7px;background:var(--app-handle);color:var(--app-handle-fg);font-size:15px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 1px 3px rgba(0,0,0,0.30);transition:filter .12s ease,box-shadow .12s ease" style-hover="filter:brightness(1.14)" style-active="box-shadow:inset 0 2px 4px rgba(0,0,0,0.42);filter:brightness(0.96)">{{ wordsChevron }}</button>
+          </div>
+          <sc-if value="{{ wordsOpen }}" hint-placeholder-val="{{ true }}">
+          <div style="min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:5px">
+            <sc-for list="{{ objWords }}" as="w" hint-placeholder-count="3">
+              <div onMouseEnter="{{ w.onEnter }}" onMouseLeave="{{ w.onLeave }}" style="position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;padding:8px 10px;border-radius:12px;background:var(--app-panel-muted);color:var(--app-text);overflow:hidden">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:var(--code-function)">{{ w.title }}</span>
+                <span style="font-size:10.5px;line-height:1.4;color:var(--app-text-soft);text-wrap:pretty">{{ w.desc }}</span>
+                <sc-if value="{{ w.hovered }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;background:color-mix(in srgb, var(--app-panel-strong) 72%, transparent);backdrop-filter:blur(7px);animation:fade-in .12s ease-out">
+                    <button type="button" onClick="{{ w.onAsk }}" style="display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 11px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:10.5px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:var(--glass-raise),var(--halo);transition:background .12s ease" style-hover="background:rgba(255,255,255,0.09)">
+                      <span class="mso" style="font-size:14px;color:var(--app-accent)">auto_awesome</span>Demander à l'IA
+                    </button>
+                    <button type="button" onClick="{{ w.onPick }}" style="display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 11px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:10.5px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:var(--glass-raise);transition:background .12s ease" style-hover="background:rgba(255,255,255,0.09)">
+                      <span class="mso" style="font-size:14px">menu_book</span>Voir la fiche
+                    </button>
+                  </div>
+                </sc-if>
               </div>
+            </sc-for>
+          </div>
+          </sc-if>
+        </div>
+
+          <div data-demo-target="mentor" style="flex:1;min-height:0;display:flex;flex-direction:column;border-radius:20px;background:var(--app-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10),inset 0 -1px 0 rgba(0,0,0,0.22);overflow:hidden">
+            <div style="position:relative;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:transparent;flex-shrink:0">
+              <span class="mso" style="font-size:16px;color:var(--app-accent)">neurology</span>
+              <span style="position:absolute;left:0;right:0;pointer-events:none;text-align:center;font-size:12px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:var(--app-text)">Mentor IA</span>
               <div style="display:flex;align-items:center;gap:4px">
                 <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:0;border-radius:999px;color:var(--app-success);font-size:9px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase">
                   <span class="mso" style="font-size:11px">bolt</span>{{ mentorScope }}
                 </span>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:5px;padding:0 14px 6px;flex-shrink:0">
-              <span class="mso" style="font-size:12px;color:var(--app-muted)">visibility</span>
-              <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.5px;color:var(--app-muted)">Je vois : {{ mentorSees }}</span>
-              <button type="button" onClick="{{ analyzeScreen }}" title="Analyser mon écran (capture)" aria-label="Analyser mon écran" class="mso" style="width:24px;height:24px;flex-shrink:0;font-size:14px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:var(--app-accent);cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">screenshot_monitor</button>
-            </div>
-
+            
             <div style="flex:1;min-height:0;padding:8px;display:flex">
               <section style="flex:1;min-height:0;display:flex;flex-direction:column;border:0;border-radius:16px;background:transparent;overflow:hidden">
                 <div style="flex:1;min-height:0;overflow-y:auto;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px;border:0;border-radius:0;background:transparent">
@@ -1304,7 +1415,8 @@ FIN" style="flex:1;min-height:0;margin:0;padding:14px;border:0;background:var(--
                     <div style="display:flex">
                       <sc-if value="{{ m.isUser }}" hint-placeholder-val="{{ false }}">
                         <div style="margin-left:auto;max-width:90%;padding:8px 11px;border-radius:14px;background:rgba(75,222,122,0.16);color:var(--app-text);font-size:11.5px;line-height:1.5;white-space:pre-wrap;box-shadow:inset 0 1px 0 rgba(255,255,255,0.10)">{{ m.text }}</div>
-                      </sc-if>
+                      </div>
+    </sc-if>
                       <sc-if value="{{ m.isBot }}" hint-placeholder-val="{{ true }}">
                         <div style="max-width:95%;padding:8px 11px;border-radius:14px;background:var(--app-panel-strong);color:var(--app-text-soft);font-size:11.5px;line-height:1.5;box-shadow:inset 0 1px 0 rgba(255,255,255,0.10)">
                           <sc-if value="{{ m.hasCtx }}" hint-placeholder-val="{{ false }}">
@@ -1329,18 +1441,35 @@ FIN" style="flex:1;min-height:0;margin:0;padding:14px;border:0;background:var(--
                   </sc-for>
                 </div>
 
-                <div style="flex-shrink:0;padding:0;display:flex;flex-direction:column;gap:8px;background:transparent">
+                <div style="flex-shrink:0;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;background:transparent">
 
+                  <sc-if value="{{ shotTaken }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:14px;background:var(--app-panel-muted)">
+                      <span style="width:44px;height:30px;flex-shrink:0;border-radius:7px;background:repeating-linear-gradient(135deg, var(--app-panel-muted) 0 9px, var(--app-sunken) 9px 18px);box-shadow:inset 0 0 0 1px var(--app-border-strong)"></span>
+                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+                        <span style="font-size:10.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Capture jointe</span>
+                        <span style="font-size:9.5px;color:var(--app-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ shotLabel }} · {{ shotTime }}</span>
+                      </span>
+                      <button type="button" onClick="{{ openShot }}" title="Voir la capture" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:10px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+                        <span class="mso" style="font-size:14px;color:var(--app-accent)">visibility</span>Voir
+                      </button>
+                      <button type="button" onClick="{{ dropShot }}" title="Retirer la capture" aria-label="Retirer la capture" class="mso" style="width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:#d92d20;color:#ffffff;font-size:13px;cursor:pointer;transition:filter .12s ease" style-hover="filter:brightness(1.15)">close</button>
+                    </div>
+                  </sc-if>
                   <div style="display:flex;align-items:flex-end;gap:6px">
-                    <textarea onKeyDown="{{ onComposerKey }}" onChange="{{ onComposerChange }}" value="{{ draft }}" placeholder="Votre question…" rows="1" style="flex: 1; min-width: 0; min-height: 38px; max-height: 110px; resize: none; padding: 9px 12px; border: 0; border-radius: 16px; color: var(--app-text); font-family: Inter,sans-serif; font-size: 11px; line-height: 1.45; outline: none; box-shadow: var(--app-sunken-shadow); background-color: #FFFFFF"></textarea>
+                    <textarea onKeyDown="{{ onComposerKey }}" onChange="{{ onComposerChange }}" value="{{ draft }}" placeholder="Votre question…" rows="1" style="flex: 1; min-width: 0; min-height: 38px; max-height: 110px; resize: none; padding: 9px 12px; border: 0; border-radius: 16px; color: #33383f; font-family: Inter,sans-serif; font-size: 11px; line-height: 1.45; outline: none; box-shadow: var(--app-sunken-shadow); background-color: #FFFFFF"></textarea>
                     <button type="button" onClick="{{ sendDraft }}" aria-label="Envoyer" style="width:36px;height:36px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:var(--app-accent);cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07);box-shadow:inset 0 1px 0 rgba(255,255,255,0.30),0 2px 0 rgba(0,0,0,0.22),0 6px 18px rgba(0,0,0,0.46)">
                       <span class="mso" style="font-size:18px">send</span>
                     </button>
                   </div>
-                  <button type="button" onClick="{{ toggleListen }}" title="Écoute passive" style="display:flex;align-items:center;gap:8px;width:100%;padding:0 12px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--app-text-soft);font-family:inherit;font-size:11px;font-weight:600;text-align:left;cursor:pointer;box-shadow:{{ listenSh }};transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
-                    <span class="mso" style="font-size:17px;color:{{ listenFg }}">hearing</span>
-                    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ listenLabel }}</span>
-                  </button>
+                  <div style="display:flex;align-items:center;gap:7px">
+                    <button type="button" onClick="{{ analyzeScreen }}" title="Le mentor regarde votre écran et vous dit ce qu'il voit" style="flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--app-text-soft);font-family:inherit;font-size:10.5px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+                      <span class="mso" style="font-size:16px;color:var(--app-accent)">screenshot_monitor</span>Capture d'écran
+                    </button>
+                    <button type="button" onClick="{{ toggleListen }}" title="{{ listenTitle }}" style="flex:1;min-width:0;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--app-text-soft);font-family:inherit;font-size:10.5px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:{{ listenSh }};transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">
+                      <span class="mso" style="font-size:16px;color:{{ listenFg }}">hearing</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ listenLabel }}</span>
+                    </button>
+                  </div>
                 </div>
               </section>
             </div>
@@ -1363,14 +1492,14 @@ FIN" style="flex:1;min-height:0;margin:0;padding:14px;border:0;background:var(--
         <div style="align-self:flex-start;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 10px;border-radius:9999px;background:rgba(31,33,34,0.92);backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,0.4);color:#f0f7ff;font-family:Inter,sans-serif;font-size:11.5px;pointer-events:auto;animation:fade-in 0.25s ease-out">
           <span style="display:flex;align-items:center;gap:3px">
             <button type="button" onClick="{{ demoPrev }}" title="Étape précédente" aria-label="Étape précédente" class="mso" style="width:26px;height:26px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,0.12);color:#e8f2fa;cursor:pointer">chevron_left</button>
-            <button type="button" onClick="{{ demoTogglePlay }}" title="{{ demoPauseLabel }}" aria-label="{{ demoPauseLabel }}" class="mso" style="width:26px;height:26px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,0.20);color:#ffffff;cursor:pointer">{{ demoPauseIcon }}</button>
+            <button type="button" onClick="{{ demoTogglePlay }}" title="{{ demoPauseLabel }}" aria-label="{{ demoPauseLabel }}" class="mso" style="width:26px;height:26px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:#0a84ff;color:#ffffff;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.28),0 1px 3px rgba(0,0,0,0.35)">{{ demoPauseIcon }}</button>
             <button type="button" onClick="{{ demoNext }}" title="Étape suivante" aria-label="Étape suivante" class="mso" style="width:26px;height:26px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,0.12);color:#e8f2fa;cursor:pointer">chevron_right</button>
           </span>
           <span style="color:#c5d8eb;font-variant-numeric:tabular-nums">{{ demoProgress }}</span>
           <sc-if value="{{ isPractice }}" hint-placeholder-val="{{ false }}">
             <span style="padding:3px 9px;border-radius:9999px;background:#10b981;color:#fff;font-size:10.5px;font-weight:700;animation:ghost-cue-pulse 1.1s ease-in-out infinite">À toi</span>
           </sc-if>
-          <button type="button" onClick="{{ stopDemo }}" style="border:0;padding:4px 10px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#e8f2fa;font:inherit;font-size:11px;font-weight:600;cursor:pointer">Passer</button>
+          <button type="button" onClick="{{ stopDemo }}" title="Quitter la démonstration" style="border:0;padding:5px 12px;border-radius:9999px;background:#d92d20;color:#ffffff;font:inherit;font-size:11px;font-weight:800;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.24),0 1px 3px rgba(0,0,0,0.35);transition:filter .12s ease" style-hover="filter:brightness(1.12)" style-active="filter:brightness(0.94);box-shadow:inset 0 2px 4px rgba(0,0,0,0.4)">Passer</button>
         </div>
       </div>
     </sc-if>
@@ -1388,11 +1517,11 @@ FIN" style="flex:1;min-height:0;margin:0;padding:14px;border:0;background:var(--
       </span>
       <span style="display:flex;align-items:center;gap:3px">
         <button type="button" onClick="{{ demoPrev }}" title="Étape précédente" aria-label="Étape précédente" class="mso" style="width:28px;height:28px;font-size:17px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,0.12);color:#e8f2fa;cursor:pointer">chevron_left</button>
-        <button type="button" onClick="{{ demoTogglePlay }}" title="{{ demoPauseLabel }}" aria-label="{{ demoPauseLabel }}" class="mso" style="width:28px;height:28px;font-size:17px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,0.20);color:#ffffff;cursor:pointer">{{ demoPauseIcon }}</button>
+        <button type="button" onClick="{{ demoTogglePlay }}" title="{{ demoPauseLabel }}" aria-label="{{ demoPauseLabel }}" class="mso" style="width:28px;height:28px;font-size:17px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:#0a84ff;color:#ffffff;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.28),0 1px 3px rgba(0,0,0,0.35)">{{ demoPauseIcon }}</button>
         <button type="button" onClick="{{ demoNext }}" title="Étape suivante" aria-label="Étape suivante" class="mso" style="width:28px;height:28px;font-size:17px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,0.12);color:#e8f2fa;cursor:pointer">chevron_right</button>
       </span>
       <span style="color:#c5d8eb;font-variant-numeric:tabular-nums">{{ demoProgress }}</span>
-      <button type="button" onClick="{{ stopDemo }}" style="border:0;padding:6px 12px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#e8f2fa;font:inherit;font-weight:600;cursor:pointer">Passer le guide</button>
+      <button type="button" onClick="{{ stopDemo }}" title="Quitter la démonstration" style="border:0;padding:7px 14px;border-radius:9999px;background:#d92d20;color:#ffffff;font:inherit;font-weight:800;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.24),0 1px 3px rgba(0,0,0,0.35);transition:filter .12s ease" style-hover="filter:brightness(1.12)" style-active="filter:brightness(0.94);box-shadow:inset 0 2px 4px rgba(0,0,0,0.4)">Passer le guide</button>
     </div>
     </sc-if>
   </div>
@@ -1402,6 +1531,14 @@ FIN" style="flex:1;min-height:0;margin:0;padding:14px;border:0;background:var(--
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;helpLevel&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1&quot;,&quot;2&quot;,&quot;3&quot;],&quot;default&quot;:&quot;3&quot;,&quot;tsType&quot;:&quot;'1'|'2'|'3'&quot;,&quot;section&quot;:&quot;Pédagogie&quot;,&quot;label&quot;:&quot;Niveau d'aide&quot;},&quot;showCursor&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Pédagogie&quot;},&quot;demoSpeed&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:1,&quot;min&quot;:0.5,&quot;max&quot;:2,&quot;step&quot;:0.25,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Pédagogie&quot;}}">
 const CHAR_W = 8.4, LINE_H = 22, PAD_L = 24, PAD_T = 16;
+
+/* Connexion : e-mail plausible + mot de passe. À l'inscription, la
+   confirmation doit correspondre. */
+function authOk(s) {
+  const base = (s.authEmail || '').includes('@') && (s.authPass || '').length >= 4;
+  if (s.authMode !== 'up') return base;
+  return base && s.authPass2 === s.authPass;
+}
 
 const START_CODE = [
   '# Premier script Python',
@@ -1708,14 +1845,45 @@ const ALL_CARDS = [
    traduits dans la maquette. */
 /* Langues : onglets, libellés du chrome, et matière pour regénérer main.py
    (commentaires/textes traduits ; identifiants localisés quand l'alphabet le permet). */
+/* Les 2–3 mots dont l'étape en cours a besoin, montrés à côté de l'objectif.
+   Le titre reprend une fiche du Lexique quand elle existe (clic = on y va) ;
+   sinon le mot est défini ici et le clic pose la question au mentor. */
+const WORD_EXTRA = {
+  'indentation': "Les 4 espaces qui rattachent la ligne au bloc du dessus.",
+  'bloc': "Des lignes décalées ensemble, exécutées ensemble.",
+  'appel': "Écrire le nom d'une fonction suivi de () pour l'exécuter.",
+  'paramètre': "Le nom que la fonction donne à la valeur qu'elle reçoit.",
+  '{ } accolades': "À l'intérieur d'une f-string, Python écrit la valeur.",
+};
+const OBJ_WORDS = {
+  'read-greeting': ['def / return', 'bloc', 'paramètre'],
+  'spot-execution-order': ['appel', 'def / return', 'print()'],
+  'fix-indentation': ['indentation', 'bloc', 'def / return'],
+  'indent-practice': ['indentation', 'bloc', 'print()'],
+  'outside-block': ['indentation', 'appel', 'print()'],
+  'understand-fstring': ['f-string', 'Variables', '{ } accolades'],
+  'create-variable': ['Variables', 'f-string', 'print()'],
+  'read-user-input': ['input()', 'Variables', 'appel'],
+  'convert-type': ['f-string', 'Variables', 'len()'],
+  'write-goodbye': ['def / return', 'f-string', 'paramètre'],
+};
+const MOD_WORDS = {
+  'syntax-basics': ['indentation', 'bloc', 'print()'],
+  'variables': ['Variables', 'f-string', 'input()'],
+  'control-flow': ['if / elif / else', 'for … in', 'while'],
+  'collections': ['Listes', '.append()', 'Dictionnaires'],
+  'functions': ['def / return', 'paramètre', 'appel'],
+  'files-errors': ['try / except', 'input()', 'print()'],
+};
+
 const LANGS = [
-  { id: 'fr', code: 'FR', flag: '🇫🇷', flagCss: 'linear-gradient(90deg,#0055A4 0 33.4%,#ffffff 33.4% 66.7%,#EF4135 66.7% 100%)', native: 'Français', name: 'French', nav: ['Éditeur', 'Algo', 'Compétences', 'Connaissances'],
+  { id: 'fr', code: 'FR', flag: '🇫🇷', flagCss: 'linear-gradient(90deg,#0055A4 0 33.4%,#ffffff 33.4% 66.7%,#EF4135 66.7% 100%)', native: 'Français', name: 'French', nav: ['Éditeur', 'Algo', 'Compétences', 'Lexique'],
     ui: { file: 'Fichier', folder: 'Dossier', imp: 'Importer', impFull: 'Importer son projet', fb: 'Feedback', helps: 'coups de main', plans: 'Voir les formules', cours: 'Cours', perso: 'Perso', obj: 'Objectif · étape', next: 'Étape suivante', show: 'Montre-moi', refH2: 'Les fiches à garder sous la main', refSearch: 'Chercher une méthode, un mot-clé… (split, boucle, texte)', tryHere: 'Essayer ici', quickTest: 'Test rapide', askMentor: 'Demander au mentor', explain: 'Explique-moi', showSol: 'Montre-moi la solution', verify: 'Vérifier' },
     py: { c1: 'Premier script Python', doc: 'Affiche un message de salutation.', g1: 'Bonjour, ', g2: " ! Bienvenue dans l'espace de travail AIssistant.", who: 'Développeur', fn: 'dire_bonjour', arg: 'nom', msg: 'message' } },
-  { id: 'en', code: 'EN', flag: '🇬🇧', flagCss: 'linear-gradient(#C8102E,#C8102E) center/100% 18% no-repeat,linear-gradient(#C8102E,#C8102E) center/18% 100% no-repeat,linear-gradient(#ffffff,#ffffff) center/100% 36% no-repeat,linear-gradient(#ffffff,#ffffff) center/36% 100% no-repeat,#012169', native: 'English', name: 'Anglais', nav: ['Editor', 'Algo', 'Skills', 'Knowledge'],
+  { id: 'en', code: 'EN', flag: '🇬🇧', flagCss: 'linear-gradient(#C8102E,#C8102E) center/100% 18% no-repeat,linear-gradient(#C8102E,#C8102E) center/18% 100% no-repeat,linear-gradient(#ffffff,#ffffff) center/100% 36% no-repeat,linear-gradient(#ffffff,#ffffff) center/36% 100% no-repeat,#012169', native: 'English', name: 'Anglais', nav: ['Editor', 'Algo', 'Skills', 'Glossary'],
     ui: { file: 'File', folder: 'Folder', imp: 'Import', impFull: 'Import your project', fb: 'Feedback', helps: 'helping hands', plans: 'See the plans', cours: 'Lessons', perso: 'My work', obj: 'Goal · step', next: 'Next step', show: 'Show me', refH2: 'The cards to keep at hand', refSearch: 'Search a method or keyword… (split, loop, text)', tryHere: 'Try it here', quickTest: 'Quick test', askMentor: 'Ask the mentor', explain: 'Explain it to me', showSol: 'Show me the solution', verify: 'Check' },
     py: { c1: 'First Python script', doc: 'Prints a greeting message.', g1: 'Hello, ', g2: '! Welcome to the AIssistant workspace.', who: 'Developer', fn: 'say_hello', arg: 'name', msg: 'message' } },
-  { id: 'es', code: 'ES', flag: '🇪🇸', flagCss: 'linear-gradient(180deg,#AA151B 0 25%,#F1BF00 25% 75%,#AA151B 75% 100%)', native: 'Español', name: 'Espagnol', nav: ['Editor', 'Algo', 'Competencias', 'Conocimientos'],
+  { id: 'es', code: 'ES', flag: '🇪🇸', flagCss: 'linear-gradient(180deg,#AA151B 0 25%,#F1BF00 25% 75%,#AA151B 75% 100%)', native: 'Español', name: 'Espagnol', nav: ['Editor', 'Algo', 'Competencias', 'Léxico'],
     ui: { file: 'Archivo', folder: 'Carpeta', imp: 'Importar', impFull: 'Importar tu proyecto', fb: 'Comentarios', helps: 'ayudas', plans: 'Ver los planes', cours: 'Lecciones', perso: 'Mi trabajo', obj: 'Objetivo · paso', next: 'Siguiente paso', show: 'Muéstrame', refH2: 'Las fichas para tener a mano', refSearch: 'Buscar un método o palabra clave… (split, bucle, texto)', tryHere: 'Probar aquí', quickTest: 'Test rápido', askMentor: 'Preguntar al mentor', explain: 'Explícamelo', showSol: 'Muéstrame la solución', verify: 'Comprobar' },
     py: { c1: 'Primer script de Python', doc: 'Muestra un mensaje de saludo.', g1: 'Hola, ', g2: ' ! Bienvenido al espacio de trabajo AIssistant.', who: 'Desarrollador', fn: 'say_hello', arg: 'name', msg: 'message' } },
 ];
@@ -2268,7 +2436,7 @@ class Component extends DCLogic {
     view: 'ide',
     theme: 'dark',
     code: START_CODE,
-    files: { 'main.py': START_CODE, 'outils.py': '# Vos fonctions utilitaires\n' },
+    files: { 'main.py': START_CODE },
     openTabs: ['main.py'],
     activeFile: 'main.py',
     newFileNo: 1,
@@ -2276,7 +2444,7 @@ class Component extends DCLogic {
     activeTerm: 't1',
     termOut: {},
     termH: 150,
-    folders: ['données'],
+    folders: [],
     newFolderNo: 1,
     listening: false,
     termDraft: '',
@@ -2511,7 +2679,7 @@ class Component extends DCLogic {
       stepIndex: i,
       phase: 'show',
       spot: { top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 },
-      cursor: useCursor ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : this.state.cursor,
+      cursor: useCursor ? { x: rect.left + rect.width / 2, y: rect.top + rect.height + 6 } : this.state.cursor,
       caption: step.cap,
       capPos: this.placeCaption(rect),
       mark,
@@ -2813,7 +2981,7 @@ class Component extends DCLogic {
       ];
     } else {
       steps = [
-        { target: 'nav', cap: "La navigation : Éditeur pour coder, Algo pour planifier, Compétences pour la carte, Connaissances pour les fiches." },
+        { target: 'nav', cap: "La navigation : Éditeur pour coder, Algo pour planifier, Compétences pour la carte, Lexique pour les fiches." },
         { target: 'workspace', cap: "Vos fichiers : créez, ouvrez, renommez (double-clic) ici." },
         { target: 'objective', cap: "L'objectif en cours, avec « Montre-moi » et « Vérifier »." },
         { target: 'run', cap: "Et Run exécute votre script dans le terminal." },
@@ -2850,6 +3018,18 @@ class Component extends DCLogic {
   /* « Capture d'écran » simulée : le mentor résume ce qu'il voit de l'état réel. */
   analyzeScreen() {
     const s = this.state;
+    /* La capture est jointe à la conversation : l'élève peut la rouvrir pour
+       vérifier ce que le mentor a réellement vu. */
+    const ecran = s.view === 'ide' ? 'Éditeur · ' + s.activeFile
+      : s.view === 'algo' ? 'Algo'
+        : s.view === 'skills' ? 'Compétences' : 'Lexique';
+    this.setState({
+      shot: {
+        label: ecran,
+        time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      },
+      shotOpen: false,
+    });
     this.say('Analyse mon écran, s\u2019il te plaît.', 'user');
     const { obj, objIdx, milestones } = this.currentCtx();
     let out;
@@ -3421,6 +3601,14 @@ class Component extends DCLogic {
         this.say('C\u2019est quoi « ' + q + ' » en Python ?', 'user');
         this.later(() => this.say('Pas encore de fiche pour « ' + q + ' ». Posez-moi la question dans le chat et je vous explique — ou essayez un mot plus général : texte, liste, boucle, condition…'), 380);
       },
+      /* Une ligne sous la barre : ce qu'on fait dans l'onglet ouvert. */
+      navHint: view === 'ide'
+        ? "Écrivez votre code, lancez-le, et validez l'étape en cours."
+        : view === 'refs'
+          ? "Des fiches courtes : cherchez un mot, lisez l'exemple, testez-le."
+          : view === 'algo'
+            ? "Posez le plan avant d'écrire : les étapes dans le bon ordre."
+            : "Votre carte : ce qui est acquis, et ce qui vient ensuite.",
       tabIdeBg: pill(), tabIdeFg: pillFg(view === 'ide'), tabIdeSh: pillSh(view === 'ide'),
       tabAlgoBg: pill(), tabAlgoFg: pillFg(view === 'algo'), tabAlgoSh: pillSh(view === 'algo'),
       tabSkillsBg: pill(), tabSkillsFg: pillFg(view === 'skills'), tabSkillsSh: pillSh(view === 'skills'),
@@ -3437,8 +3625,81 @@ class Component extends DCLogic {
       objPhaseAccent: (PHASES.find((p) => p.id === (obj.phase || 'comprendre')) || PHASES[0]).accent,
       verifyLabel: LU.verify,
       objDots: milestones.map((j, i) => ({
-        bg: isDone(j) ? (s.doneAssisted.includes(j.id) ? 'var(--acc-violet)' : 'var(--app-success)') : (i === objIdx ? 'var(--app-accent)' : 'var(--app-border)'),
+        /* --app-border vaut `transparent` en thème sombre : la piste des étapes
+           à venir doit rester visible, d'où --app-border-strong. */
+        bg: isDone(j) ? (s.doneAssisted.includes(j.id) ? 'var(--acc-violet)' : 'var(--app-success)') : (i === objIdx ? 'var(--app-accent)' : 'var(--app-border-strong)'),
       })),
+      /* Les étapes du module, listées dans le volet gauche : on voit d'où
+         l'on vient et où l'on va sans quitter l'éditeur. */
+      objSteps: milestones.map((j, i) => ({
+        title: ((OBJ_I18N[s.lang] || {})[j.id] || {}).t || j.title,
+        icon: isDone(j) ? 'check_circle' : (i === objIdx ? 'radio_button_checked' : 'radio_button_unchecked'),
+        iconFg: isDone(j) ? 'var(--app-success)' : (i === objIdx ? 'var(--app-accent)' : 'var(--app-muted)'),
+        fg: i === objIdx ? 'var(--app-text)' : 'var(--app-text-soft)',
+        weight: i === objIdx ? 800 : 600,
+        bg: i === objIdx ? 'var(--app-accent-soft)' : 'transparent',
+        sh: i === objIdx ? 'inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 30%, transparent)' : 'none',
+        onPick: () => (persoMode
+          ? this.setState({ persoObjIndex: i, verdict: '', verdictKind: 'info', sel: [] })
+          : this.gotoObjective(i)),
+      })).filter((_, i) => i !== objIdx),
+      stepsOpen: s.stepsOpen !== false,
+      stepsList: !s.modPickerOpen,
+      modChevron: s.modPickerOpen ? 'expand_less' : 'expand_more',
+      /* Pendant le choix du cours, la carte a droit à plus de hauteur :
+         un hublot de deux lignes ne se lit pas. Elle la rend en refermant. */
+      stepsMaxH: s.modPickerOpen ? 'min(460px, 72%)' : 'min(300px, 45%)',
+      modBtnSh: s.modPickerOpen
+        ? 'inset 0 0 0 1px var(--app-accent), var(--app-sunken-shadow)'
+        : 'var(--app-sunken-shadow)',
+      wordsOpen: s.wordsOpen !== false,
+      stepsChevron: s.stepsOpen !== false ? 'expand_less' : 'expand_more',
+      wordsChevron: s.wordsOpen !== false ? 'expand_less' : 'expand_more',
+      toggleSteps: () => this.setState((p) => ({ stepsOpen: p.stepsOpen === false })),
+      toggleWords: () => this.setState((p) => ({ wordsOpen: p.wordsOpen === false })),
+      /* Les mots de l'étape, à côté de l'objectif. */
+      objWords: (OBJ_WORDS[obj.id] || MOD_WORDS[s.module] || ['Variables', 'print()', 'f-string']).map((t) => {
+        const card = REF_CARDS.find((c) => c.title === t);
+        const ask = () => {
+          this.say('C\u2019est quoi « ' + t + ' » ?', 'user');
+          this.later(() => this.say((card && card.desc) || WORD_EXTRA[t] || '', 'bot', 'Réponse au mot « ' + t + ' » de l\u2019étape'), 320);
+        };
+        return {
+          title: t,
+          desc: (card && card.desc) || WORD_EXTRA[t] || '',
+          hovered: s.hoverWord === t,
+          onEnter: () => this.setState({ hoverWord: t }),
+          onLeave: () => this.setState({ hoverWord: null }),
+          onAsk: ask,
+          onPick: card
+            ? () => this.setState({ view: 'refs', refQuery: t })
+            : () => {
+                this.say('C\u2019est quoi « ' + t + ' » ?', 'user');
+                this.later(() => this.say(WORD_EXTRA[t] || '', 'bot', 'Réponse au mot « ' + t + ' » de l\u2019étape'), 320);
+              },
+        };
+      }),
+      /* « Aller à cette ligne » : on fait défiler jusqu'à la ligne visée et on
+         la fait pulser, sans la sélectionner — c'est à l'élève de le faire. */
+      objHasLine: !!(spec.lines && spec.lines.length),
+      objLineLabel: spec.lines && spec.lines.length > 1
+        ? 'Voir les lignes ' + (spec.lines[0] + 1) + '–' + (spec.lines[spec.lines.length - 1] + 1)
+        : 'Voir la ligne ' + ((spec.lines && spec.lines[0] != null ? spec.lines[0] : 0) + 1),
+      goToObjLine: () => {
+        const lignes = spec.lines || [];
+        if (!lignes.length) return;
+        const l = lignes[0];
+        const texte = (this.state.code.split('\n')[l] || '');
+        this.ensureVisible(l, 0, texte.length);
+        this.setState({
+          mark: {
+            top: PAD_T + l * LINE_H + 1,
+            left: PAD_L,
+            width: Math.max(24, texte.length * CHAR_W),
+          },
+        });
+        this.later(() => this.setState({ mark: null }), 2600);
+      },
       canNext: objValidated && objIdx < milestones.length - 1,
       atLastObj: objValidated && objIdx >= milestones.length - 1,
       nextObjLabel: objIdx + 2 <= milestones.length ? 'Étape ' + (objIdx + 2) + ' : ' + (milestones[objIdx + 1] || {}).title : '',
@@ -3612,8 +3873,33 @@ class Component extends DCLogic {
       listening: s.listening,
       listenSh: s.listening ? 'var(--glass-press)' : 'var(--glass-raise)',
       listenFg: s.listening ? 'var(--app-accent)' : 'var(--app-muted)',
-      listenLabel: s.listening ? "Écoute active — je propose une aide dès que je vous vois bloquer" : "Écoute passive",
+      listenLabel: s.listening ? "Écoute active" : "Écoute passive",
+      listenTitle: s.listening ? "Écoute active — je propose une aide dès que je vous vois bloquer" : "Écoute passive — je n'interviens que si vous me le demandez",
       toggleListen: () => this.setState((p) => ({ listening: !p.listening })),
+      shotTaken: !!s.shot,
+      shotLabel: s.shot ? s.shot.label : '',
+      shotTime: s.shot ? s.shot.time : '',
+      /* Une seule visionneuse pour les deux captures : celle du mentor et
+         celle jointe au retour. `viewing` dit laquelle on regarde. */
+      shotOpen: !!s.viewing,
+      viewLabel: s.viewing ? s.viewing.label : '',
+      viewTime: s.viewing ? s.viewing.time : '',
+      viewTitle: s.viewing && s.viewing.from === 'fb' ? 'Capture jointe à votre retour' : 'Capture envoyée au mentor',
+      openShot: () => this.setState({ viewing: this.state.shot }),
+      closeShot: () => this.setState({ viewing: null }),
+      dropShot: () => this.setState({ shot: null, viewing: null }),
+      fbShotTaken: !!s.fbShot,
+      fbShotLabel: s.fbShot ? s.fbShot.label : '',
+      fbShotTime: s.fbShot ? s.fbShot.time : '',
+      attachFbShot: () => this.setState({
+        fbShot: {
+          from: 'fb',
+          label: view === 'ide' ? 'Éditeur · ' + s.activeFile : view === 'algo' ? 'Algo' : view === 'skills' ? 'Compétences' : 'Lexique',
+          time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+        },
+      }),
+      viewFbShot: () => this.setState({ viewing: this.state.fbShot }),
+      dropFbShot: () => this.setState({ fbShot: null, viewing: null }),
       termDraft: s.termDraft,
       onTermDraft: (e) => this.setState({ termDraft: e.target.value }),
       onTermKey: (e) => {
@@ -3958,18 +4244,40 @@ class Component extends DCLogic {
       authIcon: s.user ? 'account_circle' : 'login',
       authSub: s.user ? 'Progression synchronisée' : 'Sauvegarder ma progression',
       authIconFg: s.user ? 'var(--app-success)' : 'var(--app-accent)',
-      authSheetTitle: s.user ? 'Mon compte' : 'Se connecter',
-      authSheetHint: s.user ? "Votre progression est liée à ce compte." : "Pour retrouver votre progression sur tous vos appareils.",
+      /* Deux modes dans la même feuille : se connecter, ou créer un compte.
+         La feuille change de titre, de bouton et de champs pour qu'on sache
+         lequel des deux on est en train de faire. */
+      authIsUp: s.authMode === 'up',
+      authIsIn: s.authMode !== 'up',
+      authTabInSh: s.authMode === 'up' ? 'none' : 'var(--glass-press)',
+      authTabUpSh: s.authMode === 'up' ? 'var(--glass-press)' : 'none',
+      authTabInFg: s.authMode === 'up' ? 'var(--app-muted)' : 'var(--app-text)',
+      authTabUpFg: s.authMode === 'up' ? 'var(--app-text)' : 'var(--app-muted)',
+      setAuthIn: () => this.setState({ authMode: 'in' }),
+      setAuthUp: () => this.setState({ authMode: 'up' }),
+      authSheetTitle: s.user ? 'Mon compte' : (s.authMode === 'up' ? 'Créer un compte' : 'Se connecter'),
+      authSheetHint: s.user
+        ? "Votre progression est liée à ce compte."
+        : (s.authMode === 'up'
+          ? "Un e-mail, un mot de passe, et votre progression vous suit partout. Rien d'autre ne vous est demandé."
+          : "Pour retrouver votre progression sur tous vos appareils."),
+      authCta: s.authMode === 'up' ? 'Créer mon compte' : 'Se connecter',
+      authCtaIcon: s.authMode === 'up' ? 'person_add' : 'login',
+      authPassLabel: s.authMode === 'up' ? 'Choisir un mot de passe' : 'Mot de passe',
+      authPassAuto: s.authMode === 'up' ? 'new-password' : 'current-password',
       authEmail: s.authEmail,
       authEmailShown: s.user || '',
       authPass: s.authPass,
+      authPass2: s.authPass2 || '',
       onAuthEmail: (e) => this.setState({ authEmail: e.target.value }),
       onAuthPass: (e) => this.setState({ authPass: e.target.value }),
-      authCannot: !((s.authEmail || '').includes('@') && (s.authPass || '').length >= 4),
-      authOpacity: ((s.authEmail || '').includes('@') && (s.authPass || '').length >= 4) ? '1' : '0.5',
+      onAuthPass2: (e) => this.setState({ authPass2: e.target.value }),
+      authMismatch: s.authMode === 'up' && (s.authPass2 || '').length > 0 && s.authPass2 !== s.authPass,
+      authCannot: !authOk(s),
+      authOpacity: authOk(s) ? '1' : '0.5',
       signIn: () => {
-        if (!(s.authEmail || '').includes('@')) return;
-        this.setState({ user: s.authEmail, authPass: '' });
+        if (!authOk(this.state)) return;
+        this.setState({ user: this.state.authEmail, authPass: '', authPass2: '' });
       },
       signOut: () => this.setState({ user: null }),
       goBilling: () => this.setState({ authOpen: false, billingOpen: true }),

@@ -158,10 +158,14 @@ html = replaceOnce(
   html,
   'bouton signIn',
   `      signIn: () => {
-        if (!(s.authEmail || '').includes('@')) return;
-        this.setState({ user: s.authEmail, authPass: '' });
+        if (!authOk(this.state)) return;
+        this.setState({ user: this.state.authEmail, authPass: '', authPass2: '' });
       },`,
-  '      signIn: () => this.authSubmit(),'
+  // Un seul bouton pour les deux modes depuis l'export du 09/08 : son libellé
+  // suit `authMode` (« Se connecter » / « Créer mon compte »), l'action doit
+  // suivre aussi. `authOk` a déjà validé la saisie côté design, mais
+  // authSubmit/authCreate revérifient — ils sont appelables autrement.
+  "      signIn: () => (this.state.authMode === 'up' ? this.authCreate() : this.authSubmit()),"
 );
 html = replaceOnce(
   html,
@@ -169,15 +173,11 @@ html = replaceOnce(
   `      signOut: () => this.setState({ user: null }),`,
   '      signOut: () => this.authSignOut(),'
 );
-// « Créer un compte » avait le même handler que « Se connecter » (décoratif) —
-// et la connexion créait un compte en silence sur simple faute de frappe.
-// Désormais : signIn = connexion stricte, signUp = création explicite.
-html = replaceOnce(
-  html,
-  'val signUp',
-  '      signIn: () => this.authSubmit(),',
-  '      signIn: () => this.authSubmit(),\n      signUp: () => this.authCreate(),\n      playAsk: () => this.playAskMentor(),'
-);
+// `signUp` et `playAsk` ont disparu de l'export du 09/08 : la création de
+// compte passe par le mode `authMode` du bouton unique (voir la greffe
+// signIn ci-dessus), et le bouton « Demander au mentor » du bac à sable est
+// devenu `askMentorRef` dans l'écran Lexique. La greffe qui les injectait est
+// retirée — elle n'avait plus de consommateur.
 // La modale Formules cesse d'être une coquille : les boutons de cartes lancent
 // le vrai Stripe Checkout (billingPick), au lieu de maquiller le solde local.
 html = replaceOnce(
@@ -214,73 +214,12 @@ html = replaceOnce(
   hint: "Ce jalon n'est pas encore ouvert.`
 );
 
-// ── Le Lexique passe en deuxième position, et s'appelle Lexique ─────────────
-// « Connaissances » ne disait pas ce qu'on y trouve — c'est un lexique : des
-// fiches courtes, cherchables par mot-clé. Et il sert pendant qu'on code, pas
-// après : sa place est juste après l'Éditeur, pas en bout de barre.
-{
-  const bouton = (handler) => {
-    const debut = html.indexOf('<button type="button" onClick="{{ ' + handler + ' }}"');
-    if (debut < 0) throw new Error(`[build-v3] onglet « ${handler} » introuvable dans la barre de navigation.`);
-    const fin = html.indexOf('</button>', debut) + '</button>'.length;
-    return { debut, fin, code: html.slice(debut, fin) };
-  };
-  const refs = bouton('goRefs');
-  const algo = bouton('goAlgo');
-  if (!(algo.debut < refs.debut)) {
-    throw new Error("[build-v3] la barre de navigation a changé d'ordre — revoir le déplacement du Lexique.");
-  }
-  // Retirer d'abord la fin, sinon les indices du début glissent.
-  html = html.slice(0, refs.debut) + html.slice(refs.fin);
-  html = html.slice(0, algo.debut) + refs.code + '\n      ' + html.slice(algo.debut);
-  console.log('[build-v3] navigation : Lexique déplacé en deuxième position.');
-}
-// Le libellé suit l'ordre du tableau `nav` de chaque langue : LN[3] est
-// devenu le deuxième onglet rendu, mais reste LN[3] dans la donnée. On
-// renomme la donnée plutôt que de permuter les index — moins de surface.
-html = replaceOnce(
-  html,
-  'libellé du Lexique (FR)',
-  "nav: ['Éditeur', 'Algo', 'Compétences', 'Connaissances']",
-  "nav: ['Éditeur', 'Algo', 'Compétences', 'Lexique']"
-);
-html = replaceOnce(
-  html,
-  'libellé du Lexique (EN)',
-  "nav: ['Editor', 'Algo', 'Skills', 'Knowledge']",
-  "nav: ['Editor', 'Algo', 'Skills', 'Glossary']"
-);
-html = replaceOnce(
-  html,
-  'libellé du Lexique (ES)',
-  "nav: ['Editor', 'Algo', 'Competencias', 'Conocimientos']",
-  "nav: ['Editor', 'Algo', 'Competencias', 'Léxico']"
-);
-html = replaceOnce(
-  html,
-  'étiquette d’écran du Lexique',
-  'data-screen-label="Connaissances"',
-  'data-screen-label="Lexique"'
-);
-html = replaceOnce(
-  html,
-  'visite guidée : mention du Lexique',
-  'Compétences pour la carte, Connaissances pour les fiches.',
-  'Compétences pour la carte, Lexique pour les fiches.'
-);
-
-// ── Espace de travail : plus de fichiers ni de dossiers décoratifs ──────────
-// `outils.py` et le dossier `données` étaient créés vides au démarrage. Ils
-// n'appartiennent à aucun jalon ouvert, encombrent l'arbre du débutant, et
-// `données` restait français en EN/ES. Le jalon `mp-split` demande justement
-// à l'élève de CRÉER outils.py : le pré-créer lui volait son exercice.
-html = replaceOnce(
-  html,
-  'fichiers de départ',
-  `files: { 'main.py': START_CODE, 'outils.py': '# Vos fonctions utilitaires\\n' },`,
-  `files: { 'main.py': START_CODE },`
-);
-html = replaceOnce(html, 'dossiers de départ', `folders: ['données'],`, `folders: [],`);
+// ── Lexique et espace de travail : passés à la SOURCE ───────────────────────
+// L'export du 09/08 intègre le renommage « Connaissances » → « Lexique », sa
+// position en deuxième onglet, et l'espace de travail vidé de outils.py et du
+// dossier « données ». Les greffes qui les portaient ont été retirées : garder
+// une greffe dont l'ancrage n'existe plus ferait échouer le build à chaque
+// nouvel export, pour un changement déjà acquis.
 
 // ── Légendes de démo restées sur l'ancien nom de paramètre ──────────────────
 // L'anglicisation a renommé `(nom)` et `{nom}`, mais pas le `nom` isolé cité
@@ -365,21 +304,22 @@ html = replaceOnce(
             };
           });`
 );
-// (regex /g : robuste que le design exporte ce bouton en 1 ou plusieurs exemplaires)
-{
-  const pattern = /onClick="\{\{ signIn \}\}"([^>]*>Créer un compte)/g;
-  const found = (html.match(pattern) || []).length;
-  if (found < 1) throw new Error('[build-v3] ancrage « bouton Créer un compte » introuvable.');
-  html = html.replace(pattern, 'onClick="{{ signUp }}"$1');
-  console.log(`[build-v3] bouton « Créer un compte » → signUp (${found} occurrence(s)).`);
-}
+// Le second bouton « Créer un compte » n'existe plus : l'export du 09/08 a un
+// bouton unique dont le libellé suit `authMode`. Le réaiguillage se fait donc
+// sur le handler (greffe signIn), plus sur le libellé.
 // Les erreurs d'authentification s'affichent DANS la modale (state.authError),
 // à la place du sous-titre, et sont effacées à chaque ouverture.
 html = replaceOnce(
   html,
   'authSheetHint avec erreur',
-  `      authSheetHint: s.user ? "Votre progression est liée à ce compte." : "Pour retrouver votre progression sur tous vos appareils.",`,
-  `      authSheetHint: s.authError || (s.user ? this.tUi('authLie') : this.tUi('authRetrouver')),
+  `      authSheetHint: s.user
+        ? "Votre progression est liée à ce compte."
+        : (s.authMode === 'up'
+          ? "Un e-mail, un mot de passe, et votre progression vous suit partout. Rien d'autre ne vous est demandé."
+          : "Pour retrouver votre progression sur tous vos appareils."),`,
+  `      authSheetHint: s.authError || (s.user
+        ? this.tUi('authLie')
+        : (s.authMode === 'up' ? this.tUi('authCreer') : this.tUi('authRetrouver'))),
       authHintColor: s.authError ? 'var(--app-danger, #e5484d)' : 'var(--app-muted)',`
 );
 html = replaceOnce(
@@ -499,26 +439,32 @@ html = replaceOnce(
 
   // Carte Objectif repliable : attribut d'état sur la <section> (le repli lui
   // -même est en CSS) et bouton discret, même geste que les volets latéraux.
+  // Ancré sur le PRÉFIXE de la balise, pas sur son style complet : l'export du
+  // 09/08 a réordonné les propriétés et ajouté une ombre, ce qui suffisait à
+  // faire tomber une ancre littérale. Le design retouche cette carte souvent —
+  // c'est celle qu'il explore. On ne dépend plus que du nom de la cible.
   {
-    const objOpen =
-      '<section data-demo-target="objective" style="position:relative;margin:0;padding:12px 16px;' +
-      'border:0;border-radius:20px;background:var(--app-objective);' +
-      'box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);flex:0 0 auto">';
     html = replaceOnce(
       html,
-      'carte Objectif repliable (attribut + bouton)',
-      objOpen,
-      objOpen
-        .replace(
-          '<section data-demo-target="objective"',
-          '<section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}" data-menu-open="{{ objMenuAttr }}"'
-        )
-        .replace('style="position:relative;', 'style="{{ objHStyle }}position:relative;') +
-        '\n          <button type="button" data-obj-foldbtn="1" onClick="{{ toggleObjFold }}"' +
-        ' title="{{ objFoldTitle }}" aria-label="{{ objFoldTitle }}" class="mso">{{ objFoldIcon }}</button>' +
-        '\n          <div data-obj-drag="1" onMouseDown="{{ dragObj }}" onDoubleClick="{{ resetObjH }}"' +
-        ' title="{{ i_resize }}"></div>'
+      'carte Objectif : attributs de repli',
+      /<section data-demo-target="objective" style="/g,
+      '<section data-demo-target="objective" data-obj-fold="{{ objFoldAttr }}"' +
+        ' data-menu-open="{{ objMenuAttr }}" style="{{ objHStyle }}'
     );
+    // Bouton de repli et poignée de redimensionnement insérés juste après la
+    // balise ouvrante, quel que soit son contenu.
+    const debut = html.indexOf('<section data-demo-target="objective"');
+    const apresBalise = html.indexOf('>', debut) + 1;
+    if (debut < 0 || apresBalise <= 0) {
+      throw new Error('[build-v3] balise ouvrante de la carte Objectif introuvable.');
+    }
+    html =
+      html.slice(0, apresBalise) +
+      '\n          <button type="button" data-obj-foldbtn="1" onClick="{{ toggleObjFold }}"' +
+      ' title="{{ objFoldTitle }}" aria-label="{{ objFoldTitle }}" class="mso">{{ objFoldIcon }}</button>' +
+      '\n          <div data-obj-drag="1" onMouseDown="{{ dragObj }}" onDoubleClick="{{ resetObjH }}"' +
+      ' title="{{ i_resize }}"></div>' +
+      html.slice(apresBalise);
   }
 
   // Bouton Run : exécution Python RÉELLE au lieu d'une sortie codée en dur.
@@ -874,40 +820,13 @@ html = replaceOnce(
   );
 
   // Barre d'action de l'Objectif : « Vérifier » devient le bouton principal
-  // (vert plein, texte blanc), et les deux icônes qui le suivaient sont
-  // retirées. Attention, elles portaient les seuls points d'entrée de
-  // « Fais-le pour moi » (doItForMe) et « Je bloque » (askStuck) : ces deux
-  // aides ne sont plus atteignables depuis l'interface.
-  {
-    const countAndCut = (label, re, expected) => {
-      const n = (html.match(re) || []).length;
-      if (n !== expected) {
-        throw new Error(
-          `[build-v3] ancrage « ${label} » : ${n} occurrence(s), ${expected} attendue(s). ` +
-          `L'export a changé — ajuster scripts/build-v3.mjs.`
-        );
-      }
-      html = html.replace(re, '');
-    };
-
-    countAndCut(
-      'bouton « Fais-le pour moi »',
-      /\s*<button type="button" onClick="\{\{ doItForMe \}\}"[\s\S]*?>bolt<\/button>/,
-      1
-    );
-    countAndCut(
-      'bouton « Je bloque » (bloc sc-if showHints)',
-      /\s*<sc-if value="\{\{ showHints \}\}"[\s\S]*?<\/sc-if>/,
-      1
-    );
-
-    html = replaceOnce(
-      html,
-      'bouton « Vérifier » en action principale',
-      'border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">\n                <span class="mso" style="font-size:17px">check_circle</span>{{ verifyLabel }}',
-      'border-radius:999px;background:var(--app-success);color:#ffffff;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:box-shadow .12s ease,filter .12s ease" style-hover="filter:brightness(1.08)">\n                <span class="mso" style="font-size:17px;color:#ffffff">check_circle</span>{{ verifyLabel }}'
-    );
-  }
+  // (vert plein, texte blanc). Les deux icônes qui le suivaient — seuls points
+  // d'entrée de « Fais-le pour moi » (doItForMe) et « Je bloque » (askStuck) —
+  // ont été retirées PAR LE DESIGN dans l'export du 09/08 ; les greffes qui
+  // s'en chargeaient ont donc disparu d'ici. Les handlers survivent côté
+  // logique : ces aides restent rebranchables sans les réécrire.
+  // Le passage de « Vérifier » en vert plein est lui aussi acquis à la source
+  // (background: var(--app-success)) — plus de greffe non plus.
 
   // Textes courts assemblés en JS dans le rendu (états de jalon, filtre
   // « Tout », libellé d'écoute, messages du mentor). Ni balisage ni donnée
@@ -947,10 +866,99 @@ html = replaceOnce(
       "this.say(this.tUi(intact ? 'switched' : 'langueGardee', l.id))",
       1
     );
+    /* L'export du 09/08 a séparé le libellé court de son infobulle : deux
+       expressions au lieu d'une, donc deux paires de clés. Ordre important —
+       la forme longue contient la forme courte, il faut la traiter D'ABORD
+       sinon le remplacement court la découperait. */
     swap(
-      "libellé d'écoute passive",
-      `s.listening ? "Écoute active — je propose une aide dès que je vous vois bloquer" : "Écoute passive"`,
-      "s.listening ? this.tUi('listenOn') : this.tUi('listenOff')",
+      "infobulle d'écoute",
+      `s.listening ? "Écoute active — je propose une aide dès que je vous vois bloquer" : "Écoute passive — je n'interviens que si vous me le demandez"`,
+      "s.listening ? this.tUi('listenOn') : this.tUi('listenOffLong')",
+      1
+    );
+    swap(
+      "libellé d'écoute",
+      `s.listening ? "Écoute active" : "Écoute passive"`,
+      "s.listening ? this.tUi('listenOnCourt') : this.tUi('listenOff')",
+      1
+    );
+    /* Deux libellés que l'export du 09/08 a fait passer du balisage au JS :
+       le catalogue ne peut plus les atteindre, tUi prend le relais. */
+    swap(
+      'libellé du thème',
+      `themeLabel: s.theme === 'dark' ? 'Clair' : 'Sombre'`,
+      "themeLabel: s.theme === 'dark' ? this.tUi('themeClair') : this.tUi('themeSombre')",
+      1
+    );
+    swap(
+      'libellé du mot de passe',
+      `s.authMode === 'up' ? 'Choisir un mot de passe' : 'Mot de passe'`,
+      "s.authMode === 'up' ? this.tUi('passChoisir') : this.tUi('passLabel')",
+      1
+    );
+
+    /* Nouveautés de l'export du 09/08, assemblées en JS donc hors catalogue.
+       Les libellés de ligne portent un NUMÉRO : phrases entières avec {n},
+       jamais des fragments — « Voir la ligne » + n donnerait un ordre de mots
+       français en anglais. */
+    swap(
+      'sous-titre de la barre de navigation',
+      `      navHint: view === 'ide'
+        ? "Écrivez votre code, lancez-le, et validez l'étape en cours."
+        : view === 'refs'
+          ? "Des fiches courtes : cherchez un mot, lisez l'exemple, testez-le."
+          : view === 'algo'
+            ? "Posez le plan avant d'écrire : les étapes dans le bon ordre."
+            : "Votre carte : ce qui est acquis, et ce qui vient ensuite.",`,
+      `      navHint: this.tUi(view === 'ide' ? 'hintIde' : view === 'refs' ? 'hintRefs' : view === 'algo' ? 'hintAlgo' : 'hintSkills'),`,
+      1
+    );
+    swap(
+      'libellé « Voir la ligne N »',
+      `      objLineLabel: spec.lines && spec.lines.length > 1
+        ? 'Voir les lignes ' + (spec.lines[0] + 1) + '–' + (spec.lines[spec.lines.length - 1] + 1)
+        : 'Voir la ligne ' + ((spec.lines && spec.lines[0] != null ? spec.lines[0] : 0) + 1),`,
+      `      objLineLabel: spec.lines && spec.lines.length > 1
+        ? this.tUiN('voirLignes', (spec.lines[0] + 1) + '–' + (spec.lines[spec.lines.length - 1] + 1))
+        : this.tUiN('voirLigne', (spec.lines && spec.lines[0] != null ? spec.lines[0] : 0) + 1),`,
+      1
+    );
+    /* Panneau « les mots de l'étape » : les mots issus d'une fiche du Lexique
+       sont déjà traduits (applyContentI18n retouche REF_CARDS en place), mais
+       ceux de WORD_EXTRA — bloc, appel, paramètre, indentation, accolades —
+       restaient français, titre compris. La clé française ne bouge pas,
+       seul l'affichage suit la langue. */
+    /* Terminal simulé (commande « python … » tapée à la main) : la sortie
+       était en dur en français, alors que main.py imprime dans la langue de
+       l'élève. Le résultat affiché contredisait le code affiché. */
+    swap(
+      'sortie du terminal simulé',
+      `          ? "Bonjour, Développeur ! Bienvenue dans l'espace de travail AIssistant."`,
+      "          ? this.tUi('termAmorce')",
+      1
+    );
+    swap(
+      'titre d’un mot de l’étape',
+      '          title: t,',
+      '          title: this.libelleMot(t),',
+      1
+    );
+    swap(
+      'définition d’un mot de l’étape',
+      "          desc: (card && card.desc) || WORD_EXTRA[t] || '',",
+      "          desc: (card && card.desc) || this.descMot(t, WORD_EXTRA[t]),",
+      1
+    );
+    swap(
+      'réponse du mentor sur un mot de l’étape',
+      "this.later(() => this.say((card && card.desc) || WORD_EXTRA[t] || '', 'bot', 'Réponse au mot « ' + t + ' » de l\\u2019étape'), 320);",
+      "this.later(() => this.say((card && card.desc) || this.descMot(t, WORD_EXTRA[t]), 'bot', this.tUi('reponseMot')), 320);",
+      1
+    );
+    swap(
+      'libellé de sélection « Ligne N »',
+      `selLabel: sel.length > 1 ? 'Lignes ' + (sel[0] + 1) + '–' + (sel[sel.length - 1] + 1) : 'Ligne ' + (sel[0] + 1 || 1),`,
+      `selLabel: sel.length > 1 ? this.tUiN('selLignes', (sel[0] + 1) + '–' + (sel[sel.length - 1] + 1)) : this.tUiN('selLigne', sel[0] + 1 || 1),`,
       1
     );
   }
@@ -967,6 +975,18 @@ html = replaceOnce(
     'i_doforme',
     'i_stuck',
     'i_a_doitforme',
+    // Export du 09/08 : ces quatre cibles n'existent plus dans le balisage.
+    // `i_theme` et `i_password` sont passés en JS (themeLabel, passLabel) et
+    // sont désormais traduits par tUi ; `i_listen` de même (listenLabel).
+    // `i_theme_all`, `i_term_tip` et `i_delfolder` ont été retirés de
+    // l'interface. Les entrées restent au catalogue : si ces textes
+    // reviennent, leurs traductions sont déjà là.
+    'i_theme',
+    'i_theme_all',
+    'i_term_tip',
+    'i_password',
+    'i_delfolder',
+    'i_listen',
   ]);
 
   let hits = 0;

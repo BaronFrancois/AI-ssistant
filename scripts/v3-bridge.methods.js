@@ -108,8 +108,16 @@
       });
       if (res.status === 402) {
         const data = await res.json().catch(() => null);
-        update((data && data.error) || 'Plus de coups de main disponibles.', true, 'Coups de main épuisés');
-        this.setState({ billingOpen: true });
+        // Le serveur ne parle que français ; le message affiché suit la langue
+        // de l'interface, et retombe sur le texte serveur si la clé manque.
+        const invite = !this._fbUser;
+        const msg = this.tUi(invite ? 'quotaInvite' : 'quotaCompte')
+          || (data && data.error) || 'Plus de coups de main disponibles.';
+        update(msg, true, this.tUi('quotaTitre') || 'Coups de main épuisés');
+        // Un invité ne PEUT pas acheter : /api/billing/checkout lui répond 401.
+        // Lui ouvrir la fenêtre des tarifs était une impasse ; on lui ouvre la
+        // création de compte, qui est la seule suite possible pour lui.
+        this.setState(invite ? { authOpen: true, authError: '' } : { billingOpen: true });
         return;
       }
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -248,6 +256,10 @@
   /** Au chargement : retour de paiement éventuel + reprise de session Firebase. */
   accountBoot() {
     this.billingReturn();
+    // Invité compris. /api/me répond désormais aux visiteurs sans compte, et
+    // c'est la SEULE façon d'afficher un solde vrai avant la première question :
+    // sans cet appel le badge gardait la valeur de maquette du design (27).
+    this.accountRefresh();
     if (!window.__FB_CONFIG) return;
     this.fbAuth().then((fb) => {
       fb.m.onAuthStateChanged(fb.auth, (u) => {
@@ -268,7 +280,9 @@
         // on l'AFFICHE au lieu de promettre une synchro qui n'a pas lieu.
         if (r.status >= 500) {
           this.setState({ syncOff: true });
-          if (!this._saidSyncOff) {
+          // Message réservé aux comptes : un invité n'attend aucune synchro,
+          // lui parler de sauvegarde serveur ne ferait que l'inquiéter.
+          if (this._fbUser && !this._saidSyncOff) {
             this._saidSyncOff = true;
             this.say(this.tUi('accountLocal'), 'bot', 'Compte');
           }
@@ -278,6 +292,9 @@
       this.setState({ syncOff: false });
       const d = await r.json().catch(() => null);
       if (d && typeof d.balance === 'number') this.setState({ balance: d.balance });
+      // Invité : on retient la limite du JOUR pour que le portefeuille cesse
+      // d'annoncer un quota mensuel qui ne le concerne pas.
+      if (d && d.guest) this.setState({ guestDaily: Number(d.dailyLimit) || 5 });
     }).catch(function () {});
   }
 
@@ -567,6 +584,30 @@
     return table && table[cat] != null ? table[cat] : cat;
   }
 
+  /** Panneau « les mots de l'étape ». Même règle que les catégories : le mot
+   *  français est la CLÉ (OBJ_WORDS et WORD_EXTRA s'y réfèrent), seul
+   *  l'affichage est traduit. Les mots qui viennent d'une fiche du Lexique
+   *  (`f-string`, `Variables`…) sont déjà traduits par applyContentI18n :
+   *  cette table ne couvre que ceux définis dans WORD_EXTRA. */
+  motEtape(cle) {
+    const lang = (this.state && this.state.lang) || 'fr';
+    if (lang === 'fr') return null;
+    const table = ((window.__CONTENT_I18N || {}).mots || {})[lang];
+    return (table && table[cle]) || null;
+  }
+
+  /** Titre affiché d'un mot de l'étape. */
+  libelleMot(cle) {
+    const t = this.motEtape(cle);
+    return t && t.l ? t.l : cle;
+  }
+
+  /** Définition d'un mot de l'étape, quand elle ne vient pas d'une fiche. */
+  descMot(cle, secours) {
+    const t = this.motEtape(cle);
+    return t && t.d ? t.d : (secours || '');
+  }
+
   /* ── Honnêteté de la progression ─────────────────────────────────────────
    * Afficher 100 % sur un jalon dont l'élève a lu la réponse, c'est lui mentir
    * sur ce qu'il sait faire. On retient donc l'ouverture du panneau solution,
@@ -692,6 +733,13 @@
       progLocale: { fr: 'Progression locale — serveur indisponible', en: 'Progress kept locally — server unavailable', es: 'Progreso local: servidor no disponible' },
       authLie:    { fr: 'Votre progression est liée à ce compte.', en: 'Your progress is tied to this account.', es: 'Tu progreso está vinculado a esta cuenta.' },
       authRetrouver: { fr: 'Pour retrouver votre progression sur tous vos appareils.', en: 'So you find your progress again on all your devices.', es: 'Para recuperar tu progreso en todos tus dispositivos.' },
+      /* Mode « création » du formulaire (authMode === 'up') : la promesse
+         n'est pas la même qu'à la connexion, le sous-titre non plus. */
+      authCreer: {
+        fr: "Un e-mail, un mot de passe, et votre progression vous suit partout. Rien d'autre ne vous est demandé.",
+        en: 'An email, a password, and your progress follows you everywhere. Nothing else is asked of you.',
+        es: 'Un correo, una contraseña, y tu progreso te sigue a todas partes. No se te pide nada más.',
+      },
       monCompte:  { fr: 'Mon compte', en: 'My account', es: 'Mi cuenta' },
       seConnecter:{ fr: 'Connexion', en: 'Sign in', es: 'Iniciar sesión' },
       authTitre:  { fr: 'Se connecter pour synchroniser sa progression', en: 'Sign in to sync your progress', es: 'Inicia sesión para sincronizar tu progreso' },
@@ -785,6 +833,56 @@
       },
       listenOn:  { fr: 'Écoute active — je propose une aide dès que je vous vois bloquer', en: 'Active listening — I offer help as soon as I see you stuck', es: 'Escucha activa: te propongo ayuda en cuanto te vea atascado' },
       listenOff: { fr: 'Écoute passive', en: 'Passive listening', es: 'Escucha pasiva' },
+      /* Depuis l'export du 09/08 le bouton porte un libellé court et une
+         infobulle longue : quatre états au lieu de deux. */
+      listenOnCourt: { fr: 'Écoute active', en: 'Active listening', es: 'Escucha activa' },
+      /* Libellés passés du balisage au JS dans le même export : le catalogue
+         ne les atteint plus, tUi les reprend. Le bouton de thème annonce la
+         DESTINATION (« Clair » = passer en clair), pas l'état courant. */
+      themeClair:  { fr: 'Clair', en: 'Light', es: 'Claro' },
+      themeSombre: { fr: 'Sombre', en: 'Dark', es: 'Oscuro' },
+      passLabel:   { fr: 'Mot de passe', en: 'Password', es: 'Contraseña' },
+      passChoisir: { fr: 'Choisir un mot de passe', en: 'Choose a password', es: 'Elige una contraseña' },
+      /* Sous-titre de la barre : une phrase par onglet, ce qu'on y fait. */
+      hintIde: {
+        fr: "Écrivez votre code, lancez-le, et validez l'étape en cours.",
+        en: 'Write your code, run it, and validate the current step.',
+        es: 'Escribe tu código, ejecútalo y valida el paso en curso.',
+      },
+      hintRefs: {
+        fr: "Des fiches courtes : cherchez un mot, lisez l'exemple, testez-le.",
+        en: 'Short cards: search a word, read the example, try it out.',
+        es: 'Fichas breves: busca una palabra, lee el ejemplo, pruébalo.',
+      },
+      hintAlgo: {
+        fr: "Posez le plan avant d'écrire : les étapes dans le bon ordre.",
+        en: 'Lay out the plan before writing: the steps in the right order.',
+        es: 'Plantea el plan antes de escribir: los pasos en el orden correcto.',
+      },
+      hintSkills: {
+        fr: 'Votre carte : ce qui est acquis, et ce qui vient ensuite.',
+        en: 'Your map: what you have mastered, and what comes next.',
+        es: 'Tu mapa: lo que ya dominas y lo que viene después.',
+      },
+      /* Numéros de ligne : phrases ENTIÈRES avec {n}. Découpées en fragments,
+         elles imposeraient l'ordre des mots du français. */
+      voirLigne:  { fr: 'Voir la ligne {n}', en: 'Go to line {n}', es: 'Ver la línea {n}' },
+      voirLignes: { fr: 'Voir les lignes {n}', en: 'Go to lines {n}', es: 'Ver las líneas {n}' },
+      reponseMot: { fr: "Réponse au mot de l'étape", en: 'Answer about the step word', es: 'Respuesta sobre la palabra del paso' },
+      /* Doit reproduire mot pour mot la sortie de buildStartCode dans la même
+         langue : c'est censé être le résultat du main.py affiché. */
+      termAmorce: {
+        fr: "Bonjour, Développeur ! Bienvenue dans l'espace de travail AIssistant.",
+        en: 'Hello, Developer! Welcome to the AIssistant workspace.',
+        es: 'Hola, Desarrollador ! Bienvenido al espacio de trabajo AIssistant.',
+      },
+      selLigne:   { fr: 'Ligne {n}', en: 'Line {n}', es: 'Línea {n}' },
+      selLignes:  { fr: 'Lignes {n}', en: 'Lines {n}', es: 'Líneas {n}' },
+      listenOffLong: {
+        fr: "Écoute passive — je n'interviens que si vous me le demandez",
+        en: 'Passive listening — I only step in if you ask me to',
+        es: 'Escucha pasiva: solo intervengo si me lo pides',
+      },
       mentorHello: {
         fr: 'Je suis votre mentor. Sélectionnez une ligne à gauche puis demandez-moi de la montrer — je vous guide avec ma souris.',
         en: 'I am your mentor. Select a line on the left, then ask me to point at it — I will guide you with my cursor.',
@@ -800,6 +898,30 @@
         en: 'Signed in, but server saving is unavailable right now — your progress stays local.',
         es: 'Sesión iniciada, pero el guardado en el servidor no está disponible ahora — tu progreso queda local.',
       },
+      quotaTitre: { fr: 'Coups de main épuisés', en: 'Out of mentor answers', es: 'Sin ayudas disponibles' },
+      quotaInvite: {
+        fr: 'Vous avez utilisé vos coups de main découverte de la journée. Créez un compte gratuit pour continuer : 30 par mois, et votre progression sauvegardée d’un appareil à l’autre. Écrire, exécuter et valider restent illimités.',
+        en: 'You have used today’s trial answers. Create a free account to carry on: 30 a month, and your progress saved across devices. Writing, running and validating stay unlimited.',
+        es: 'Has usado tus ayudas de prueba de hoy. Crea una cuenta gratuita para continuar: 30 al mes y tu progreso guardado entre dispositivos. Escribir, ejecutar y validar siguen sin límite.',
+      },
+      quotaCompte: {
+        fr: 'Vous n’avez plus de coups de main ce mois-ci. Rechargez depuis la fenêtre Formules — ou envoyez-nous un retour utile, il en rapporte.',
+        en: 'You have no mentor answers left this month. Top up from the Plans window — or send us useful feedback, it earns some back.',
+        es: 'No te quedan ayudas este mes. Recarga desde la ventana Planes, o envíanos un comentario útil: también da ayudas.',
+      },
+      walletInvite: {
+        fr: 'Mode découverte — il vous reste {n} coups de main sur {max} pour aujourd’hui.',
+        en: 'Trial mode — {n} of {max} mentor answers left for today.',
+        es: 'Modo prueba: te quedan {n} de {max} ayudas para hoy.',
+      },
+      walletCompte: {
+        fr: 'Formule {plan} — il vous reste {n} coups de main sur {max} ce mois-ci.',
+        en: 'Plan {plan} — {n} of {max} mentor answers left this month.',
+        es: 'Plan {plan} — te quedan {n} de {max} ayudas este mes.',
+      },
+      planFree: { fr: 'Découverte', en: 'Free', es: 'Gratuita' },
+      planSub:  { fr: 'Abonnement', en: 'Subscription', es: 'Suscripción' },
+      planPack: { fr: 'À l’usage', en: 'Pay as you go', es: 'De pago por uso' },
     };
     /* `langue` force la langue au lieu de lire l'état : appelé depuis le
        changement de langue, où setState n'a pas encore été appliqué et où
@@ -814,6 +936,27 @@
    *  français. */
   tUiN(key, n) {
     return String(this.tUi(key)).replace('{n}', String(n));
+  }
+
+  /** Nom de la formule en cours, traduit. Le design le figeait en français. */
+  planLabel() {
+    const p = (this.state && this.state.plan) || 'free';
+    return this.tUi(p === 'sub' ? 'planSub' : (p === 'pack' ? 'planPack' : 'planFree'));
+  }
+
+  /** Phrase du portefeuille (fenêtre Formules).
+   *  Deux raisons de la calculer ici plutôt que dans le gabarit : le français
+   *  y était figé — donc jamais traduit — et surtout elle annonçait « sur 30
+   *  ce mois-ci » à un invité, dont le quota est journalier. Un visiteur à qui
+   *  l'on promet un mois et que l'on coupe le jour même ne revient pas. */
+  walletLine() {
+    const s = this.state || {};
+    const invite = !s.user && s.guestDaily;
+    const max = invite ? s.guestDaily : (s.plan === 'free' ? 30 : 500);
+    return String(this.tUi(invite ? 'walletInvite' : 'walletCompte'))
+      .replace('{n}', String(s.balance == null ? 0 : s.balance))
+      .replace('{max}', String(max))
+      .replace('{plan}', this.planLabel());
   }
 
   /* ── i18n du CONTENU (données JS du design) ──────────────────────────────
@@ -943,6 +1086,22 @@
             thread[0] = Object.assign({}, first, { text: translated });
             this._helloFr = translated;
             setTimeout(() => this.setState({ thread }), 0);
+          }
+        }
+      }
+
+      // Amorce du terminal : même situation, même garde. On ne la retraduit
+      // que si l'élève n'a encore rien exécuté — sa présence seule (deux
+      // entrées, la seconde d'id 'o0') suffit à le dire. Sinon on réécrirait
+      // une sortie qu'il a vraiment produite.
+      if (this.state && Array.isArray(this.state.outputs) && this.state.outputs.length === 2) {
+        const amorce = this.state.outputs[1];
+        if (amorce && amorce.id === 'o0' && amorce.kind === 'stdout') {
+          const traduite = this.tUi('termAmorce');
+          if (traduite && traduite !== amorce.text) {
+            const outputs = this.state.outputs.slice();
+            outputs[1] = Object.assign({}, amorce, { text: traduite });
+            setTimeout(() => this.setState({ outputs }), 0);
           }
         }
       }

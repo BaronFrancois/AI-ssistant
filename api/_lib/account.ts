@@ -147,6 +147,34 @@ export async function getProfile(user: AuthedUser) {
   };
 }
 
+// ── Quota invité ────────────────────────────────────────────────────────────
+// Clé du quota : jour + IP hachée (aucune IP en clair en base). UNE seule
+// définition, partagée par le décompte et par la lecture : deux calculs
+// séparés finissent toujours par diverger, et le solde annoncé porterait
+// alors sur une autre clé que celle réellement appliquée.
+function guestDocId(ip: string): string {
+  const iphash = createHash('sha256').update('aissistant:' + ip).digest('hex').slice(0, 24);
+  return `${dayKey()}_${iphash}`;
+}
+
+/** Solde d'un invité, EN LECTURE SEULE — ne décompte rien.
+ *  Sans cet appel l'interface n'avait aucun moyen de connaître le quota
+ *  restant sans en dépenser un : elle affichait donc la valeur de maquette
+ *  (27) et refusait au 6e essai. */
+export async function guestStatus(ip: string): Promise<{
+  plan: 'guest'; guest: true; balance: number; dailyLimit: number;
+}> {
+  const db = await getDb();
+  const snap = await db.collection('guestQuota').doc(guestDocId(ip)).get();
+  const used = snap.exists ? Number(snap.data()!.used) || 0 : 0;
+  return {
+    plan: 'guest',
+    guest: true,
+    balance: Math.max(0, GUEST_DAILY - used),
+    dailyLimit: GUEST_DAILY,
+  };
+}
+
 // ── Décompte d'un coup de main ──────────────────────────────────────────────
 // Renvoie { allowed, balance } ; balance = solde restant APRÈS décompte.
 export async function consumeCredit(user: AuthedUser | null, ip: string):
@@ -155,8 +183,7 @@ export async function consumeCredit(user: AuthedUser | null, ip: string):
 
   if (!user) {
     // Invité : quota journalier par IP (hachée — pas d'IP en clair en base).
-    const iphash = createHash('sha256').update('aissistant:' + ip).digest('hex').slice(0, 24);
-    const ref = db.collection('guestQuota').doc(`${dayKey()}_${iphash}`);
+    const ref = db.collection('guestQuota').doc(guestDocId(ip));
     return db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       const used = snap.exists ? Number(snap.data()!.used) || 0 : 0;

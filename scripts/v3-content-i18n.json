@@ -1145,5 +1145,51 @@
         ]
       }
     }
+  },
+  "mots": {
+    "en": {
+      "indentation": {
+        "l": "indentation",
+        "d": "The 4 spaces that attach the line to the block above."
+      },
+      "bloc": {
+        "l": "block",
+        "d": "Lines indented together, executed together."
+      },
+      "appel": {
+        "l": "call",
+        "d": "Writing a function's name followed by () to run it."
+      },
+      "paramètre": {
+        "l": "parameter",
+        "d": "The name the function gives to the value it receives."
+      },
+      "{ } accolades": {
+        "l": "{ } braces",
+        "d": "Inside an f-string, Python writes the value there."
+      }
+    },
+    "es": {
+      "indentation": {
+        "l": "indentación",
+        "d": "Los 4 espacios que unen la línea al bloque de arriba."
+      },
+      "bloc": {
+        "l": "bloque",
+        "d": "Líneas sangradas juntas, ejecutadas juntas."
+      },
+      "appel": {
+        "l": "llamada",
+        "d": "Escribir el nombre de una función seguido de () para ejecutarla."
+      },
+      "paramètre": {
+        "l": "parámetro",
+        "d": "El nombre que la función da al valor que recibe."
+      },
+      "{ } accolades": {
+        "l": "{ } llaves",
+        "d": "Dentro de una f-string, Python escribe ahí el valor."
+      }
+    }
   }
 }

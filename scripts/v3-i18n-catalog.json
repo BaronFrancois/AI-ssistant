@@ -75,7 +75,8 @@
     "k": "i_screen",
     "fr": "Analyser mon écran (capture)",
     "en": "Analyze my screen (capture)",
-    "es": "Analizar mi pantalla (captura)"
+    "es": "Analizar mi pantalla (captura)",
+    "src": "Joindre une image de l'écran tel qu'il est maintenant"
   },
   {
     "k": "i_pricing_h",
@@ -862,7 +863,8 @@
     "k": "i_a_analyze",
     "fr": "Analyser mon écran",
     "en": "Analyse my screen",
-    "es": "Analizar mi pantalla"
+    "es": "Analizar mi pantalla",
+    "src": "Le mentor regarde votre écran et vous dit ce qu'il voit"
   },
   {
     "k": "i_a_codeeditor",
@@ -941,5 +943,35 @@
     "fr": "Importez un projet ou proposez une idée : le mentor l'analyse et prépare ici vos questions et exercices personnalisés.",
     "en": "Import a project or suggest an idea: the mentor analyses it and prepares your personalised questions and exercises here.",
     "es": "Importa un proyecto o propón una idea: el mentor lo analiza y prepara aquí tus preguntas y ejercicios personalizados."
+  },
+  {
+    "k": "i_steps_h",
+    "fr": "Les étapes",
+    "en": "The steps",
+    "es": "Los pasos"
+  },
+  {
+    "k": "i_steps_tog",
+    "fr": "Réduire ou ouvrir les étapes",
+    "en": "Collapse or open the steps",
+    "es": "Contraer o abrir los pasos"
+  },
+  {
+    "k": "i_words_h",
+    "fr": "Les mots de l'étape",
+    "en": "The words of this step",
+    "es": "Las palabras del paso"
+  },
+  {
+    "k": "i_words_tog",
+    "fr": "Réduire ou ouvrir les mots",
+    "en": "Collapse or open the words",
+    "es": "Contraer o abrir las palabras"
+  },
+  {
+    "k": "i_gotoline",
+    "fr": "Faire défiler jusqu'à la ligne concernée et la mettre en évidence",
+    "en": "Scroll to the line concerned and highlight it",
+    "es": "Desplazarse hasta la línea en cuestión y resaltarla"
   }
 ]
