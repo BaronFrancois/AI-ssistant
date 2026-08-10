@@ -178,17 +178,34 @@ app.get('/api/llm-log/latest', (_req: Request, res: Response) => {
 // prod, vite build la copie dans dist/v3 (seul dist/ existe dans l'image
 // Cloud Run). « / » y redirige ; l'ancienne interface React reste accessible
 // sur /legacy via le fallback SPA.
-const v3IndexPath = () =>
-  path.join(
-    process.cwd(),
-    process.env.NODE_ENV === 'production' ? 'dist' : 'public',
-    'v3',
-    'index.html'
-  );
-app.get(['/v3', '/v3/'], (_req: Request, res: Response) => {
+const racineStatique = () =>
+  path.join(process.cwd(), process.env.NODE_ENV === 'production' ? 'dist' : 'public');
+const v3IndexPath = () => path.join(racineStatique(), 'v3', 'index.html');
+
+/* Adresse publique de l'atelier : /python.
+ * « v3 » est un numéro de maquette. Il ne dit rien à un visiteur, il suggère
+ * qu'une v4 va le remplacer, et il apparaît dans la vidéo, sur le dossier du
+ * concours et dans chaque message envoyé — trois endroits coûteux à corriger
+ * après coup. Les fichiers restent dans <racine>/v3 ; on les expose aussi sous
+ * /python pour que les chemins relatifs de la page (./support.js, ./vendor/…)
+ * se résolvent depuis la nouvelle adresse, sans toucher au build. */
+app.use('/python', express.static(path.join(racineStatique(), 'v3')));
+app.get(['/python', '/python/'], (_req: Request, res: Response) => {
   res.sendFile(v3IndexPath());
 });
-app.get('/', (_req: Request, res: Response) => res.redirect('/v3/'));
+// L'ancienne adresse reste servie et redirige : tout lien déjà partagé,
+// signet ou capture d'écran continue de fonctionner. 301, pas 302 : le
+// déplacement est définitif et les moteurs doivent le retenir.
+app.get(['/v3', '/v3/'], (_req: Request, res: Response) => res.redirect(301, '/python/'));
+
+/* « / » montre la page d'accueil, pas l'atelier.
+ * Elle était en ligne sur /accueil/ et personne ne la voyait : un visiteur —
+ * ou un juré — tombait directement dans un éditeur de code sans savoir ce
+ * qu'il regardait. /accueil/ et /accueil/legal.html restent servis tels quels
+ * par le montage statique, donc aucun lien existant ne casse. */
+app.get('/', (_req: Request, res: Response) => {
+  res.sendFile(path.join(racineStatique(), 'accueil', 'index.html'));
+});
 
 // ── Comptes, crédits, progression, feedback (vague 2) ───────────────────────
 // Sans Firestore/ADC : réponses 503 nettes, et les appels mentor passent sans
