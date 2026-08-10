@@ -150,6 +150,69 @@ html = replaceOnce(
   '<style data-v3-responsive>\n' + responsiveCss + '</style>\n</helmet>'
 );
 
+// ── 3quater. Qui cède la place entre 1280 et 1600 px ────────────────────────
+// La maquette fait sortir le mentor de la colonne dès 1600 px : il devient une
+// fenêtre flottante ancrée en bas à droite. Or le mentor surligne des lignes
+// précises du code (marqueur SURLIGNAGE, api/_lib/core.ts) — le calque masque
+// justement ce qu'il commente, et l'élève doit le fermer pour lire. À 1517 px
+// la fenêtre laisse ~893 px de code visible ; le mentor docké en laisse ~1180.
+//
+// Donc on scinde le palier : `narrow` (< 1600) garde le resserrement du
+// mobilier et replie désormais le volet gauche — les étapes, que la bande
+// d'objectif résume déjà (« Étape n/N — titre »). Le nouveau `float` (< 1280)
+// reprend seul le pilotage de la fenêtre flottante.
+html = replaceOnce(
+  html,
+  'seuil d’effacement du mentor',
+  '      if (narrow !== this.state.narrow) this.setState({ narrow });',
+  `      if (narrow !== this.state.narrow) this.setState({ narrow });
+      /* Le mentor ne s'efface qu'à partir d'ici : entre 1100 et 1600 il garde
+         sa colonne, c'est le volet gauche qui cède la place. */
+      const tight = window.innerWidth < 1100;
+      if (tight !== this.state.tight) this.setState({ tight });`
+);
+// Sortir du mobile rouvrait le volet gauche quelle que soit la largeur, ce qui
+// écrasait la règle de repli ci-dessous. Le volet est désormais piloté au seul
+// franchissement de palier.
+html = replaceOnce(
+  html,
+  'volet gauche au retour du mobile',
+  'if (mobile !== this.state.mobile) this.setState({ mobile, leftOpen: !mobile });',
+  'if (mobile !== this.state.mobile) this.setState({ mobile });'
+);
+// Le repli d'origine était sous garde `_leftMeasured` : joué une seule fois au
+// montage, jamais rejoué en redimensionnant à travers le palier. Il devient une
+// règle de palier — franchir une frontière rétablit la valeur par défaut du
+// régime, et le choix manuel de l'élève tient jusqu'au palier suivant.
+html = replaceOnce(
+  html,
+  'repli du volet gauche',
+  `      if (!this._leftMeasured) {
+        this._leftMeasured = true;
+        if (window.innerWidth < 1400 && this.state.leftOpen) this.setState({ leftOpen: false });
+        /* Petit portable : le mentor démarre plus étroit, le code respire. */
+        if (small && this.state.rightW > 250) this.setState({ rightW: 250 });
+      }`,
+  `      /* Sous 1600px le volet gauche part replié : le mentor garde sa colonne,
+         et les étapes restent à un clic — la bande d'objectif les résume déjà.
+         Rejoué à chaque franchissement de palier, pas à chaque mesure : sinon
+         un simple redimensionnement écraserait le choix de l'élève. */
+      const regime = mobile ? 'mobile' : (narrow ? 'narrow' : 'wide');
+      if (regime !== this._regime) {
+        this._regime = regime;
+        const wantLeft = regime === 'wide';
+        if (wantLeft !== this.state.leftOpen) this.setState({ leftOpen: wantLeft });
+      }`
+);
+// Le chevron de réouverture repliait les étapes sous 1400 px pour ne pas
+// chasser Workspace/Cours ; le palier de repli est maintenant 1600.
+html = replaceOnce(
+  html,
+  'seuil de réouverture du volet gauche',
+  '!p.leftOpen && window.innerWidth < 1400',
+  '!p.leftOpen && window.innerWidth < 1600'
+);
+
 // ── 3ter. Vague 2 : compte réel, feedback réel, progression ─────────────────
 // Les boutons de la maquette (renderVals) sont redirigés vers les méthodes du
 // pont. Sans config Firebase, authSubmit retombe sur le comportement factice
@@ -373,14 +436,90 @@ html = replaceOnce(
   'componentDidUpdate(prevProps, prevState) {\n    this.progressAutoSave && this.progressAutoSave();'
 );
 
-// ── Responsive du mentor : rester dans la colonne réduite au lieu de basculer en flottant
+// ── Responsive du mentor : rester dans la colonne au lieu de basculer en flottant
 // Plutôt que de passer en position: fixed avec z-index élevé, le mentor reste
-// "docked" (relatif à sa colonne) mais réduit en largeur sous 1600px.
+// "docked" (relatif à sa colonne) à toute largeur. Le reste des liaisons de la
+// maquette décrivait une fenêtre flottante (largeur figée 360px, coins arrondis,
+// décalage right/bottom de 16px) : sur un élément redevenu en flux, ces valeurs
+// ne produisaient plus une fenêtre mais un panneau décalé et hors gabarit. Elles
+// sont ramenées aux valeurs dockées, la branche mobile — où le mentor est bien
+// une feuille appelée depuis la barre d'onglets — restant intacte.
 html = replaceOnce(
   html,
   'mentor docked même sous 1600px',
   '      mentorDocked: !s.narrow,',
   '      mentorDocked: true,'
+);
+html = replaceOnce(
+  html,
+  'mentor visible tant que la colonne tient',
+  '      mentorShown: !s.narrow || !!s.mentorOpen,',
+  '      mentorShown: !s.tight || !!s.mentorOpen,'
+);
+html = replaceOnce(
+  html,
+  'bouton d’appel du mentor',
+  '      mentorBtnShown: !!s.narrow && !s.mobile,',
+  '      mentorBtnShown: !!s.tight && !s.mobile,'
+);
+// Mots-clés : ils ne repassent en pastilles dans l'objectif que si le mentor
+// perd sa colonne — sinon ils restent chez lui, où l'élève les cherche.
+html = replaceOnce(
+  html,
+  'mots-clés dockés',
+  '      wordsDocked: !s.narrow,\n      wordsChips: !!s.narrow,',
+  '      wordsDocked: !s.tight,\n      wordsChips: !!s.tight,'
+);
+// Largeur : celle du volet (poignée comprise), plus la valeur figée de fenêtre.
+html = replaceOnce(
+  html,
+  'mentor largeur de colonne',
+  "      mentorW: s.mobile ? 'calc(100vw - 20px)' : (s.narrow ? '360px' : (s.rightWpx || (s.rightOpen ? s.rightW : 0)) + 'px'),",
+  "      mentorW: s.mobile ? 'calc(100vw - 20px)' : (s.rightWpx || (s.rightOpen ? s.rightW : 0)) + 'px',"
+);
+html = replaceOnce(
+  html,
+  'mentor hauteur de colonne',
+  "      mentorH: s.mobile ? 'min(62vh, 460px)' : (s.narrow ? 'min(470px, 68vh)' : 'auto'),",
+  "      mentorH: s.mobile ? 'min(62vh, 460px)' : 'auto',"
+);
+html = replaceOnce(
+  html,
+  'mentor hauteur maximale',
+  "      mentorMaxH: s.narrow ? 'calc(100vh - ' + ((s.objBottom || 210) + 26) + 'px)' : 'none',",
+  "      mentorMaxH: s.mobile ? 'calc(100vh - ' + ((s.objBottom || 210) + 26) + 'px)' : 'none',"
+);
+// Décalages d'ancrage d'une fenêtre flottante : sur un élément en flux, `right`
+// et `bottom` le déplacent réellement — 16px de dérive vers le haut à gauche.
+html = replaceOnce(
+  html,
+  'mentor ancrage droit',
+  "      mentorRight: s.narrow ? '16px' : 'auto',",
+  "      mentorRight: 'auto',"
+);
+html = replaceOnce(
+  html,
+  'mentor ancrage bas',
+  "      mentorBottom: s.narrow ? '16px' : 'auto',",
+  "      mentorBottom: 'auto',"
+);
+html = replaceOnce(
+  html,
+  'mentor ancrage bas rendu',
+  "      mentorBottomPos: s.mobile ? (s.landscapeM ? '56px' : '74px') : (s.narrow ? '16px' : 'auto'),",
+  "      mentorBottomPos: s.mobile ? (s.landscapeM ? '56px' : '74px') : 'auto',"
+);
+html = replaceOnce(
+  html,
+  'mentor padding docké',
+  "      mentorPad: s.narrow ? '10px' : '0',",
+  "      mentorPad: s.mobile ? '10px' : '0',"
+);
+html = replaceOnce(
+  html,
+  'mentor rayon docké',
+  "      mentorRadius: s.narrow ? '22px' : '0',",
+  "      mentorRadius: s.mobile ? '22px' : '0',"
 );
 html = replaceOnce(
   html,
