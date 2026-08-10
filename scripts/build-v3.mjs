@@ -224,44 +224,42 @@ html = replaceOnce(
 // ── Légendes de démo restées sur l'ancien nom de paramètre ──────────────────
 // L'anglicisation a renommé `(nom)` et `{nom}`, mais pas le `nom` isolé cité
 // dans les explications : elles désignaient un paramètre qui n'existe plus.
+// Minimum et non compte exact, même raison que la table des identifiants : le
+// design ajoute des légendes à chaque export. Ce qu'on veut détecter, c'est la
+// disparition du motif — signe qu'il a été renommé à la source.
 {
   const n = html.split('`nom`').length - 1;
-  if (n !== 3) {
-    throw new Error(`[build-v3] légendes « \`nom\` » : ${n} occurrence(s), 3 attendue(s).`);
+  if (n < 3) {
+    throw new Error(`[build-v3] légendes « \`nom\` » : ${n} occurrence(s), au moins 3 attendue(s).`);
   }
   html = html.split('`nom`').join('`name`');
+  console.log(`[build-v3] légendes recalées sur le paramètre « name » (${n}).`);
 }
 
-// ── La bulle de démo ne masque plus la ligne qu'elle commente ───────────────
-// Elle se posait « à droite du mot surligné ». Sur un éditeur large, à droite
-// du mot, c'est encore en plein milieu du code : la bulle recouvrait la ligne
-// visée et ses voisines, et on ne voyait plus de quelle ligne on parlait.
-// Elle se pose maintenant après la plus LONGUE ligne affichée — largeur
-// calculée avec les constantes de l'éditeur (CHAR_W, PAD_L), pas mesurée au
-// DOM. Le repli latéral/vertical d'origine reste en place pour les cibles
-// hors éditeur (bouton Run, barre de navigation).
+// ── La bulle de démo ne masque plus le CODE ─────────────────────────────────
+// L'export du 10/08 a repris le sujet et fait mieux que ma greffe sur un
+// point : `placeCaption(rect, eviter)` connaît désormais les encadrés
+// multiples et se pose à droite du plus avancé d'entre eux.
+// Il lui manque l'autre moitié : ces bords sont ceux des SURLIGNAGES, pas
+// celui du texte. Sur une ligne courte — un simple `name` en ligne 2 — la
+// bulle retombe au-dessus des lignes voisines, plus longues. On ajoute donc
+// un plancher : le bord droit du code, calculé avec les constantes de
+// l'éditeur (CHAR_W, PAD_L) plutôt que mesuré au DOM.
+// Greffé sur la seule ligne des bords : le reste de leur fonction est intact.
 html = replaceOnce(
   html,
-  'placement de la bulle de démo',
-  `  placeCaption(rect) {
-    const W = 272, margin = 16;
-    const vTop = Math.max(12, Math.min(rect.top + rect.height / 2 - 40, window.innerHeight - 130));
-    if (window.innerWidth - (rect.left + rect.width) >= W + margin) return { top: vTop, left: rect.left + rect.width + margin };`,
-  `  placeCaption(rect) {
-    const W = 272, margin = 16;
-    const vTop = Math.max(12, Math.min(rect.top + rect.height / 2 - 40, window.innerHeight - 130));
-    let planche = rect.left + rect.width + margin;
+  'plancher de placement de la bulle (bord droit du code)',
+  `    const bords = [rect.left + rect.width, ...(eviter || []).map((e) => e.left + e.width)];`,
+  `    const bords = [rect.left + rect.width, ...(eviter || []).map((e) => e.left + e.width)];
     const hote = this.codeHost();
     if (hote) {
       const h = hote.getBoundingClientRect();
       const dansLeCode = rect.left >= h.left && rect.left < h.right && rect.top >= h.top && rect.top < h.bottom;
       if (dansLeCode) {
         const colonnes = String(this.state.code || '').split('\\n').reduce((m, l) => Math.max(m, l.length), 0);
-        const apresLeCode = h.left + PAD_L + colonnes * CHAR_W + margin;
-        planche = Math.max(planche, Math.min(apresLeCode, h.right - W - 12));
+        bords.push(Math.min(h.left + PAD_L + colonnes * CHAR_W, h.right - W - 12 - margin));
       }
-    }
-    if (window.innerWidth - planche >= W + 12) return { top: vTop, left: planche };`
+    }`
 );
 
 // ── Garde de migration sur le changement de langue ──────────────────────────
@@ -273,6 +271,12 @@ html = replaceOnce(
 // Règle : régénérer si et seulement si main.py est resté intact, c'est-à-dire
 // identique au fichier de départ de la langue QUITTÉE. Même garde que la
 // préparation de jalon (cf. message d'accueil du mentor dans le pont).
+// L'export du 10/08 a introduit une garde d'intégrité pour les fichiers de
+// COURS, avec un test plus fin que le mien : « identique au fichier de départ
+// d'une des langues », ce qui couvre un fichier déjà régénéré dans une autre
+// langue. Mais il exclut explicitement `main.py`, qui reste écrasé sans
+// condition — un élève qui a écrit dedans le voit encore changer sous ses
+// yeux. On étend leur règle à main.py, avec leur propre idiome.
 html = replaceOnce(
   html,
   'garde de migration main.py au changement de langue',
@@ -280,29 +284,16 @@ html = replaceOnce(
           const changed = l.id !== this.state.lang;
           this.setState((p) => {
             const newMain = buildStartCode(l);
-            const files = { ...p.files, [p.activeFile]: p.code, 'main.py': newMain };
-            return {
-              lang: l.id, langOpen: false, files,
-              code: p.activeFile === 'main.py' ? newMain : p.code,
-              sel: p.activeFile === 'main.py' ? [] : p.sel,
-            };
-          });`,
+            const files = { ...p.files, [p.activeFile]: p.code, 'main.py': newMain };`,
   `        onPick: () => {
           const changed = l.id !== this.state.lang;
           const s0 = this.state;
-          const courant = s0.activeFile === 'main.py' ? s0.code : ((s0.files || {})['main.py'] || '');
-          const vierge = buildStartCode(LANGS.find((x) => x.id === s0.lang) || LANGS[0]);
-          const intact = courant.trim() === vierge.trim();
+          const mainCourant = s0.activeFile === 'main.py' ? s0.code : ((s0.files || {})['main.py'] || '');
+          const intact = LANGS.some((x) => buildStartCode(x) === mainCourant);
           this.setState((p) => {
-            if (!intact) return { lang: l.id, langOpen: false };
             const newMain = buildStartCode(l);
-            const files = { ...p.files, [p.activeFile]: p.code, 'main.py': newMain };
-            return {
-              lang: l.id, langOpen: false, files,
-              code: p.activeFile === 'main.py' ? newMain : p.code,
-              sel: p.activeFile === 'main.py' ? [] : p.sel,
-            };
-          });`
+            const files = { ...p.files, [p.activeFile]: p.code };
+            if (intact) files['main.py'] = newMain;`
 );
 // Le second bouton « Créer un compte » n'existe plus : l'export du 09/08 a un
 // bouton unique dont le libellé suit `authMode`. Le réaiguillage se fait donc
@@ -433,8 +424,10 @@ html = replaceOnce(
   html = replaceOnce(
     html,
     'attribut de repli du volet gauche',
-    '<aside data-demo-target="workspace" style="position:relative;',
-    '<aside data-demo-target="workspace" data-left-fold="{{ leftFoldAttr }}" style="position:relative;'
+    // Ancré sur le préfixe : l'export du 10/08 a rendu tout le style du volet
+    // dynamique (position, top, left, z-index) pour le responsive.
+    '<aside data-demo-target="workspace" style="',
+    '<aside data-demo-target="workspace" data-left-fold="{{ leftFoldAttr }}" style="'
   );
 
   // Carte Objectif repliable : attribut d'état sur la <section> (le repli lui
@@ -545,10 +538,10 @@ html = replaceOnce(
   html = replaceOnce(
     html,
     'libellés du bouton de compte',
-    "      authLabel: s.user ? 'Mon compte' : 'Connexion',\n" +
-      "      authTitle: s.user ? 'Mon compte' : 'Se connecter pour synchroniser sa progression',",
-    "      authLabel: s.user ? this.tUi('monCompte') : this.tUi('seConnecter'),\n" +
-      "      authTitle: s.user ? this.tUi('monCompte') : this.tUi('authTitre'),"
+    // `authLabel` est désormais traduit à la source (table `ui` de chaque
+    // langue, via LU) : il ne reste que l'infobulle, restée en dur.
+    "      authTitle: s.user ? 'Mon compte' : 'Se connecter pour synchroniser sa progression',",
+    "      authTitle: s.user ? this.tUi('monCompte') : this.tUi('authTitre'),"
   );
   // authSub et authSheetHint sont déjà traduits plus haut, dans les greffes
   // « badge synchro honnête » et « authSheetHint avec erreur » : les retraduire
@@ -913,16 +906,9 @@ html = replaceOnce(
       `      navHint: this.tUi(view === 'ide' ? 'hintIde' : view === 'refs' ? 'hintRefs' : view === 'algo' ? 'hintAlgo' : 'hintSkills'),`,
       1
     );
-    swap(
-      'libellé « Voir la ligne N »',
-      `      objLineLabel: spec.lines && spec.lines.length > 1
-        ? 'Voir les lignes ' + (spec.lines[0] + 1) + '–' + (spec.lines[spec.lines.length - 1] + 1)
-        : 'Voir la ligne ' + ((spec.lines && spec.lines[0] != null ? spec.lines[0] : 0) + 1),`,
-      `      objLineLabel: spec.lines && spec.lines.length > 1
-        ? this.tUiN('voirLignes', (spec.lines[0] + 1) + '–' + (spec.lines[spec.lines.length - 1] + 1))
-        : this.tUiN('voirLigne', (spec.lines && spec.lines[0] != null ? spec.lines[0] : 0) + 1),`,
-      1
-    );
+    // « Voir la ligne N » est traduit à la source depuis l'export du 10/08
+    // (table inline par langue). Greffe retirée ; les clés voirLigne/voirLignes
+    // restent au pont, sans consommateur, si le design revenait en arrière.
     /* Panneau « les mots de l'étape » : les mots issus d'une fiche du Lexique
        sont déjà traduits (applyContentI18n retouche REF_CARDS en place), mais
        ceux de WORD_EXTRA — bloc, appel, paramètre, indentation, accolades —
@@ -937,12 +923,9 @@ html = replaceOnce(
       "          ? this.tUi('termAmorce')",
       1
     );
-    swap(
-      'titre d’un mot de l’étape',
-      '          title: t,',
-      '          title: this.libelleMot(t),',
-      1
-    );
+    // Le TITRE des mots est traduit à la source depuis le 10/08 (table
+    // WORD_TR). La DÉFINITION, elle, reste française : WORD_TR ne porte que
+    // les libellés. La greffe ci-dessous garde donc sa raison d'être.
     swap(
       'définition d’un mot de l’étape',
       "          desc: (card && card.desc) || WORD_EXTRA[t] || '',",
@@ -987,6 +970,16 @@ html = replaceOnce(
     'i_password',
     'i_delfolder',
     'i_listen',
+    // Export du 10/08 :
+    //  · i_skip → le bouton dit « Passer le guide » (i_skip_guide) ;
+    //  · i_flow → le bouton « Voir le flux » a disparu de la barre de
+    //    sélection (le handler showFlowOnSelection survit côté logique) ;
+    //  · i_your_turn0 → seul « À toi de l'écrire » (i_your_turn1) subsiste ;
+    //  · i_words_h → l'en-tête est traduit à la source (tWordsHead).
+    'i_skip',
+    'i_flow',
+    'i_your_turn0',
+    'i_words_h',
   ]);
 
   let hits = 0;

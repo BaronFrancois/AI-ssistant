@@ -129,6 +129,11 @@
     '#retours-surbrillance{position:fixed;z-index:2147482990;pointer-events:none;border:2px solid #e0245e;border-radius:4px;background:rgba(224,36,94,.10);transition:all .05s linear}',
     '.retours-marque{position:absolute;z-index:2147482995;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:999px;background:#e0245e;color:#fff;font:800 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none}',
     '#retours-panneau{position:fixed;right:16px;bottom:64px;z-index:2147483000;width:330px;max-height:70vh;overflow:auto;padding:14px;border-radius:16px;background:#171b24;color:#f5f7fa;font:12px/1.5 Inter,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.6)}',
+    /* Sous 760 px l'app pose sa propre barre d'onglets en bas : la bulle et
+       le panneau se posaient dessus et rendaient la navigation mobile
+       intestable. On les remonte au-dessus de cette barre. Outil de
+       développement seulement — absent du build de production. */
+    '@media (max-width:760px){#retours-bulle{bottom:76px}#retours-panneau{bottom:124px;width:auto;left:12px;right:12px}}',
     '#retours-panneau h3{margin:0 0 4px;font-size:13px;font-weight:800}',
     '#retours-panneau p.aide{margin:0 0 10px;color:#9aa4b2;font-size:11px}',
     '#retours-panneau textarea{width:100%;box-sizing:border-box;min-height:56px;margin:0 0 8px;padding:8px;border:1px solid #2c3442;border-radius:9px;background:#0f1218;color:#f5f7fa;font:12px Inter,sans-serif;resize:vertical}',

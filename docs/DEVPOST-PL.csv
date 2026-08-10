@@ -1,26 +1,29 @@
-Compte de resultat simplifie - AIssistant,,,
-Periode,19/05/2026 au 17/08/2026,,
-Devise,EUR,,
-,,,
-PRODUITS,Montant,Source / preuve,A confirmer
-Ventes pack 5 EUR (a l'usage),5.00,"Charge py_3U2AOAEWkhnyRDau0lNUCV0K du 08/08/2026 - livemode true, statut succeeded",non - encaisse
-Ventes abonnement 5.99 EUR/mois,0.00,Export Stripe - produit "Abonnement AIssistant",oui
-Total produits,5.00,,
-,,,
-CHARGES,Montant,Source / preuve,A confirmer
-Nom de domaine aissistant-learn.com (1 an),9.60,Facture Cloudflare Registrar - 10.46 USD,oui - montant EUR exact sur la facture
-Credits API Gemini (prepayes AI Studio),10.00,Facturation Google AI Studio,oui
-Google Cloud Run (heberg. + build + registre),0.00,Facturation Google Cloud - projet aissistant-504617,oui - relever le montant reel
-Firebase (Auth + Firestore),0.00,Plan Blaze - usage sous le palier gratuit,oui
-Commissions Stripe,0.33,"Estimation 1.5% + 0.25 EUR - montant exact dans la transaction de solde txn_3U2AOAEWkhnyRDau0h3OFJET",oui - relever le montant exact
-Marketing et acquisition client,0.00,Aucune depense publicitaire sur la periode,non - declare a zero
-Total charges,19.93,,
-,,,
-RESULTAT,-14.93,,
-,,,
-NOTES,,,
-1,"Les montants a 0.00 sont des postes reels dont la facture n'est pas encore emise ou dont l'usage est reste sous le palier gratuit. Ne pas les supprimer : le reglement demande de declarer les depenses meme nulles.",,
-2,"La depense marketing est declaree a zero explicitement, comme le reglement l'exige.",,
-3,"Relever les montants exacts dans : Cloudflare (facture), Google Cloud Billing (projet aissistant-504617), AI Studio (credits prepayes), Stripe (releve des commissions).",,
-4,"Premier encaissement reel le 08/08/2026 a 13h34 UTC : pack 300 coups de main, 5.00 EUR, paiement par Link (carte FR), livemode true. Solde credite de 830 a 1130 dans l'application - chaine Checkout -> webhook signe -> credits verifiee de bout en bout en production.",,
-5,"Si le compte Stripe heberge une autre activite, filtrer l'export sur les deux produits AIssistant pour que le chiffre d'affaires du dossier soit sans ambiguite.",,
+Compte de resultat simplifie - AIssistant,,,,
+Periode,19/05/2026 au 17/08/2026,,,
+Devise,EUR,,,
+,,,,
+PRODUITS,Montant,Source / preuve,Partie liee (related-party),A confirmer
+Ventes pack 5 EUR (a l'usage),5.00,"Charge py_3U2AOAEWkhnyRDau0lNUCV0K du 08/08/2026 - livemode true, statut succeeded",OUI - achat effectue par la fondatrice avec sa propre carte,non - encaisse
+Ventes abonnement 5.99 EUR/mois,0.00,"Export Stripe - produit ""Abonnement AIssistant""",,oui
+Total produits,5.00,,,
+dont revenus de tiers,0.00,Aucune vente a un client sans lien avec la fondatrice,,non
+,,,,
+CHARGES,Montant,Source / preuve,,A confirmer
+Nom de domaine aissistant-learn.com (1 an),9.60,Facture Cloudflare Registrar - 10.46 USD,,oui - montant EUR exact sur la facture
+Credits API Gemini (prepayes AI Studio),10.00,Facturation Google AI Studio,,oui
+Google Cloud Run (heberg. + build + registre),0.00,Facturation Google Cloud - projet aissistant-504617,,oui - relever le montant reel
+Firebase (Auth + Firestore),0.00,Plan Blaze - usage sous le palier gratuit,,oui
+Commissions Stripe,0.33,"Estimation 1.5% + 0.25 EUR - montant exact dans la transaction de solde txn_3U2AOAEWkhnyRDau0h3OFJET",,oui - relever le montant exact
+Marketing et acquisition client,0.00,Aucune depense publicitaire sur la periode,,non - declare a zero
+Total charges,19.93,,,
+,,,,
+RESULTAT,-14.93,,,
+,,,,
+NOTES,,,,
+1,"Les montants a 0.00 sont des postes reels dont la facture n'est pas encore emise ou dont l'usage est reste sous le palier gratuit. Ne pas les supprimer : le reglement demande de declarer les depenses meme nulles.",,,
+2,"La depense marketing est declaree a zero explicitement, comme le reglement l'exige.",,,
+3,"Relever les montants exacts dans : Cloudflare (facture), Google Cloud Billing (projet aissistant-504617), AI Studio (credits prepayes), Stripe (releve des commissions).",,,
+4,"Premier encaissement reel le 08/08/2026 a 13h34 UTC : pack 300 coups de main, 5.00 EUR, paiement par Link (carte FR), livemode true. Solde credite de 830 a 1130 dans l'application - chaine Checkout -> webhook signe -> credits verifiee de bout en bout en production.",,,
+5,"RELATED-PARTY : cette unique transaction a ete payee par la fondatrice elle-meme. Elle est declaree comme telle. Elle prouve que la chaine d'encaissement fonctionne en production ; elle ne constitue pas une traction commerciale et ne doit pas etre presentee comme telle.",,,
+6,"Revenus de tiers a ce jour : 0.00 EUR, 0 client. C'est le poste le plus faible du dossier et celui qui doit orienter les priorites d'ici au 17/08.",,,
+7,"Si le compte Stripe heberge une autre activite, filtrer l'export sur les deux produits AIssistant pour que le chiffre d'affaires du dossier soit sans ambiguite.",,,

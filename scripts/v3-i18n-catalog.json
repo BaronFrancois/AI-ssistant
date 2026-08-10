@@ -973,5 +973,17 @@
     "fr": "Faire défiler jusqu'à la ligne concernée et la mettre en évidence",
     "en": "Scroll to the line concerned and highlight it",
     "es": "Desplazarse hasta la línea en cuestión y resaltarla"
+  },
+  {
+    "k": "i_words_short",
+    "fr": "Les mots",
+    "en": "Words",
+    "es": "Palabras"
+  },
+  {
+    "k": "i_course_switch",
+    "fr": "Changer de cours",
+    "en": "Switch course",
+    "es": "Cambiar de curso"
   }
 ]

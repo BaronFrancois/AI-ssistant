@@ -917,15 +917,20 @@
         es: 'Sesión iniciada, pero el guardado en el servidor no está disponible ahora — tu progreso queda local.',
       },
       quotaTitre: { fr: 'Coups de main épuisés', en: 'Out of mentor answers', es: 'Sin ayudas disponibles' },
+      /* Aucun chiffre dans ces deux phrases. Elles en contenaient (« 30 par
+       * mois »), le barème est passé au jour, et l'application s'est mise à
+       * promettre autre chose que ce qu'elle donne — au moment précis où elle
+       * demande une inscription. Le nombre exact vit dans le solde, qui vient
+       * du serveur ; ces textes ne disent que ce qui reste vrai. */
       quotaInvite: {
-        fr: 'Vous avez utilisé vos coups de main découverte de la journée. Créez un compte gratuit pour continuer : 30 par mois, et votre progression sauvegardée d’un appareil à l’autre. Écrire, exécuter et valider restent illimités.',
-        en: 'You have used today’s trial answers. Create a free account to carry on: 30 a month, and your progress saved across devices. Writing, running and validating stay unlimited.',
-        es: 'Has usado tus ayudas de prueba de hoy. Crea una cuenta gratuita para continuar: 30 al mes y tu progreso guardado entre dispositivos. Escribir, ejecutar y validar siguen sin límite.',
+        fr: 'Vous avez utilisé vos coups de main découverte de la journée : ils reviennent demain. Un compte gratuit vous relance tout de suite, garde votre progression d’un appareil à l’autre, et vous fait gagner des coups de main quand vous nous signalez ce qui cloche. Écrire, exécuter et valider restent illimités.',
+        en: 'You have used today’s trial answers — they come back tomorrow. A free account starts you again right away, keeps your progress across devices, and earns you answers when you report what is broken. Writing, running and validating stay unlimited.',
+        es: 'Has usado tus ayudas de prueba de hoy: vuelven mañana. Una cuenta gratuita te reactiva ahora mismo, guarda tu progreso entre dispositivos y te da ayudas cuando nos avisas de lo que falla. Escribir, ejecutar y validar siguen sin límite.',
       },
       quotaCompte: {
-        fr: 'Vous n’avez plus de coups de main ce mois-ci. Rechargez depuis la fenêtre Formules — ou envoyez-nous un retour utile, il en rapporte.',
-        en: 'You have no mentor answers left this month. Top up from the Plans window — or send us useful feedback, it earns some back.',
-        es: 'No te quedan ayudas este mes. Recarga desde la ventana Planes, o envíanos un comentario útil: también da ayudas.',
+        fr: 'Vous avez utilisé vos coups de main du jour : ils reviennent demain. Pour continuer maintenant, rechargez depuis la fenêtre Formules — ou envoyez-nous un retour utile, il en rapporte.',
+        en: 'You have used today’s mentor answers — they come back tomorrow. To carry on now, top up from the Plans window, or send us useful feedback: it earns some back.',
+        es: 'Has usado tus ayudas de hoy: vuelven mañana. Para seguir ahora, recarga desde la ventana Planes, o envíanos un comentario útil: también da ayudas.',
       },
       walletInvite: {
         fr: 'Mode découverte — il vous reste {n} coups de main sur {max} pour aujourd’hui.',

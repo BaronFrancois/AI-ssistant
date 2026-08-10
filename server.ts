@@ -283,9 +283,12 @@ function withCredit(handler: (body: unknown, res: Response) => Promise<void>) {
         if (!verdict.allowed) {
           res.setHeader('X-Credits-Balance', '0');
           return res.status(402).json({
+            // Aucun chiffre dans ces phrases : les quotas ont déjà changé une
+            // fois (mensuel → journalier) et ces textes ont menti entre-temps.
+            // Le nombre exact se lit dans le solde, qui vient du serveur.
             error: verdict.reason === 'guest-quota'
-              ? "Quota découverte du jour épuisé — créez un compte gratuit pour continuer (30 coups de main par mois)."
-              : 'Plus de coups de main ce mois-ci — rechargez depuis la fenêtre Formules.',
+              ? 'Quota découverte du jour épuisé — il revient demain, ou créez un compte gratuit pour continuer tout de suite.'
+              : 'Coups de main du jour épuisés — ils reviennent demain, ou rechargez depuis la fenêtre Formules.',
             reason: verdict.reason,
           });
         }

@@ -25,13 +25,16 @@ $STRIPE_PRICE_PACK = "price_1U29etEWkhnyRDau8Xr2hq5i"   # pack 5 € — tarif L
 # sandbox, et ajouter des versions live aux secrets (docs/STRIPE.md §6).
 
 # ── Quota invité ──────────────────────────────────────────────────────────────
-# Coups de main par jour et par IP pour un visiteur SANS compte. Ouvert large
-# pendant la fenêtre du jury : un évaluateur qui explore dix minutes ne doit pas
-# finir sur un mur. Redescendre à 15 après le dépôt.
+# Coups de main par jour et par IP pour un visiteur SANS compte.
+# DOIT rester SOUS le quota d'un compte gratuit (10/jour) : à 30, créer un
+# compte divisait l'allocation par trois et « créez un compte pour continuer »
+# proposait une rétrogradation. L'échelle doit se lire d'un coup d'œil —
+# 5 en visiteur, 10 avec un compte, sans compteur en abonné.
+# Le jury n'a pas besoin de cette ouverture : JUDGE_EMAILS l'exempte nommément.
 # Réglable sans redéployer :
 #   gcloud run services update aissistant --region europe-west1 `
-#     --update-env-vars GUEST_DAILY_LIMIT=15
-$GUEST_DAILY_LIMIT = 30
+#     --update-env-vars GUEST_DAILY_LIMIT=5
+$GUEST_DAILY_LIMIT = 5
 
 # ── Accès jury ────────────────────────────────────────────────────────────────
 # Adresses exemptées de tout décompte, separees par des virgules. Le reglement
