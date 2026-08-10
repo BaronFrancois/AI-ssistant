@@ -373,6 +373,52 @@ html = replaceOnce(
   'componentDidUpdate(prevProps, prevState) {\n    this.progressAutoSave && this.progressAutoSave();'
 );
 
+// ── Responsive du mentor : rester dans la colonne réduite au lieu de basculer en flottant
+// Plutôt que de passer en position: fixed avec z-index élevé, le mentor reste
+// "docked" (relatif à sa colonne) mais réduit en largeur sous 1600px.
+html = replaceOnce(
+  html,
+  'mentor docked même sous 1600px',
+  '      mentorDocked: !s.narrow,',
+  '      mentorDocked: true,'
+);
+html = replaceOnce(
+  html,
+  'mentor position toujours relative',
+  '      mentorPos: s.narrow ? \'fixed\' : \'relative\',',
+  '      mentorPos: \'relative\','
+);
+html = replaceOnce(
+  html,
+  'mentor z-index toujours 1',
+  '      mentorZ: s.narrow ? 8200 : 1,',
+  '      mentorZ: 1,'
+);
+html = replaceOnce(
+  html,
+  'mentor margin conservé',
+  '      mentorMargin: s.narrow ? \'0\' : \'12px 12px 12px 0\',',
+  '      mentorMargin: \'12px 12px 12px 0\','
+);
+html = replaceOnce(
+  html,
+  'mentor bg transparent',
+  '      mentorBg: s.narrow ? \'var(--app-panel-strong)\' : \'transparent\',',
+  '      mentorBg: \'transparent\','
+);
+html = replaceOnce(
+  html,
+  'mentor blur aucun',
+  '      mentorBlur: s.narrow ? \'blur(24px)\' : \'none\',',
+  '      mentorBlur: \'none\','
+);
+html = replaceOnce(
+  html,
+  'mentor shadow aucune',
+  '      mentorShadow: s.narrow ? \'inset 0 1px 0 rgba(255,255,255,0.14),0 24px 60px rgba(0,0,0,0.55)\' : \'none\',',
+  '      mentorShadow: \'none\','
+);
+
 // Config web Firebase (valeurs publiques) : scripts/firebase-web-config.json.
 // Absente → null → l'app tourne en mode maquette (compte local factice).
 let fbConfig = 'null';
