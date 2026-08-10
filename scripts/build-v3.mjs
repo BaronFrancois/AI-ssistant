@@ -142,6 +142,28 @@ html = replaceOnce(
   'const compact = window.innerHeight < 690;',
   'const compact = window.innerHeight < 780;'
 );
+// Sous 780px de hauteur, la maquette supprimait purement la consigne de
+// l'étape — sans repli de secours, sans bouton pour la rappeler. Or c'est
+// l'énoncé de l'exercice, et tout téléphone est sous ce seuil une fois la
+// barre du navigateur déduite : l'élève y voyait un bouton « Vérifier » sans
+// jamais savoir quoi vérifier. La consigne ne s'efface plus que tant que la
+// carte est repliée — la déplier la ramène.
+html = replaceOnce(
+  html,
+  'consigne en mode compact',
+  'showInstrFull: level >= 2 && !s.compact,',
+  'showInstrFull: level >= 2 && (!s.compact || !s.objFolded),'
+);
+// Marqueur de régime sur la racine : le CSS doit pouvoir retirer ce qui n'a
+// aucun sens au doigt (poignées de redimensionnement des volets, qui n'écoutent
+// que la souris et qui, sur téléphone, longent le bord droit de l'écran par
+// dessus le code).
+html = replaceOnce(
+  html,
+  'racine : marqueur de régime',
+  '<div data-theme="{{ theme }}" style="position:fixed;inset:0;',
+  '<div data-theme="{{ theme }}" data-mobile="{{ mobAttr }}" style="position:fixed;inset:0;'
+);
 const responsiveCss = read('scripts/v3-responsive.css');
 html = replaceOnce(
   html,
@@ -202,6 +224,14 @@ html = replaceOnce(
         this._regime = regime;
         const wantLeft = regime === 'wide';
         if (wantLeft !== this.state.leftOpen) this.setState({ leftOpen: wantLeft });
+        /* Sur téléphone la carte Objectif part repliée : dépliée elle prend
+           344px sur 740, presque la moitié de l'écran. Elle reste dépliable, et
+           la déplier montre tout — consigne comprise.
+           Seul le téléphone, pas les écrans bas : sur un portable 1366x768 la
+           carte doit continuer de s'ouvrir d'elle-même, sinon l'énoncé de
+           l'exercice n'apparaît plus que derrière un chevron de 26px. */
+        const wantFold = regime === 'mobile';
+        if (wantFold !== !!this.state.objFolded) this.setState({ objFolded: wantFold });
       }`
 );
 // Le chevron de réouverture repliait les étapes sous 1400 px pour ne pas
@@ -521,41 +551,65 @@ html = replaceOnce(
   "      mentorRadius: s.narrow ? '22px' : '0',",
   "      mentorRadius: s.mobile ? '22px' : '0',"
 );
+// Sur téléphone, en revanche, le mentor RESTE la feuille prévue par la
+// maquette : appelée depuis la barre d'onglets, posée au-dessus du reste,
+// opaque. Docké de force, il se rendait dans le flux à partir du haut de la
+// colonne — sa barre de titre chevauchait le logo et le menu, le fond
+// transparent laissait lire l'en-tête au travers, et la zone de saisie
+// flottait à mi-écran avec 200px de vide en dessous.
 html = replaceOnce(
   html,
-  'mentor position toujours relative',
+  'mentor position relative hors mobile',
   '      mentorPos: s.narrow ? \'fixed\' : \'relative\',',
-  '      mentorPos: \'relative\','
+  '      mentorPos: s.mobile ? \'fixed\' : \'relative\','
 );
 html = replaceOnce(
   html,
-  'mentor z-index toujours 1',
+  'mentor z-index hors mobile',
   '      mentorZ: s.narrow ? 8200 : 1,',
-  '      mentorZ: 1,'
+  '      mentorZ: s.mobile ? 8200 : 1,'
 );
 html = replaceOnce(
   html,
-  'mentor margin conservé',
+  'mentor margin hors mobile',
   '      mentorMargin: s.narrow ? \'0\' : \'12px 12px 12px 0\',',
-  '      mentorMargin: \'12px 12px 12px 0\','
+  '      mentorMargin: s.mobile ? \'0\' : \'12px 12px 12px 0\','
 );
 html = replaceOnce(
   html,
-  'mentor bg transparent',
+  'mentor fond hors mobile',
   '      mentorBg: s.narrow ? \'var(--app-panel-strong)\' : \'transparent\',',
-  '      mentorBg: \'transparent\','
+  '      mentorBg: s.mobile ? \'var(--app-panel-strong)\' : \'transparent\','
 );
 html = replaceOnce(
   html,
-  'mentor blur aucun',
+  'mentor flou hors mobile',
   '      mentorBlur: s.narrow ? \'blur(24px)\' : \'none\',',
-  '      mentorBlur: \'none\','
+  '      mentorBlur: s.mobile ? \'blur(24px)\' : \'none\','
 );
 html = replaceOnce(
   html,
-  'mentor shadow aucune',
+  'mentor ombre hors mobile',
   '      mentorShadow: s.narrow ? \'inset 0 1px 0 rgba(255,255,255,0.14),0 24px 60px rgba(0,0,0,0.55)\' : \'none\',',
-  '      mentorShadow: \'none\','
+  '      mentorShadow: s.mobile ? \'inset 0 1px 0 rgba(255,255,255,0.14),0 24px 60px rgba(0,0,0,0.55)\' : \'none\','
+);
+// Feuille ancrée sur le bord droit, pas collée : la maquette la posait à 16px
+// quand elle flottait. Sur téléphone elle fait 100vw - 20px, donc 10px de
+// chaque côté.
+html = replaceOnce(
+  html,
+  'mentor ancrage droit sur mobile',
+  "      mentorRight: 'auto',",
+  "      mentorRight: s.mobile ? '10px' : 'auto',"
+);
+// Feuille des étapes : elle partait du haut absolu et recouvrait l'en-tête —
+// logo, menu (langue, thème, compte, feedback) inaccessibles tant qu'elle était
+// ouverte. Elle commence sous l'en-tête.
+html = replaceOnce(
+  html,
+  'feuille des étapes sous l’en-tête',
+  "      leftTop: s.mobile ? '0' : 'auto',",
+  "      leftTop: s.mobile ? (s.landscapeM ? '40px' : '48px') : 'auto',"
 );
 
 // Config web Firebase (valeurs publiques) : scripts/firebase-web-config.json.
@@ -643,6 +697,31 @@ html = replaceOnce(
       '\n          <div data-obj-drag="1" onMouseDown="{{ dragObj }}" onDoubleClick="{{ resetObjH }}"' +
       ' title="{{ i_resize }}"></div>' +
       html.slice(apresBalise);
+
+    // Repères pour l'état replié. Le CSS visait ces parties par leur rang
+    // (`div:first-of-type`, `div:nth-of-type(2)`) — or les deux éléments
+    // insérés ci-dessus décalent ce rang d'un cran : `first-of-type` tombait
+    // sur la poignée (sans enfant, donc règle morte) et `nth-of-type(2)` sur
+    // toute la rangée de contenu, qu'il effaçait entièrement. D'où la barre
+    // vide. On nomme les parties au lieu de les compter.
+    html = replaceOnce(
+      html,
+      'colonne gauche de l’objectif',
+      'style="flex:1 1 420px;min-width:260px',
+      'data-obj-left="1" style="flex:1 1 420px;min-width:260px'
+    );
+    html = replaceOnce(
+      html,
+      'rail droit de l’objectif',
+      'style="flex:0 1 186px;min-width:160px',
+      'data-obj-rail="1" style="flex:0 1 186px;min-width:160px'
+    );
+    html = replaceOnce(
+      html,
+      'bouton Vérifier',
+      'onClick="{{ verifyStep }}"',
+      'onClick="{{ verifyStep }}" data-obj-verify="1"'
+    );
   }
 
   // Bouton Run : exécution Python RÉELLE au lieu d'une sortie codée en dur.
@@ -1222,8 +1301,16 @@ html = replaceOnce(
       '      tPlanLibre: this.tUi(\'planLibre\'),\n' +
       '      tPlanCompte: this.tUi(\'planCompte\'),\n' +
       '      leftFoldAttr: s.leftOpen ? \'0\' : \'1\',\n' +
+      '      mobAttr: s.mobile ? \'1\' : \'0\',\n' +
       '      objMenuAttr: s.showMenuOpen ? \'1\' : \'0\',\n' +
       '      objFoldAttr: s.objFolded ? \'1\' : \'0\',\n' +
+      // La maquette avait DEUX états de repli pour la même carte : `objOpen`
+      // (mobile, via sc-if) et le nôtre, `objFolded` (chevron + CSS). Le build
+      // ayant recâblé le chevron sur `objFolded`, plus rien ne mettait jamais
+      // `objOpen` à vrai : sur téléphone, la consigne de l'étape et les boutons
+      // « Explique-moi » / « Montre-moi la solution » étaient définitivement
+      // hors d'atteinte. Un seul état, donc — le chevron les rouvre.
+      '      objFull: !s.objFolded,\n' +
       '      objFoldIcon: s.objFolded ? \'expand_more\' : \'expand_less\',\n' +
       '      objFoldTitle: this.tUi(\'foldObj\'),\n' +
       '      toggleObjFold: () => this.toggleObjFold(),\n' +

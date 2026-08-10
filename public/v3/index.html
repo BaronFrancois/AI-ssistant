@@ -214,15 +214,67 @@ section[data-obj-fold] > div[data-obj-drag]::after {
   transform: translateX(-50%) rotate(45deg) !important;
 }
 
-/* Replié : consigne, boutons et ligne « Ensuite » masqués. */
-section[data-obj-fold="1"] > div:first-of-type > *:nth-child(n + 3) {
+/* Replié : il reste une barre d'une ligne portant les deux seules choses dont
+   on a besoin pour reprendre — le titre de l'étape et « Vérifier ». Sortent :
+   consigne, boutons d'action, pastilles de mots, jauge d'étapes, « Ensuite »
+   et le bandeau de verdict.
+   Les parties sont visées par leur nom (data-obj-left / -rail / -verify, posés
+   au build) et non par leur rang : le bouton de repli et la poignée insérés en
+   tête de section décalaient `nth-of-type`, et la règle effaçait la rangée
+   entière — d'où une barre vide. */
+section[data-obj-fold="1"] [data-obj-left] > *:not(:first-child),
+section[data-obj-fold="1"] [data-obj-left] > :first-child > *:not(h1),
+section[data-obj-fold="1"] [data-obj-rail] > *:not([data-obj-verify]) {
   display: none !important;
 }
+/* Bandeau de verdict : 3e div de la section et au-delà. */
+section[data-obj-fold="1"] > div:nth-of-type(3) {
+  display: none !important;
+}
+/* Une seule ligne, alignée sur son milieu : le titre garde sa place, le bouton
+   se serre à droite au lieu d'occuper les 186px du rail déplié. */
 section[data-obj-fold="1"] > div:nth-of-type(2) {
-  display: none !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
 }
-section[data-obj-fold="1"] {
-  padding-bottom: 16px !important;
+section[data-obj-fold="1"] [data-obj-left] {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+section[data-obj-fold="1"] [data-obj-left] > :first-child {
+  min-width: 0 !important;
+  width: 100% !important;
+  flex-wrap: nowrap !important;
+}
+section[data-obj-fold="1"] [data-obj-left] h1 {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+section[data-obj-fold="1"] [data-obj-rail] {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+section[data-obj-fold="1"] [data-obj-verify] {
+  width: auto !important;
+  padding: 0 18px !important;
+}
+/* La barre respire un peu plus que la carte dépliée : le bouton fait 38px, on
+   lui laisse ses marges. Le padding droit dégage le chevron de repli.
+   Sélecteur préfixé par [data-main-col] pour passer devant la règle de
+   condensation `@media (max-height:1010px)` plus bas, de même spécificité mais
+   déclarée après — elle ramenait le padding droit à 14px et le chevron
+   retombait sur le bouton Vérifier. */
+[data-main-col] > section[data-obj-fold="1"] {
+  padding: 10px 52px 10px 16px !important;
+}
+/* Chevron recentré : à 8px du haut il flottait au-dessus d'une barre vide. */
+section[data-obj-fold="1"] > button[data-obj-foldbtn] {
+  top: 50% !important;
+  transform: translateY(-50%) !important;
 }
 /* Replié, la hauteur est dictée par le contenu : pas de poignée, sinon on
    pourrait tirer une carte dont le contenu est masqué. */
@@ -389,6 +441,17 @@ div:has(> [style*="col-resize"]) > button:hover {
   box-shadow: var(--glass-press) !important;
 }
 
+/* ── Téléphone : plus de poignées de colonnes ────────────────────────────────
+   Il n'y a plus de colonnes à redimensionner — les volets sont des feuilles
+   appelées depuis la barre d'onglets. La poignée du mentor restait pourtant
+   collée au bord droit sur toute la hauteur (mesuré : 584 px, par-dessus le
+   code), avec son chevron « Réduire / ouvrir le mentor » en cible tactile
+   fantôme. Elles n'écoutent d'ailleurs que la souris (onMouseDown). */
+[data-mobile="1"] div:has(> [style*="col-resize"]),
+[data-mobile="1"] section[data-obj-fold] > div[data-obj-drag] {
+  display: none !important;
+}
+
 @media (max-height: 1010px) {
   /* Colonne centrale : respiration réduite. */
   [data-main-col] { gap: 8px !important; }
@@ -415,7 +478,7 @@ div:has(> [style*="col-resize"]) > button:hover {
 </style>
 </helmet>
 
-<div data-theme="{{ theme }}" style="position:fixed;inset:0;padding-bottom:{{ mobPadBottom }};display:flex;flex-direction:column;background:var(--app-field);color:var(--app-text);font-family:Inter,ui-sans-serif,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased">
+<div data-theme="{{ theme }}" data-mobile="{{ mobAttr }}" style="position:fixed;inset:0;padding-bottom:{{ mobPadBottom }};display:flex;flex-direction:column;background:var(--app-field);color:var(--app-text);font-family:Inter,ui-sans-serif,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased">
 
   <header style="height:{{ headerH }}px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:var(--app-header);z-index:50">
     <div style="display:inline-flex;align-items:center;gap:8px;color:var(--app-text);font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:14px;font-weight:800">
@@ -992,7 +1055,7 @@ div:has(> [style*="col-resize"]) > button:hover {
           <button type="button" data-obj-foldbtn="1" onClick="{{ toggleObjFold }}" title="{{ objFoldTitle }}" aria-label="{{ objFoldTitle }}" class="mso">{{ objFoldIcon }}</button>
           <div data-obj-drag="1" onMouseDown="{{ dragObj }}" onDoubleClick="{{ resetObjH }}" title="{{ i_resize }}"></div>
           <div style="display:flex;align-items:stretch;flex-wrap:wrap;gap:12px 16px">
-            <div style="flex:1 1 420px;min-width:260px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left">
+            <div data-obj-left="1" style="flex:1 1 420px;min-width:260px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left">
 
             <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
                 <h1 style="margin:0;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:{{ objTitleSize }}px;font-weight:800;line-height:1.18;letter-spacing:-0.022em;text-wrap:balance;max-width:32ch">{{ objTitle }}</h1>
@@ -1041,7 +1104,7 @@ div:has(> [style*="col-resize"]) > button:hover {
 
             <div style="width:1px;flex-shrink:0;align-self:stretch;background:var(--app-border-strong);opacity:0.5"></div>
 
-            <div style="flex:0 1 186px;min-width:160px;display:flex;flex-direction:column;gap:9px">
+            <div data-obj-rail="1" style="flex:0 1 186px;min-width:160px;display:flex;flex-direction:column;gap:9px">
               <sc-if value="{{ objFull }}" hint-placeholder-val="{{ true }}">
               <sc-if value="{{ railLabel }}" hint-placeholder-val="{{ true }}">
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
@@ -1055,7 +1118,7 @@ div:has(> [style*="col-resize"]) > button:hover {
                 </sc-for>
               </div>
               </sc-if>
-              <button type="button" onClick="{{ verifyStep }}" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:38px;border:0;border-radius:999px;background:var(--app-success);color:var(--app-success-fg);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:filter .12s ease" style-hover="filter:brightness(1.08)">
+              <button type="button" onClick="{{ verifyStep }}" data-obj-verify="1" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:38px;border:0;border-radius:999px;background:var(--app-success);color:var(--app-success-fg);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise);transition:filter .12s ease" style-hover="filter:brightness(1.08)">
                 <span class="mso" style="font-size:18px">check_circle</span>{{ verifyLabel }}
               </button>
               <sc-if value="{{ showNextHint }}" hint-placeholder-val="{{ false }}">
@@ -5921,6 +5984,14 @@ class Component extends DCLogic {
         this._regime = regime;
         const wantLeft = regime === 'wide';
         if (wantLeft !== this.state.leftOpen) this.setState({ leftOpen: wantLeft });
+        /* Sur téléphone la carte Objectif part repliée : dépliée elle prend
+           344px sur 740, presque la moitié de l'écran. Elle reste dépliable, et
+           la déplier montre tout — consigne comprise.
+           Seul le téléphone, pas les écrans bas : sur un portable 1366x768 la
+           carte doit continuer de s'ouvrir d'elle-même, sinon l'énoncé de
+           l'exercice n'apparaît plus que derrière un chevron de 26px. */
+        const wantFold = regime === 'mobile';
+        if (wantFold !== !!this.state.objFolded) this.setState({ objFolded: wantFold });
       }
     };
     window.addEventListener('resize', this._measure);
@@ -6435,7 +6506,7 @@ class Component extends DCLogic {
       leftTransition: s.mobile ? 'none' : 'width .18s ease',
       leftEvents: s.mobile && !s.leftOpen ? 'none' : 'auto',
       leftPos: s.mobile ? 'fixed' : 'relative',
-      leftTop: s.mobile ? '0' : 'auto',
+      leftTop: s.mobile ? (s.landscapeM ? '40px' : '48px') : 'auto',
       leftLeft: s.mobile ? '0' : 'auto',
       leftBottom: s.mobile ? (s.landscapeM ? '48px' : '64px') : 'auto',
       leftZ: s.mobile ? 8300 : 1,
@@ -6497,21 +6568,21 @@ class Component extends DCLogic {
       wordsDocked: !s.tight,
       wordsChips: !!s.tight,
       mentorShown: !s.tight || !!s.mentorOpen,
-      mentorPos: 'relative',
-      mentorRight: 'auto',
+      mentorPos: s.mobile ? 'fixed' : 'relative',
+      mentorRight: s.mobile ? '10px' : 'auto',
       mentorBottom: 'auto',
-      mentorZ: 1,
+      mentorZ: s.mobile ? 8200 : 1,
       mentorW: s.mobile ? 'calc(100vw - 20px)' : (s.rightWpx || (s.rightOpen ? s.rightW : 0)) + 'px',
       mentorH: s.mobile ? 'min(62vh, 460px)' : 'auto',
       /* La fenêtre ne remonte jamais sous la bande d'objectif : son sommet est
          borné par la hauteur de l'en-tête + celle de l'objectif. */
       mentorMaxH: s.mobile ? 'calc(100vh - ' + ((s.objBottom || 210) + 26) + 'px)' : 'none',
-      mentorMargin: '12px 12px 12px 0',
+      mentorMargin: s.mobile ? '0' : '12px 12px 12px 0',
       mentorPad: s.mobile ? '10px' : '0',
       mentorRadius: s.mobile ? '22px' : '0',
-      mentorBg: 'transparent',
-      mentorBlur: 'none',
-      mentorShadow: 'none',
+      mentorBg: s.mobile ? 'var(--app-panel-strong)' : 'transparent',
+      mentorBlur: s.mobile ? 'blur(24px)' : 'none',
+      mentorShadow: s.mobile ? 'inset 0 1px 0 rgba(255,255,255,0.14),0 24px 60px rgba(0,0,0,0.55)' : 'none',
       mentorBtnShown: !!s.tight && !s.mobile,
       mentorBtnIcon: s.mentorOpen ? 'close' : 'neurology',
       mentorBtnLabel: s.mentorOpen ? 'Fermer le mentor' : 'Ouvrir le mentor',
@@ -6646,7 +6717,7 @@ class Component extends DCLogic {
       nextObjLabel: objIdx + 2 <= milestones.length ? this.tUi('etapeN') + (objIdx + 2) + ' : ' + (milestones[objIdx + 1] || {}).title : '',
       nextStep: () => (persoMode ? this.setState({ persoObjIndex: objIdx + 1, verdict: '', verdictKind: 'info', sel: [] }) : this.gotoObjective(objIdx + 1)),
       showInstr: level >= 2,
-      showInstrFull: level >= 2 && !s.compact,
+      showInstrFull: level >= 2 && (!s.compact || !s.objFolded),
       showNextHint: !s.compact && objIdx + 2 <= milestones.length,
       showHints: level >= 3,
 
@@ -7173,8 +7244,10 @@ class Component extends DCLogic {
       tPlanLibre: this.tUi('planLibre'),
       tPlanCompte: this.tUi('planCompte'),
       leftFoldAttr: s.leftOpen ? '0' : '1',
+      mobAttr: s.mobile ? '1' : '0',
       objMenuAttr: s.showMenuOpen ? '1' : '0',
       objFoldAttr: s.objFolded ? '1' : '0',
+      objFull: !s.objFolded,
       objFoldIcon: s.objFolded ? 'expand_more' : 'expand_less',
       objFoldTitle: this.tUi('foldObj'),
       toggleObjFold: () => this.toggleObjFold(),

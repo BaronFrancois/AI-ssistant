@@ -109,15 +109,67 @@ section[data-obj-fold] > div[data-obj-drag]::after {
   transform: translateX(-50%) rotate(45deg) !important;
 }
 
-/* Replié : consigne, boutons et ligne « Ensuite » masqués. */
-section[data-obj-fold="1"] > div:first-of-type > *:nth-child(n + 3) {
+/* Replié : il reste une barre d'une ligne portant les deux seules choses dont
+   on a besoin pour reprendre — le titre de l'étape et « Vérifier ». Sortent :
+   consigne, boutons d'action, pastilles de mots, jauge d'étapes, « Ensuite »
+   et le bandeau de verdict.
+   Les parties sont visées par leur nom (data-obj-left / -rail / -verify, posés
+   au build) et non par leur rang : le bouton de repli et la poignée insérés en
+   tête de section décalaient `nth-of-type`, et la règle effaçait la rangée
+   entière — d'où une barre vide. */
+section[data-obj-fold="1"] [data-obj-left] > *:not(:first-child),
+section[data-obj-fold="1"] [data-obj-left] > :first-child > *:not(h1),
+section[data-obj-fold="1"] [data-obj-rail] > *:not([data-obj-verify]) {
   display: none !important;
 }
+/* Bandeau de verdict : 3e div de la section et au-delà. */
+section[data-obj-fold="1"] > div:nth-of-type(3) {
+  display: none !important;
+}
+/* Une seule ligne, alignée sur son milieu : le titre garde sa place, le bouton
+   se serre à droite au lieu d'occuper les 186px du rail déplié. */
 section[data-obj-fold="1"] > div:nth-of-type(2) {
-  display: none !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
 }
-section[data-obj-fold="1"] {
-  padding-bottom: 16px !important;
+section[data-obj-fold="1"] [data-obj-left] {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+section[data-obj-fold="1"] [data-obj-left] > :first-child {
+  min-width: 0 !important;
+  width: 100% !important;
+  flex-wrap: nowrap !important;
+}
+section[data-obj-fold="1"] [data-obj-left] h1 {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+section[data-obj-fold="1"] [data-obj-rail] {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+section[data-obj-fold="1"] [data-obj-verify] {
+  width: auto !important;
+  padding: 0 18px !important;
+}
+/* La barre respire un peu plus que la carte dépliée : le bouton fait 38px, on
+   lui laisse ses marges. Le padding droit dégage le chevron de repli.
+   Sélecteur préfixé par [data-main-col] pour passer devant la règle de
+   condensation `@media (max-height:1010px)` plus bas, de même spécificité mais
+   déclarée après — elle ramenait le padding droit à 14px et le chevron
+   retombait sur le bouton Vérifier. */
+[data-main-col] > section[data-obj-fold="1"] {
+  padding: 10px 52px 10px 16px !important;
+}
+/* Chevron recentré : à 8px du haut il flottait au-dessus d'une barre vide. */
+section[data-obj-fold="1"] > button[data-obj-foldbtn] {
+  top: 50% !important;
+  transform: translateY(-50%) !important;
 }
 /* Replié, la hauteur est dictée par le contenu : pas de poignée, sinon on
    pourrait tirer une carte dont le contenu est masqué. */
@@ -282,6 +334,17 @@ div:has(> [style*="col-resize"]) > button {
 div:has(> [style*="col-resize"]) > button:hover {
   color: var(--app-text) !important;
   box-shadow: var(--glass-press) !important;
+}
+
+/* ── Téléphone : plus de poignées de colonnes ────────────────────────────────
+   Il n'y a plus de colonnes à redimensionner — les volets sont des feuilles
+   appelées depuis la barre d'onglets. La poignée du mentor restait pourtant
+   collée au bord droit sur toute la hauteur (mesuré : 584 px, par-dessus le
+   code), avec son chevron « Réduire / ouvrir le mentor » en cible tactile
+   fantôme. Elles n'écoutent d'ailleurs que la souris (onMouseDown). */
+[data-mobile="1"] div:has(> [style*="col-resize"]),
+[data-mobile="1"] section[data-obj-fold] > div[data-obj-drag] {
+  display: none !important;
 }
 
 @media (max-height: 1010px) {
