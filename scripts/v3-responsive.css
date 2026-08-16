@@ -409,8 +409,8 @@ div:has(> [style*="col-resize"]) > button:hover {
     height: 32px !important;
   }
   [data-marque] img {
-    width: 39px !important;
-    height: 39px !important;
+    width: 32px !important;
+    height: 32px !important;
   }
   /* PAS de plancher `min-height` sur [data-fil] ici — essayé, à retirer si
      l'idée revient. En paysage le CONTENEUR du volet mentor tombe lui-même à

@@ -146,11 +146,11 @@ html = replaceOnce(
   'logo dans l’en-tête',
   '<span class="mso" style="width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:#ecfeff;background:linear-gradient(180deg,#0ea5e9 0%,#0369a1 100%);box-shadow:0 1px 0 rgba(255,255,255,0.52) inset,0 5px 14px rgba(3,105,161,0.24);font-size:17px">auto_awesome</span>',
   // Ni dégradé ni ombre : la marque se suffit, la pastille bleue la redoublait.
-  // L'image est volontairement plus grande que son cadre et rognée par
-  // `overflow:hidden` — c'est ce qui supprime la marge transparente ajoutée pour
-  // rendre le PNG carré, sans retoucher le fichier source.
-  '<span data-marque="1" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;overflow:hidden">' +
-  '<img src="/logo/mark-180.png" alt="AIssistant" width="54" height="54" style="display:block;width:54px;height:54px"></span>'
+  // Plus de recadrage non plus — l'arrondi est dessiné DANS l'image. Agrandir
+  // puis rogner, comme le faisait la version précédente, mangerait maintenant
+  // les oreilles.
+  '<span data-marque="1" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center">' +
+  '<img src="/logo/mark-180.png" alt="AIssistant" width="44" height="44" style="display:block;width:44px;height:44px"></span>'
 );
 
 // ── 3bis. Adaptations petits écrans ─────────────────────────────────────────
