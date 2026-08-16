@@ -297,6 +297,25 @@ html = replaceOnce(
 //    mobile » : cette greffe-là est déjà propriétaire de la ligne de bascule,
 //    et deux greffes sur le même ancrage se mangent l'une l'autre.
 
+// NOTE — tentative écartée : ranger le panneau de solution À CÔTÉ du code.
+//
+// Le panneau s'ouvre sur la colonne de code et masque les lignes mêmes qu'il
+// dit de recopier. Le calcul de `solPos` dans openSolution (« let left = rect ?
+// rect.left : 80 ») semblait en être la cause — ce n'est pas lui : en forçant
+// `left` à une valeur arbitraire, une sonde confirme que la fonction s'exécute
+// avec cette valeur, et le panneau ne bouge pas d'un pixel. Ce résultat reste
+// INEXPLIQUÉ ; ne pas repartir de l'hypothèse « il suffit de corriger solPos ».
+// (Piste non vérifiée : la sonde mesurait peut-être un enfant `position:fixed`
+// plutôt que le conteneur positionné. À écarter d'abord si le sujet revient.)
+//
+// Contexte utile : le panneau ANCRÉ À DROITE, avec son libellé « à recopier à
+// gauche », n'existe dans aucun export du dépôt. L'export adopté (10/08) n'a
+// qu'un seul panneau, flottant, et pas ce libellé. Cette mise en page vient
+// d'un export de design plus récent, resté hors du projet — elle s'obtient en
+// déposant ce nouvel export dans design/v3 puis en relançant le build, pas en
+// la codant à la main. Les assertions replaceOnce signaleront bruyamment les
+// ancrages qui auraient bougé.
+
 // 5un. Le panneau de solution dit ce qu'on attend de sa lecture.
 //    Le titre seul laisse l'élève devant un diff sans consigne : « Solution
 //    proposée », et puis quoi ? La maquette d'origine disait « à recopier à
