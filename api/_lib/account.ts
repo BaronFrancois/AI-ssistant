@@ -53,9 +53,27 @@ let dbPromise: Promise<Firestore> | null = null;
 function getDb(): Promise<Firestore> {
   if (!dbPromise) {
     dbPromise = (async () => {
-      const { initializeApp, getApps, applicationDefault } = await import('firebase-admin/app');
+      const { initializeApp, getApps, applicationDefault, cert } = await import('firebase-admin/app');
       const { getFirestore } = await import('firebase-admin/firestore');
-      const app = getApps()[0] ?? initializeApp({ credential: applicationDefault() });
+      /* Deux chemins d'identification, et l'ordre compte.
+       *
+       * `applicationDefault()` lit un FICHIER désigné par
+       * GOOGLE_APPLICATION_CREDENTIALS : parfait en local et sur Cloud Run, mais
+       * une fonction Vercel n'a pas de fichier à désigner. On accepte donc aussi
+       * un compte de service passé par variables — le seul moyen d'avoir
+       * Firestore en production serverless.
+       *
+       * La clé privée traverse l'environnement avec ses sauts de ligne
+       * échappés : les tableaux de bord ne gardent pas les retours à la ligne
+       * bruts. D'où le remplacement, sans lequel l'initialisation échoue sur
+       * une erreur de format PEM parfaitement opaque. */
+      const projectId = process.env.FIREBASE_PROJECT_ID;
+      const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+      const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+      const credential = projectId && clientEmail && privateKey
+        ? cert({ projectId, clientEmail, privateKey })
+        : applicationDefault();
+      const app = getApps()[0] ?? initializeApp({ credential });
       const db = getFirestore(app);
       db.settings({ ignoreUndefinedProperties: true });
       return db;
