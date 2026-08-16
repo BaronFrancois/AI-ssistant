@@ -94,8 +94,34 @@ const MILESTONES = { ...DESIGN_MILESTONES, ...extraireConstante('EXTRA_MILESTONE
  * fournit tel qu'au runtime pour que l'audit voie le parcours RÉEL. */
 const BRANCHES = extraireConstante('BRANCHES');
 
-new Function('PLAY_EXOS', 'OBJ_SPEC', 'OBJ_SOL', 'EXTRA_MILESTONES', 'OBJ_FALLBACK', 'OBJ_I18N', 'MILESTONES', 'BRANCHES', src)(
-  PLAY_EXOS, OBJ_SPEC, OBJ_SOL, EXTRA_MILESTONES, OBJ_FALLBACK, OBJ_I18N, MILESTONES, BRANCHES
+/* JARGON_CARDS : le script d'additions y pousse les fiches du Lexique. Fourni
+ * depuis le design — un tableau vide ferait passer l'audit sans rien prouver
+ * sur les fiches, et masquerait un doublon d'identifiant. */
+const JARGON_CARDS = extraireConstante('JARGON_CARDS');
+
+/* Tables étendues par le contenu additionnel : traductions des textes de jalon
+ * (SPEC_TR) et mots de l'étape (OBJ_WORDS, MOD_WORDS, WORD_EXTRA, WORD_TR).
+ * Elles sont fournies depuis le design pour la même raison que ci-dessus :
+ * l'audit doit voir ce que voit le runtime, sinon sa simulation ne prouve rien.
+ * Toute nouvelle table étendue par v3-content-additions.js doit être ajoutée
+ * ici, sans quoi l'audit s'arrête sur un ReferenceError. */
+const SPEC_TR = extraireConstante('SPEC_TR');
+const OBJ_WORDS = extraireConstante('OBJ_WORDS');
+const MOD_WORDS = extraireConstante('MOD_WORDS');
+const WORD_EXTRA = extraireConstante('WORD_EXTRA');
+const WORD_TR = extraireConstante('WORD_TR');
+
+/* Le contenu additionnel dépose les traductions des mots sur `window`, comme au
+ * runtime. Sous Node il n'y en a pas : on fournit un porte-objets, suffisant
+ * pour que le script s'exécute et que l'audit voie les tables qu'il remplit. */
+const window = {};
+
+new Function(
+  'PLAY_EXOS', 'OBJ_SPEC', 'OBJ_SOL', 'EXTRA_MILESTONES', 'OBJ_FALLBACK', 'OBJ_I18N', 'MILESTONES', 'BRANCHES',
+  'JARGON_CARDS', 'SPEC_TR', 'OBJ_WORDS', 'MOD_WORDS', 'WORD_EXTRA', 'WORD_TR', 'window', src
+)(
+  PLAY_EXOS, OBJ_SPEC, OBJ_SOL, EXTRA_MILESTONES, OBJ_FALLBACK, OBJ_I18N, MILESTONES, BRANCHES,
+  JARGON_CARDS, SPEC_TR, OBJ_WORDS, MOD_WORDS, WORD_EXTRA, WORD_TR, window
 );
 
 const errors = [];

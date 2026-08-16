@@ -370,3 +370,47 @@ div:has(> [style*="col-resize"]) > button:hover {
    et pas en sombre : « les flèches ne s'affichent pas toujours ».
    Opacité retirée. En thème sombre le même gris reste franc, aucune perte.
    Ne pas réintroduire d'opacité ici sans remesurer le contraste composité. */
+
+/* ── Fil conversationnel : la rangée d'actions est une commande, pas un
+   ornement ─────────────────────────────────────────────────────────────────
+   Dans le fil, « Explique », « Solution » et « Vérifier » sont le chemin
+   principal sur téléphone. La maquette les dimensionne pour un pointeur :
+   28 px de haut, 10,5 px de texte. Au doigt, c'est sous la cible tactile
+   minimale de 44 px et l'utilisateur rate un appui sur deux.
+   Hors régime téléphone, rien ne change : au pointeur, 28 px suffisent et
+   grossir les boutons déséquilibrerait le fil. */
+[data-mobile="1"] [data-fil-actions] {
+  gap: 8px !important;
+}
+[data-mobile="1"] [data-fil-actions] > button {
+  height: 44px !important;
+  padding: 0 15px !important;
+  font-size: 12px !important;
+}
+[data-mobile="1"] [data-fil-actions] > button .mso {
+  font-size: 17px !important;
+}
+
+/* Paysage sur téléphone : le fil doit rester lisible ────────────────────────
+   390 px de haut, et le fil du mode conversationnel tombe à 44 px : il ne
+   montre plus que sa rangée de boutons, le texte de la leçon devient
+   illisible. « Capture d'écran » et « Écoute passive » sont des commandes
+   auxiliaires — elles cèdent la place. Le fil récupère une quarantaine de
+   pixels, assez pour la fin du message ET ses actions.
+   Portrait et pointeur : inchangés, la place ne manque pas. */
+@media (max-height: 520px) {
+  [data-mobile="1"] [data-mentor-aux] {
+    display: none !important;
+  }
+  /* PAS de plancher `min-height` sur [data-fil] ici — essayé, à retirer si
+     l'idée revient. En paysage le CONTENEUR du volet mentor tombe lui-même à
+     0 px de haut : forcer la hauteur de l'enfant lui donne bien sa boîte,
+     mais elle se dessine sous le bord bas de l'écran. Mesuré : fil à 368-500
+     dans une fenêtre de 390. La mesure devient verte, l'utilisateur ne voit
+     rien — le pire des deux mondes.
+     La feuille du mentor n'a jamais été dimensionnée pour être la surface
+     principale en paysage ; c'est ce dimensionnement qu'il faut reprendre.
+     En attendant, l'atterrissage automatique sur le fil est réservé au
+     portrait (greffe « atterrissage » dans build-v3.mjs), et le paysage garde
+     le comportement d'origine : le fil s'ouvre par l'onglet Mentor. */
+}

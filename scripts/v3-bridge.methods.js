@@ -626,6 +626,319 @@
     return t && t.d ? t.d : (secours || '');
   }
 
+  /* Le repère visuel d'une catégorie : teinte et pictogramme. Sans lui, toutes
+     les fiches se ressemblent et la grille devient illisible. */
+  repereCategorie(cat) {
+    const T = {
+      'Bases': { c: 'var(--app-accent)', i: 'foundation' },
+      'Structures': { c: 'var(--acc-violet)', i: 'data_object' },
+      'Fonctions': { c: 'var(--acc-orange)', i: 'function' },
+      'Contrôle': { c: 'var(--acc-teal)', i: 'alt_route' },
+      'Jargon': { c: 'var(--app-success)', i: 'menu_book' },
+      'Erreurs': { c: 'var(--app-danger)', i: 'error' },
+    };
+    return T[cat] || { c: 'var(--app-accent)', i: 'article' };
+  }
+
+  /* Une fiche du Lexique dans la langue courante. Sans traduction disponible,
+     on rend la fiche française telle quelle plutôt qu'un trou. */
+  ficheTraduite(c) {
+    const lang = this.state && this.state.lang;
+    if (!lang || lang === 'fr') return c;
+    const t = ((FICHE_TR[lang] || {})[c.id]) || null;
+    if (!t) return c;
+    const quiz = c.quiz && t.quiz
+      ? { ...c.quiz, q: t.quiz.q || c.quiz.q, opts: t.quiz.opts || c.quiz.opts, why: t.quiz.why || c.quiz.why }
+      : c.quiz;
+    return { ...c, title: t.title || c.title, desc: t.desc || c.desc, code: t.code || c.code, quiz };
+  }
+
+  /* ── Fil conversationnel sur téléphone ───────────────────────────────────
+   * Sur 390 px, l'atelier complet ne tient pas : on rétrécit un IDE au lieu
+   * d'offrir une prise. Le fil, lui, est nativement vertical — et il porte
+   * déjà les actions (offerHelp pose des messages à boutons depuis le début).
+   * Le fil devient donc la surface principale, l'éditeur le volet qu'on ouvre.
+   *
+   * RÈGLE : le modèle n'est JAMAIS le passage obligé de la progression.
+   * L'ouverture énumère les jalons DEPUIS LES DONNÉES. Le mentor peut être
+   * muet — quota épuisé, ou copie autonome sans /api — et la leçon doit rester
+   * praticable. Le modèle enrichit le fil ; il ne le conditionne pas.
+   * ──────────────────────────────────────────────────────────────────────── */
+  titreJalon(j) {
+    const lang = (this.state && this.state.lang) || 'fr';
+    return (((typeof OBJ_I18N !== 'undefined' && OBJ_I18N[lang]) || {})[j.id] || {}).t || j.title;
+  }
+
+  /* Ce qu'il y a à faire dans cette leçon, posé une seule fois à l'entrée.
+     La garde évite qu'un pivot d'écran ou un re-rendu ne réempile le message. */
+  ouvrirFilLecon() {
+    if (this._filOuvert) return;
+    let ctx = null;
+    try { ctx = this.currentCtx(); } catch (e) { return; }
+    if (!ctx || !ctx.milestones || !ctx.milestones.length) return;
+    this._filOuvert = true;
+    const { milestones, objIdx } = ctx;
+    const lignes = milestones.map((j, i) =>
+      (i < objIdx ? '✓ ' : (i === objIdx ? '▸ ' : '· ')) + this.titreJalon(j)
+    );
+    const text = this.tUi('filOuverture').replace('{n}', String(milestones.length))
+      + '\n\n' + lignes.join('\n');
+    this.setState(
+      (s) => ({ thread: [...s.thread, { role: 'bot', text, actions: true }] }),
+      () => { if (!this.poserExoTrous()) this.calerFilEnBas(); }
+    );
+  }
+
+  /* Le fil se cale sur son dernier message. Sans cela, l'ouverture s'empile
+     SOUS le message d'accueil et la rangée d'actions tombe hors du pli : sur
+     390 px le fil montre 174 px pour 333 px de contenu, donc « Explique »,
+     « Solution » et « Vérifier » — la commande principale du mode
+     conversationnel — sont invisibles à l'arrivée.
+     Le conteneur qui défile n'a pas d'attribut stable dans l'export
+     (data-dc-tpl est un index généré : il bouge au moindre changement de
+     gabarit). On le retrouve donc en remontant depuis la rangée d'actions,
+     qui, elle, porte notre marqueur. */
+  /* Le conteneur qui défile, retrouvé depuis un élément qu'il contient.
+     Il porte data-fil, mais on remonte quand même : c'est vrai aussi des
+     messages posés avant que la greffe du marqueur n'existe. */
+  filDefilant(depuis) {
+    if (!depuis) return null;
+    /* Le marqueur d'abord. Chercher « le premier ancêtre qui défile » se trompe
+       de cible dès qu'un enfant défile lui aussi : le bloc de code porte
+       overflow-x:auto pour ses longues lignes, et CSS fait alors passer son
+       overflow-y de `visible` à `auto`. Le bloc se désignait donc lui-même, et
+       on calait un conteneur qui n'a rien à faire défiler verticalement. */
+    if (depuis.closest) {
+      const marque = depuis.closest('[data-fil]');
+      if (marque) return marque;
+    }
+    for (let n = depuis; n && n !== document.body; n = n.parentElement) {
+      const flot = window.getComputedStyle(n).overflowY;
+      if (flot === 'auto' || flot === 'scroll') return n;
+    }
+    return null;
+  }
+
+  /* L'exercice à trous ne se cale PAS en bas : le fil finirait sur les boutons
+     et les champs à remplir seraient hors champ au-dessus. On amène le début du
+     bloc en haut de la zone visible — la consigne d'abord, puis le premier trou. */
+  calerFilSurExo() {
+    const geste = () => {
+      const bloc = document.querySelector('[data-trous-bloc]');
+      if (!bloc) return;
+      const fil = this.filDefilant(bloc);
+      if (!fil) return;
+      const message = bloc.parentElement || bloc;
+      const r = message.getBoundingClientRect();
+      const c = fil.getBoundingClientRect();
+      fil.scrollTop = Math.max(0, fil.scrollTop + (r.top - c.top) - 8);
+    };
+    /* DEUX rAF, pas un. Le rappel de setState court avant que le bloc fraîchement
+       rendu ne soit mis en page : au premier passage `[data-trous-bloc]` est
+       encore absent, la fonction sort, et le fil reste en haut — mesuré,
+       scrollTop à 0 au lieu de 341. La seconde trame voit la mise en page faite. */
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(geste));
+    else geste();
+  }
+
+  calerFilEnBas() {
+    const geste = () => {
+      const rangee = document.querySelector('[data-fil-actions]');
+      const n = this.filDefilant(rangee);
+      if (n && n.scrollHeight > n.clientHeight) n.scrollTop = n.scrollHeight;
+    };
+    // Le rappel de setState court avant que la mise en page ne soit calculée :
+    // scrollHeight y vaudrait encore l'ancienne valeur.
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(geste);
+    else geste();
+  }
+
+  /* ── Texte à trou dans le fil ─────────────────────────────────────────────
+   * Taper du Python au doigt est le vrai obstacle du mobile — pas la place.
+   * Le trou fait écrire LE JETON QUI COMPTE au lieu de la ligne entière : on
+   * garde l'acte d'écrire, on retire la corvée de saisie.
+   *
+   * Les champs ne sont PAS liés à l'état, et c'est délibéré. Le fil vit dans
+   * state.thread : un setState par frappe le re-rendrait en entier et le focus
+   * sauterait — startRename doit déjà le remettre à la main pour UN champ
+   * (this.setState(..., () => i.focus())). Avec quatre trous il faudrait
+   * restaurer focus ET position du curseur à chaque caractère. On laisse donc
+   * le DOM porter le texte et on ne lit qu'au moment du « Vérifier ».
+   *
+   * L'exercice est DÉRIVÉ de START_CODE, pas recopié : si le code de départ
+   * change, les trous suivent au lieu de désigner des lignes disparues.
+   * ──────────────────────────────────────────────────────────────────────── */
+  motsATrouer() {
+    /* Les quatre mots-clés qu'un débutant doit s'approprier en premier. `f`
+       porte une parenthèse fermante en aval : on l'ancre sur le guillemet qui
+       suit, sinon la lettre f de n'importe quel mot ferait l'affaire. */
+    return [
+      { mot: 'def', re: /\bdef\b/ },
+      { mot: 'f', re: /\bf(?=")/ },
+      { mot: 'print', re: /\bprint\b/ },
+      { mot: 'return', re: /\breturn\b/ },
+    ];
+  }
+
+  construireExoTrous() {
+    const source = String(typeof START_CODE === 'string' ? START_CODE : '').split('\n');
+    const cibles = this.motsATrouer();
+    const reponses = [];
+    /* Le NUMÉRO DE LIGNE de chaque trou, indexé comme les réponses. Sans lui on
+       annonce « ligne 3 » pour le troisième trou alors qu'il est ligne 5 — et
+       la ligne 3 désignée n'a même pas de champ. */
+    const lignesTrous = [];
+    const lignes = [];
+    let prochaine = 0;
+    source.forEach((texte, i) => {
+      const segments = [];
+      let reste = texte;
+      /* Un seul trou par ligne : deux champs sur la même ligne à 390 px se
+         chevauchent, et la ligne devient illisible. */
+      const cible = cibles[prochaine];
+      const m = cible ? reste.match(cible.re) : null;
+      if (m) {
+        const coupe = reste.indexOf(m[0]);
+        if (coupe > 0) segments.push({ texte: reste.slice(0, coupe), estTexte: true });
+        segments.push({ estTrou: true, idx: prochaine, taille: Math.max(4, cible.mot.length + 2) });
+        reponses.push(cible.mot);
+        lignesTrous.push(i + 1);
+        prochaine += 1;
+        reste = reste.slice(coupe + m[0].length);
+      }
+      if (reste.length || !segments.length) segments.push({ texte: reste, estTexte: true });
+      lignes.push({ no: String(i + 1), segments });
+    });
+    return { lignes, reponses, lignesTrous };
+  }
+
+  /* Pose l'exercice dans le fil. Un seul à la fois : le poser deux fois
+     laisserait deux jeux de champs portant les mêmes index. */
+  /* Rend `true` si un exercice a été posé. L'appelant s'en sert pour NE PAS
+     caler le fil en bas : les deux calages se disputeraient le même conteneur,
+     et celui de l'ouverture gagnait — l'élève atterrissait sur les boutons,
+     les champs à remplir hors champ au-dessus. Mesuré : scrollTop à 708 au lieu
+     de 341. On supprime la course au lieu de la temporiser. */
+  poserExoTrous() {
+    if (this.state.exoTrous && this.state.exoTrous.pose) return false;
+    /* L'exercice RECONSTRUIT le fichier de départ : le proposer à quelqu'un qui
+       a déjà écrit dedans effacerait son travail à la validation. On ne le pose
+       donc que sur un fichier intact. */
+    const s = this.state;
+    if (typeof START_CODE !== 'string') return false;
+    if (String(s.code || '').trim() !== START_CODE.trim()) return false;
+    const exo = this.construireExoTrous();
+    if (!exo.reponses.length) return false;
+    this.setState(
+      (s) => ({
+        exoTrous: { pose: true, valide: false, reponses: exo.reponses, lignesTrous: exo.lignesTrous, lignes: exo.lignes, faux: [] },
+        thread: [...s.thread, { role: 'bot', text: this.tUi('trouIntro'), trous: true }],
+      }),
+      () => this.calerFilSurExo()
+    );
+    return true;
+  }
+
+  /* Lecture des champs au moment du contrôle. Normalisation minimale : on
+     pardonne les espaces et la casse d'un clavier mobile qui met une majuscule
+     malgré autoCapitalize, mais rien de plus — `Print` doit devenir `print`,
+     pas être accepté tel quel dans le fichier écrit. */
+  lireTrous() {
+    const champs = Array.from(document.querySelectorAll('[data-trou]'));
+    const out = [];
+    champs.forEach((c) => { out[Number(c.getAttribute('data-trou'))] = String(c.value || '').trim().toLowerCase(); });
+    return out;
+  }
+
+  verifierTrous() {
+    const etat = this.state.exoTrous;
+    if (!etat || !etat.pose) return;
+    const saisies = this.lireTrous();
+    const vides = [];
+    const faux = [];
+    /* `faux` porte les INDEX de trou (le balisage colore par index) ; les
+       messages, eux, parlent en numéros de ligne — c'est ce que l'élève voit. */
+    const ligneDe = (i) => (etat.lignesTrous && etat.lignesTrous[i]) || (i + 1);
+    etat.reponses.forEach((attendu, i) => {
+      const v = saisies[i] || '';
+      if (!v) vides.push(ligneDe(i));
+      else if (v !== attendu.toLowerCase()) faux.push(i);
+    });
+    /* Un champ vide n'est pas une erreur : dire « faux » à quelqu'un qui n'a
+       pas encore répondu est décourageant et faux. */
+    if (vides.length) {
+      this.say(this.tUi('trouVide').replace('{n}', vides.join(', ')), 'bot');
+      return this.calerFilEnBas();
+    }
+    if (faux.length) {
+      /* Le compteur d'essais fait apparaître « Solution ». Le verrou « suite
+         débloquée après validation » serait un piège sans issue : un élève
+         coincé doit toujours pouvoir avancer. On ne montre l'échappatoire
+         qu'après un premier essai — l'offrir d'emblée invite à la prendre. */
+      this.setState({ exoTrous: { ...etat, faux, essais: (etat.essais || 0) + 1 } });
+      this.say(this.tUi('trouFaux').replace('{n}', faux.map(ligneDe).join(', ')), 'bot');
+      return this.calerFilEnBas();
+    }
+    this.appliquerExoTrous(etat);
+  }
+
+  /* Le programme assemblé part dans le fichier et s'exécute : sans cela on
+     aurait fabriqué un questionnaire, pas un cours de code. */
+  appliquerExoTrous(etat) {
+    const code = etat.lignes.map((L) =>
+      L.segments.map((s) => (s.estTrou ? etat.reponses[s.idx] : s.texte)).join('')
+    ).join('\n');
+    this.setState(
+      (s) => ({
+        exoTrous: { ...etat, valide: true, faux: [] },
+        code,
+        files: { ...s.files, [s.activeFile]: code },
+        thread: [...s.thread, { role: 'bot', text: this.tUi('trouJuste'), actions: true }],
+      }),
+      () => {
+        this.calerFilEnBas();
+        /* Exécution réelle (Pyodide) : la récompense est de voir SA sortie. */
+        try { this.runPythonReal(); } catch (e) { /* hors ligne : le fil reste juste */ }
+      }
+    );
+  }
+
+  indiceTrous() {
+    const etat = this.state.exoTrous;
+    if (!etat || !etat.pose) return;
+    this.say(this.tUi('trouIndice'), 'bot');
+    this.calerFilEnBas();
+  }
+
+  /* Échappatoire : « Montre-moi la solution » remplit les champs et déverrouille
+     la suite. Sans elle, un élève coincé sur un trou n'a plus d'issue — le
+     verrou deviendrait un piège. */
+  solutionTrous() {
+    const etat = this.state.exoTrous;
+    if (!etat || !etat.pose) return;
+    document.querySelectorAll('[data-trou]').forEach((c) => {
+      c.value = etat.reponses[Number(c.getAttribute('data-trou'))] || '';
+    });
+    this.marquerSolutionVue({ id: 'exo-trous' });
+    this.appliquerExoTrous(etat);
+  }
+
+  /* « Vérifier » depuis le fil : exactement le chemin du bouton de la barre
+     d'objectif — déterministe, aucun appel au modèle. La distinction perso /
+     cursus reprend celle de currentCtx, sinon le fil validerait le mauvais
+     jalon dans un espace de travail personnel. */
+  verifierDepuisLeFil() {
+    const s = this.state;
+    const perso = s.wsMode === 'perso'
+      && Array.isArray(s.persoFiles)
+      && s.persoFiles.some((n) => s.files[n] != null);
+    if (perso) {
+      const idx = Math.max(0, Math.min(s.persoObjIndex || 0, PERSO_ALL_JALONS.length - 1));
+      return this.persoValidate(idx);
+    }
+    return this.verifyObjective();
+  }
+
   /* ── Honnêteté de la progression ─────────────────────────────────────────
    * Afficher 100 % sur un jalon dont l'élève a lu la réponse, c'est lui mentir
    * sur ce qu'il sait faire. On retient donc l'ouverture du panneau solution,
@@ -887,6 +1200,80 @@
       voirLigne:  { fr: 'Voir la ligne {n}', en: 'Go to line {n}', es: 'Ver la línea {n}' },
       voirLignes: { fr: 'Voir les lignes {n}', en: 'Go to lines {n}', es: 'Ver las líneas {n}' },
       reponseMot: { fr: "Réponse au mot de l'étape", en: 'Answer about the step word', es: 'Respuesta sobre la palabra del paso' },
+      /* La question porte le mot TEL QU'AFFICHÉ : en anglais, l'élève doit lire
+         sa propre question dans sa langue, pas la clé française. */
+      motQuestion:  { fr: 'C’est quoi « {m} » ?', en: 'What is “{m}”?', es: '¿Qué es «{m}»?' },
+      motVersFiche: { fr: 'Ouvrir la fiche du Lexique', en: 'Open the glossary card', es: 'Abrir la ficha del glosario' },
+      motVersMentor:{ fr: 'Pas de fiche au Lexique : le mentor répond', en: 'No glossary card: the mentor answers', es: 'Sin ficha en el glosario: responde el mentor' },
+      /* Ouverture du fil sur téléphone. Écrite sans promesse d'une réponse du
+         mentor : ce message part même quand le modèle est hors service. */
+      filOuverture: {
+        fr: 'Cette leçon tient en {n} étapes. Voici où vous en êtes :',
+        en: 'This lesson has {n} steps. Here is where you stand:',
+        es: 'Esta lección tiene {n} pasos. Esto es lo que llevas:',
+      },
+      /* Texte à trou. Les messages nomment le NUMÉRO DE LIGNE fautif : sur un
+         téléphone, « c'est faux » sans dire où oblige à tout relire. */
+      trouIntro: {
+        fr: 'Complétez les trous pour reconstruire le programme. Remplissez chaque zone vide directement dans le code.',
+        en: 'Fill in the blanks to rebuild the program. Type straight into each empty box in the code.',
+        es: 'Completa los huecos para reconstruir el programa. Escribe directamente en cada casilla vacía del código.',
+      },
+      trouAide: {
+        fr: 'Complétez les mots-clés manquants, puis validez.',
+        en: 'Fill in the missing keywords, then check.',
+        es: 'Completa las palabras clave que faltan y valida.',
+      },
+      trouIndice: {
+        fr: 'Quatre mots-clés de Python : celui qui DÉFINIT une fonction, la lettre qui ouvre une chaîne à trous, celui qui AFFICHE, et celui qui REND une valeur à l’appelant.',
+        en: 'Four Python keywords: the one that DEFINES a function, the letter that opens a formatted string, the one that PRINTS, and the one that RETURNS a value to the caller.',
+        es: 'Cuatro palabras clave de Python: la que DEFINE una función, la letra que abre una cadena formateada, la que MUESTRA y la que DEVUELVE un valor.',
+      },
+      trouVide: {
+        fr: 'Il reste des zones vides : ligne(s) {n}. Remplissez-les avant de valider.',
+        en: 'Some boxes are still empty: line(s) {n}. Fill them in before checking.',
+        es: 'Aún hay casillas vacías: línea(s) {n}. Complétalas antes de validar.',
+      },
+      trouFaux: {
+        fr: 'Presque : la ou les lignes {n} ne sont pas encore le bon mot-clé. Un indice est disponible.',
+        en: 'Almost: line(s) {n} do not have the right keyword yet. A hint is available.',
+        es: 'Casi: la(s) línea(s) {n} aún no tienen la palabra clave correcta. Hay una pista disponible.',
+      },
+      trouJuste: {
+        fr: 'C’est le bon programme. Il est écrit dans votre fichier et vient de s’exécuter — la sortie est dans le terminal.',
+        en: 'That is the right program. It has been written to your file and just ran — the output is in the terminal.',
+        es: 'Ese es el programa correcto. Se ha escrito en tu archivo y acaba de ejecutarse: la salida está en la terminal.',
+      },
+      trouVerrou: {
+        fr: 'Suite débloquée après validation',
+        en: 'Next step unlocks after checking',
+        es: 'El siguiente paso se desbloquea al validar',
+      },
+      /* Écran trop petit. Message assumé plutôt qu'une mise en page rétrécie
+         qui donnerait une mauvaise première impression : l'atelier demande un
+         clavier et de la largeur. Le mode conversationnel mobile existe dans le
+         code (fil, texte à trou) mais n'est pas fini — on ne le montre pas au
+         hasard d'un visiteur ; ?vue=mobile l'ouvre pour qui veut le voir. */
+      mobTitre: {
+        fr: 'AIssistant s’ouvre sur ordinateur',
+        en: 'AIssistant needs a computer',
+        es: 'AIssistant se abre en ordenador',
+      },
+      mobCorps: {
+        fr: 'L’atelier réunit un éditeur de code, un terminal et le mentor côte à côte : il lui faut un clavier et de la largeur. Ouvrez cette même adresse sur un ordinateur.',
+        en: 'The workshop puts a code editor, a terminal and the mentor side by side: it needs a keyboard and room. Open this same address on a computer.',
+        es: 'El taller reúne un editor de código, una terminal y el mentor uno al lado del otro: necesita teclado y anchura. Abre esta misma dirección en un ordenador.',
+      },
+      mobEnCours: {
+        fr: 'Une version téléphone est en préparation.',
+        en: 'A phone version is on the way.',
+        es: 'Estamos preparando una versión para móvil.',
+      },
+      trouVerifier: { fr: 'Vérifier', en: 'Check', es: 'Validar' },
+      trouIndiceBtn: { fr: 'Indice', en: 'Hint', es: 'Pista' },
+      /* N'apparaît qu'après un essai raté : le verrou ne doit jamais enfermer,
+         mais offrir la sortie d'emblée invite à la prendre. */
+      trouSolutionBtn: { fr: 'Donner la réponse', en: 'Give me the answer', es: 'Dame la respuesta' },
       /* Doit reproduire mot pour mot la sortie de buildStartCode dans la même
          langue : c'est censé être le résultat du main.py affiché. */
       termAmorce: {
@@ -901,10 +1288,14 @@
         en: 'Passive listening — I only step in if you ask me to',
         es: 'Escucha pasiva: solo intervengo si me lo pides',
       },
+      /* Ni « à gauche » ni « avec ma souris » : sur téléphone l'éditeur est
+         AU-DESSUS du fil, et il n'y a pas de souris. Une formulation qui ne
+         nomme pas la position est juste dans les deux mises en page — plutôt
+         qu'une phrase exacte sur l'une et fausse sur l'autre. */
       mentorHello: {
-        fr: 'Je suis votre mentor. Sélectionnez une ligne à gauche puis demandez-moi de la montrer — je vous guide avec ma souris.',
-        en: 'I am your mentor. Select a line on the left, then ask me to point at it — I will guide you with my cursor.',
-        es: 'Soy tu mentor. Selecciona una línea a la izquierda y pídeme que te la señale: te guío con el ratón.',
+        fr: 'Je suis votre mentor. Sélectionnez une ligne dans l’éditeur puis demandez-moi de la montrer — je vous guide pas à pas.',
+        en: 'I am your mentor. Select a line in the editor, then ask me to point at it — I will guide you step by step.',
+        es: 'Soy tu mentor. Selecciona una línea en el editor y pídeme que te la señale: te guío paso a paso.',
       },
       switched: {
         fr: 'Interface en français : le chrome, les modules, les fiches et le mentor suivent. main.py est régénéré avec des identifiants anglais — la convention du métier.',

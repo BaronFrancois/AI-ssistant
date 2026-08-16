@@ -128,7 +128,25 @@ html = replaceOnce(
   html,
   'titre',
   '<meta charset="utf-8">',
-  '<meta charset="utf-8">\n<title>AIssistant — Apprendre Python avec un mentor IA</title>'
+  '<meta charset="utf-8">\n<title>AIssistant — Apprendre Python avec un mentor IA</title>' +
+  // Marque dans l'onglet. Chemins ABSOLUS : la page est servie sous /v3/, un
+  // chemin relatif chercherait /v3/logo/. Le SVG fourni est un PNG encapsulé
+  // (192 Ko, viewBox non carré) — on sert les PNG carrés dérivés, plus légers
+  // et nets à 32 px.
+  '\n<link rel="icon" type="image/png" sizes="32x32" href="/logo/mark-32.png">' +
+  '\n<link rel="icon" type="image/png" sizes="512x512" href="/logo/mark-512.png">' +
+  '\n<link rel="apple-touch-icon" sizes="180x180" href="/logo/mark-180.png">'
+);
+
+// Marque de l'en-tête : le pictogramme générique « auto_awesome » cède la place
+// au logo. On garde la pastille ronde et son dégradé — c'est le fond sur lequel
+// la marque a été dessinée — et on y pose l'image à la place de la glyphe.
+html = replaceOnce(
+  html,
+  'logo dans l’en-tête',
+  '<span class="mso" style="width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:#ecfeff;background:linear-gradient(180deg,#0ea5e9 0%,#0369a1 100%);box-shadow:0 1px 0 rgba(255,255,255,0.52) inset,0 5px 14px rgba(3,105,161,0.24);font-size:17px">auto_awesome</span>',
+  '<span style="width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:linear-gradient(180deg,#0ea5e9 0%,#0369a1 100%);box-shadow:0 1px 0 rgba(255,255,255,0.52) inset,0 5px 14px rgba(3,105,161,0.24)">' +
+  '<img src="/logo/mark-180.png" alt="AIssistant" width="18" height="18" style="display:block;width:18px;height:18px;object-fit:contain"></span>'
 );
 
 // ── 3bis. Adaptations petits écrans ─────────────────────────────────────────
@@ -172,6 +190,226 @@ html = replaceOnce(
   '<style data-v3-responsive>\n' + responsiveCss + '</style>\n</helmet>'
 );
 
+// ── 3ter. Regarder la mise en page téléphone depuis un poste fixe ───────────
+// Sans cela, vérifier le mobile suppose un appareil sous la main ou l'émulation
+// du navigateur — et on ne peut ni le faire constater à quelqu'un, ni l'écrire
+// dans un scénario de test. `?vue=mobile` force le régime téléphone à n'importe
+// quelle largeur. Aucun bouton ne l'active : l'adresse, et rien d'autre, donc
+// aucun risque de le déclencher par mégarde.
+// Le drapeau est lu UNE fois puis mémorisé sur l'instance : la fonction hôte
+// tourne à chaque redimensionnement, et relire l'adresse à chaque passage
+// coûterait un parsing d'URL pour un résultat qui ne change jamais.
+html = replaceOnce(
+  html,
+  'régime mobile forcé par l’adresse',
+  '      const mobile = window.innerWidth < 760 || (window.innerHeight < 520 && window.innerWidth < 1000);',
+  `      if (this._forceMobile === undefined) {
+        try {
+          const vue = new URLSearchParams(window.location.search).get('vue');
+          this._forceMobile = vue === 'mobile' || vue === 'telephone';
+        } catch (e) { this._forceMobile = false; }
+      }
+      const mobile = this._forceMobile
+        || window.innerWidth < 760
+        || (window.innerHeight < 520 && window.innerWidth < 1000);`
+);
+
+// ── 3quater bis. Fil conversationnel sur téléphone ──────────────────────────
+// Sur 390 px, l'atelier complet ne tient pas. Le fil du mentor devient la
+// surface principale et l'éditeur le volet qu'on ouvre — l'inverse de la
+// maquette. La plomberie existait déjà : le fil porte des messages à boutons
+// (offerHelp), et « Explique » comme « Solution » y sont câblés depuis le
+// début. Manquaient « Vérifier », un message d'ouverture, et l'atterrissage.
+
+// 1. La rangée d'actions du fil se laisse désigner par le CSS : au doigt, les
+//    28 px de haut de la maquette sont une cible manquée sur deux.
+html = replaceOnce(
+  html,
+  'rangée d’actions du fil',
+  '                            <span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">',
+  '                            <span data-fil-actions="1" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'
+);
+
+// 2. « Vérifier » rejoint « Explique » et « Solution » DANS le fil. Les trois
+//    sont déterministes : aucune ne passe par le modèle, donc la leçon reste
+//    praticable quota épuisé ou dans la copie autonome sans /api.
+const boutonSolutionFil =
+  '                                <span class="mso" style="font-size:14px;color:var(--app-accent)">code</span>{{ tShowSol }}\n' +
+  '                              </button>';
+html = replaceOnce(
+  html,
+  '« Vérifier » dans le fil',
+  boutonSolutionFil,
+  boutonSolutionFil + '\n' +
+  '                              <button type="button" onClick="{{ m.onVerify }}" style="display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise),var(--halo);transition:box-shadow .12s ease,background .12s ease" style-hover="background:rgba(255,255,255,0.07)">\n' +
+  '                                <span class="mso" style="font-size:14px;color:var(--app-success)">check_circle</span>{{ tVerify }}\n' +
+  '                              </button>'
+);
+
+// 3. Le handler correspondant, à côté de ceux qui existent déjà.
+html = replaceOnce(
+  html,
+  'handler « Vérifier » du fil',
+  '        onSolution: () => this.openSolution(),',
+  '        onSolution: () => this.openSolution(),\n        onVerify: () => this.verifierDepuisLeFil(),'
+);
+
+// 3bis. Données du texte à trou, pour le message qui le porte. Les lignes
+//    viennent de l'état (construireExoTrous les dérive de START_CODE) ; le
+//    balisage n'en connaît que la forme. Le liseré d'un champ passe au rouge
+//    quand le contrôle l'a désigné : dire « ligne 5 » sans le montrer oblige à
+//    recompter les lignes sur un écran de 390 px.
+html = replaceOnce(
+  html,
+  'données du texte à trou',
+  '        onVerify: () => this.verifierDepuisLeFil(),',
+  `        onVerify: () => this.verifierDepuisLeFil(),
+        hasTrous: !!m.trous,
+        trousLignes: (((s.exoTrous && s.exoTrous.lignes) || []).map((L) => ({
+          no: L.no,
+          segments: L.segments.map((g) => ({
+            texte: g.texte || '',
+            estTexte: !!g.estTexte,
+            estTrou: !!g.estTrou,
+            idx: String(g.idx == null ? '' : g.idx),
+            taille: String(g.taille || 6),
+            bord: (g.estTrou && s.exoTrous && (s.exoTrous.faux || []).includes(g.idx))
+              ? 'var(--app-danger)' : 'var(--app-accent)',
+          })),
+        }))),
+        trousAide: this.tUi('trouAide'),
+        trousVerrou: this.tUi('trouVerrou'),
+        trousOuvert: !(s.exoTrous && s.exoTrous.valide),
+        tTrouIndice: this.tUi('trouIndiceBtn'),
+        tTrouVerifier: this.tUi('trouVerifier'),
+        tTrouSolution: this.tUi('trouSolutionBtn'),
+        trousCoince: !!(s.exoTrous && (s.exoTrous.essais || 0) >= 1 && !s.exoTrous.valide),
+        onIndice: () => this.indiceTrous(),
+        onVerifierTrous: () => this.verifierTrous(),
+        onSolutionTrous: () => this.solutionTrous(),`
+);
+
+// 4. L'atterrissage se greffe plus bas, sur « volet gauche au retour du
+//    mobile » : cette greffe-là est déjà propriétaire de la ligne de bascule,
+//    et deux greffes sur le même ancrage se mangent l'une l'autre.
+
+// 5zero. Écran trop petit : on l'annonce au lieu de servir une mise en page
+//    rétrécie. Décision produit pour la fenêtre du concours — le mode
+//    conversationnel mobile existe (fil, texte à trou) mais n'est pas fini, et
+//    une première impression se joue une fois.
+//    Le voile ne tombe QUE sur un vrai petit écran : `_forceMobile` (?vue=mobile)
+//    ouvre le mode téléphone pour qui veut le démontrer, sans être bloqué.
+//    z-index au-dessus de tout, y compris la barre d'onglets (8400) et le
+//    mentor flottant (8500).
+html = replaceOnce(
+  html,
+  'voile « ouvrez sur ordinateur »',
+  '    <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">\n      <nav style="position:fixed;left:0;right:0;bottom:0;z-index:8400;',
+  `    <sc-if value="{{ ecranTropPetit }}" hint-placeholder-val="{{ false }}">
+      <div role="dialog" aria-modal="true" aria-label="{{ tMobTitre }}" style="position:fixed;inset:0;z-index:9600;display:flex;align-items:center;justify-content:center;padding:28px;background:var(--app-bg)">
+        <div style="max-width:340px;text-align:center">
+          <span class="mso" style="font-size:44px;color:var(--app-accent)">desktop_windows</span>
+          <h1 style="margin:14px 0 0;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:21px;font-weight:800;letter-spacing:-0.01em;color:var(--app-text)">{{ tMobTitre }}</h1>
+          <p style="margin:12px 0 0;font-size:13.5px;line-height:1.6;color:var(--app-text-soft);text-wrap:pretty">{{ tMobCorps }}</p>
+          <p style="margin:16px 0 0;font-size:11.5px;color:var(--app-muted)">{{ tMobEnCours }}</p>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
+      <nav style="position:fixed;left:0;right:0;bottom:0;z-index:8400;`
+);
+
+// 5quater. Le bloc « texte à trou » dans un message du fil.
+//    Les champs ne portent NI value NI onChange : les lier à l'état ferait un
+//    setState par frappe, le fil se re-rendrait en entier et le focus sauterait
+//    (startRename doit déjà le remettre à la main pour un seul champ). Le DOM
+//    garde le texte, verifierTrous() le lit au moment du contrôle.
+//    autoCorrect/autoCapitalize à off : sans eux iOS renvoie « Def » et la
+//    comparaison échoue sur une majuscule que l'élève n'a pas tapée.
+const champTrou =
+  '<input data-trou="{{ S.idx }}" size="{{ S.taille }}" type="text" ' +
+  'autoCorrect="off" autoCapitalize="off" autoComplete="off" spellcheck="false" ' +
+  'aria-label="{{ m.trousAide }}" ' +
+  'style="min-width:72px;height:34px;margin:0 3px;padding:0 8px;border:1px dashed {{ S.bord }};' +
+  'border-radius:8px;background:rgba(255,255,255,0.04);color:var(--app-text);' +
+  'font-family:\'JetBrains Mono\',monospace;font-size:13px;text-align:center;scroll-margin-block:96px">';
+html = replaceOnce(
+  html,
+  'bloc texte à trou du fil',
+  '                          <span style="display:block;white-space:pre-wrap">{{ m.text }}</span>',
+  `                          <span style="display:block;white-space:pre-wrap">{{ m.text }}</span>
+                          <sc-if value="{{ m.hasTrous }}" hint-placeholder-val="{{ false }}">
+                            <div data-trous-bloc="1" style="margin-top:10px;padding:10px 4px 10px 0;border-radius:12px;background:var(--app-panel-muted);overflow-x:auto;overflow-y:hidden">
+                              <sc-for list="{{ m.trousLignes }}" as="L" hint-placeholder-count="6">
+                                <div style="display:flex;align-items:center;gap:10px;min-height:34px;white-space:nowrap">
+                                  <span style="flex-shrink:0;width:26px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--app-muted)">{{ L.no }}</span>
+                                  <span style="display:flex;align-items:center">
+                                    <sc-for list="{{ L.segments }}" as="S" hint-placeholder-count="2">
+                                      <sc-if value="{{ S.estTexte }}" hint-placeholder-val="{{ true }}"><span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--app-text-soft);white-space:pre">{{ S.texte }}</span></sc-if>
+                                      <sc-if value="{{ S.estTrou }}" hint-placeholder-val="{{ false }}">${champTrou}</sc-if>
+                                    </sc-for>
+                                  </span>
+                                </div>
+                              </sc-for>
+                            </div>
+                            <span style="display:block;margin-top:8px;font-size:11px;color:var(--app-muted)">{{ m.trousAide }}</span>
+                            <span data-fil-actions="1" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+                              <button type="button" onClick="{{ m.onIndice }}" style="display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border:0;border-radius:999px;background:transparent;color:var(--app-text);font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise),var(--halo)">
+                                <span class="mso" style="font-size:14px;color:var(--app-accent)">lightbulb</span>{{ m.tTrouIndice }}
+                              </button>
+                              <button type="button" onClick="{{ m.onVerifierTrous }}" style="display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 13px;border:0;border-radius:999px;background:var(--app-accent);color:#fff;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer">
+                                <span class="mso" style="font-size:14px">check_circle</span>{{ m.tTrouVerifier }}
+                              </button>
+                              <sc-if value="{{ m.trousCoince }}" hint-placeholder-val="{{ false }}">
+                                <button type="button" onClick="{{ m.onSolutionTrous }}" style="display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border:0;border-radius:999px;background:transparent;color:var(--app-text-soft);font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;box-shadow:var(--glass-raise),var(--halo)">
+                                  <span class="mso" style="font-size:14px;color:var(--app-muted)">key</span>{{ m.tTrouSolution }}
+                                </button>
+                              </sc-if>
+                            </span>
+                            <sc-if value="{{ m.trousOuvert }}" hint-placeholder-val="{{ true }}">
+                              <span style="display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,0.03);font-size:11px;color:var(--app-muted)">
+                                <span class="mso" style="font-size:15px">lock</span>{{ m.trousVerrou }}
+                              </span>
+                            </sc-if>
+                          </sc-if>`
+);
+
+// 5ter. Le conteneur qui fait défiler le fil. Il n'a aucun attribut stable
+//    dans l'export, et en paysage la colonne flex du volet l'écrase à 0 px :
+//    le mode conversationnel se retrouve sans surface. Le marquer permet au
+//    CSS de lui poser un plancher — et à calerFilEnBas de le retrouver sans
+//    dépendre de data-dc-tpl, un index généré qui bouge à chaque gabarit.
+html = replaceOnce(
+  html,
+  'conteneur défilant du fil',
+  '                <div style="flex:1;min-height:0;overflow-y:auto;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px;border:0;border-radius:0;background:transparent">\n                  <sc-for list="{{ thread }}"',
+  '                <div data-fil="1" style="flex:1;min-height:0;overflow-y:auto;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px;border:0;border-radius:0;background:transparent">\n                  <sc-for list="{{ thread }}"'
+);
+
+// 5bis. La rangée auxiliaire du mentor (« Capture d'écran », « Écoute
+//    passive ») se laisse désigner : en paysage sur téléphone, 390 px de haut,
+//    elle prend 40 px que le fil n'a pas. Le CSS l'escamote dans ce seul cas.
+html = replaceOnce(
+  html,
+  'rangée auxiliaire du mentor',
+  '                  <div style="display:flex;align-items:center;gap:7px">\n                    <button type="button" onClick="{{ analyzeScreen }}"',
+  '                  <div data-mentor-aux="1" style="display:flex;align-items:center;gap:7px">\n                    <button type="button" onClick="{{ analyzeScreen }}"'
+);
+
+// 5. Le message d'accueil du fil, semé à la construction, désignait l'éditeur
+//    par sa position — « à gauche » — et promettait un guidage « avec ma
+//    souris ». Sur téléphone l'éditeur est AU-DESSUS et il n'y a pas de
+//    souris : deux affirmations fausses dès la première phrase que lit
+//    l'élève. Formulation neutre, juste dans les deux mises en page.
+//    (La table mentorHello du pont porte les trois langues ; celle-ci est la
+//    valeur française semée dans l'état initial, avant tout rendu.)
+html = replaceOnce(
+  html,
+  'accueil du mentor sans repère de position',
+  '    thread: [{ role: \'bot\', text: "Je suis votre mentor. Sélectionnez une ligne à gauche puis demandez-moi de la montrer — je vous guide avec ma souris." }],',
+  '    thread: [{ role: \'bot\', text: "Je suis votre mentor. Sélectionnez une ligne dans l’éditeur puis demandez-moi de la montrer — je vous guide pas à pas." }],'
+);
+
 // ── 3quater. Qui cède la place entre 1280 et 1600 px ────────────────────────
 // La maquette fait sortir le mentor de la colonne dès 1600 px : il devient une
 // fenêtre flottante ancrée en bas à droite. Or le mentor surligne des lignes
@@ -200,7 +438,24 @@ html = replaceOnce(
   html,
   'volet gauche au retour du mobile',
   'if (mobile !== this.state.mobile) this.setState({ mobile, leftOpen: !mobile });',
-  'if (mobile !== this.state.mobile) this.setState({ mobile });'
+  `if (mobile !== this.state.mobile) {
+        this.setState({ mobile });
+        /* Atterrissage du régime téléphone (fil conversationnel) : le fil
+           devient la surface principale et pose ce qu'il y a à faire dans la
+           leçon. La garde de transition est ce qui rend le geste supportable —
+           refermer le fil puis pivoter l'appareil ne le rouvre pas.
+           Réservé à l'éditeur : arriver sur le Lexique ou l'atelier Algo ne
+           doit pas déclencher un fil de leçon.
+           Réservé au PORTRAIT aussi : en paysage le conteneur du volet mentor
+           tombe à 0 px de haut, et le fil se dessinerait sous le bord bas de
+           l'écran (mesuré : 368-500 dans une fenêtre de 390). Tant que la
+           feuille n'est pas redimensionnée pour ce cas, le paysage garde le
+           comportement d'origine — le fil s'ouvre par l'onglet Mentor. */
+        if (mobile && this.state.view === 'ide' && window.innerHeight >= 520) {
+          this.ouvrirFilLecon();
+          this.setState({ mentorOpen: true });
+        }
+      }`
 );
 // Le repli d'origine était sous garde `_leftMeasured` : joué une seule fois au
 // montage, jamais rejoué en redimensionnant à travers le palier. Il devient une
@@ -517,7 +772,17 @@ html = replaceOnce(
   html,
   'mentor hauteur maximale',
   "      mentorMaxH: s.narrow ? 'calc(100vh - ' + ((s.objBottom || 210) + 26) + 'px)' : 'none',",
-  "      mentorMaxH: s.mobile ? 'calc(100vh - ' + ((s.objBottom || 210) + 26) + 'px)' : 'none',"
+  // Le plafond « tout sauf la barre d'objectif » n'avait pas de plancher. Sur un
+  // écran court la barre occupe une grande part de la hauteur, et le plafond
+  // tombait à 180 px : cascade d'écrasement 160 → 24 → 8 → 0, le fil se
+  // retrouvait à ZÉRO et son contenu se dessinait hors de sa boîte, par-dessus
+  // la zone de saisie — le bouton « Vérifier » du texte à trou devenait
+  // inatteignable, et le code disparaissait de l'écran. Mesuré à 390x667.
+  // `max()` garde l'intention (ne pas recouvrir l'objectif quand la place le
+  // permet) tout en garantissant au fil de quoi exister. Au-dessous, la feuille
+  // mord sur la barre d'objectif : c'est voulu — en mode conversationnel le fil
+  // est la surface principale, et « Vérifier » y est de toute façon.
+  "      mentorMaxH: s.mobile ? 'max(52vh, calc(100vh - ' + ((s.objBottom || 210) + 26) + 'px))' : 'none',"
 );
 // Décalages d'ancrage d'une fenêtre flottante : sur un élément en flux, `right`
 // et `bottom` le déplacent réellement — 16px de dérive vers le haut à gauche.
@@ -1202,6 +1467,17 @@ html = replaceOnce(
       "this.later(() => this.say((card && card.desc) || this.descMot(t, WORD_EXTRA[t]), 'bot', this.tUi('reponseMot')), 320);",
       1
     );
+    // Les fiches du Lexique passent par ficheTraduite : leur titre, leur
+    // description, leur code et leur quiz suivent la langue. Sans cette
+    // greffe, les fiches ajoutées par v3-content-additions.js resteraient
+    // françaises en EN/ES — applyContentI18n ne retouche que REF_CARDS, et
+    // les fiches du Jargon n'y sont pas.
+    swap(
+      'traduction des fiches du Lexique',
+      '        cards: (t.ids ? ALL_CARDS.filter((c) => t.ids.includes(c.id)) : refFiltered.filter((c) => t.cats.includes(c.cat))).map((c) => {',
+      '        cards: (t.ids ? ALL_CARDS.filter((c) => t.ids.includes(c.id)) : refFiltered.filter((c) => t.cats.includes(c.cat))).map((brut) => {\n        const c = this.ficheTraduite(brut);',
+      1
+    );
     swap(
       'libellé de sélection « Ligne N »',
       `selLabel: sel.length > 1 ? 'Lignes ' + (sel[0] + 1) + '–' + (sel[sel.length - 1] + 1) : 'Ligne ' + (sel[0] + 1 || 1),`,
@@ -1302,6 +1578,13 @@ html = replaceOnce(
       '      tPlanCompte: this.tUi(\'planCompte\'),\n' +
       '      leftFoldAttr: s.leftOpen ? \'0\' : \'1\',\n' +
       '      mobAttr: s.mobile ? \'1\' : \'0\',\n' +
+      // Voile « ouvrez sur ordinateur ». `_forceMobile` (?vue=mobile) en est
+      // exempt : c'est le banc d'essai du mode téléphone, il doit rester
+      // ouvrable pour démontrer et tester.
+      '      ecranTropPetit: !!s.mobile && !this._forceMobile,\n' +
+      '      tMobTitre: this.tUi(\'mobTitre\'),\n' +
+      '      tMobCorps: this.tUi(\'mobCorps\'),\n' +
+      '      tMobEnCours: this.tUi(\'mobEnCours\'),\n' +
       '      objMenuAttr: s.showMenuOpen ? \'1\' : \'0\',\n' +
       '      objFoldAttr: s.objFolded ? \'1\' : \'0\',\n' +
       // La maquette avait DEUX états de repli pour la même carte : `objOpen`

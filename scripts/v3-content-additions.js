@@ -404,3 +404,244 @@ var MODULES_MASQUES = { 'algo-write': true };
 for (var _b of BRANCHES) {
   _b.modules = _b.modules.filter(function (id) { return !MODULES_MASQUES[id]; });
 }
+
+/* ── Fiches de Lexique pour les mots structurants qui n'en avaient pas ────────
+ * Onze mots portaient une définition d'une phrase, sans exemple ni test : ceux
+ * dont un élève a le plus besoin quand il aborde les cours avancés. Chacun
+ * devient une fiche du Jargon, avec du code qui tourne et une question qui
+ * vérifie la compréhension plutôt que la mémoire.
+ * ────────────────────────────────────────────────────────────────────────── */
+JARGON_CARDS.push(
+  {
+    id: 'j-responsabilite', title: 'Responsabilité', cat: 'Jargon',
+    desc: "Une raison de changer. Une fonction qui en a trois se casse de trois façons.",
+    code: '# Trois responsabilités dans une seule fonction\ndef envoyer(client, montant):\n    total = montant * 1.2      # calculer\n    ligne = f"{client} : {total}" # mettre en forme\n    print(ligne)                # envoyer\n\n# Une chacune : trois raisons de changer, séparées\ndef total_ttc(montant):\n    return round(montant * 1.2, 2)',
+    kw: 'jargon responsabilite srp couplage decouper roles architecture',
+    quiz: { q: "Pourquoi séparer une fonction qui calcule ET affiche ?", opts: ['Pour changer le calcul sans toucher à l\u2019affichage', 'Pour que le code aille plus vite', 'Parce que Python l\u2019exige'], ok: 0, why: "Chaque morceau a sa propre raison de changer : le taux de TVA n'a rien à voir avec le format du texte." },
+  },
+  {
+    id: 'j-couplage', title: 'Couplage', cat: 'Jargon',
+    desc: "Ce qui oblige à modifier un morceau quand un autre change.",
+    code: '# Fortement couplé : le calcul connaît le format\ndef facture(montant):\n    return f"{montant * 1.2} EUR"\n\n# Découplé : chacun son travail\ndef total(montant):\n    return round(montant * 1.2, 2)\n\ndef afficher(valeur):\n    return f"{valeur} EUR"',
+    kw: 'jargon couplage decouplage dependance architecture modifier',
+    quiz: { q: "Deux fonctions sont fortement couplées quand…", opts: ['Modifier l\u2019une force à modifier l\u2019autre', 'Elles sont dans le même fichier', 'Elles ont le même nombre de lignes'], ok: 0, why: "Le couplage se mesure en modifications entraînées, pas en proximité dans le fichier." },
+  },
+  {
+    id: 'j-injection-sql', title: 'Injection SQL', cat: 'Jargon',
+    desc: "Quand la saisie d'un utilisateur devient du code exécuté par la base.",
+    code: '# JAMAIS : la saisie devient du SQL\nnom = "alice\' OR \'1\'=\'1"\nreq = "SELECT role FROM users WHERE name = \'" + nom + "\'"\n# → renvoie TOUTE la table\n\n# La seule forme sûre : un ? et la valeur à part\ndb.execute("SELECT role FROM users WHERE name = ?", (nom,))',
+    kw: 'jargon injection sql securite faille concatenation parametree',
+    quiz: { q: "Qu'est-ce qui crée la faille ?", opts: ['Coller la saisie dans le texte de la requête', 'Lire la base trop souvent', 'Oublier le commit'], ok: 0, why: "Dès que la donnée est collée au SQL, le moteur ne peut plus les distinguer. Le ? règle la question définitivement." },
+  },
+  {
+    id: 'j-metrique', title: 'Métrique', cat: 'Jargon',
+    desc: "Un chiffre suivi dans le temps. Le log raconte un cas, la métrique montre la tendance.",
+    code: 'TOTAL = {"appels": 0, "echecs": 0}\n\ndef mesurer(ok):\n    TOTAL["appels"] += 1\n    if not ok:\n        TOTAL["echecs"] += 1\n\ndef taux_erreur():\n    a = TOTAL["appels"]\n    return round(100 * TOTAL["echecs"] / a, 1) if a else 0.0',
+    kw: 'jargon metrique observabilite compteur taux erreur monitoring',
+    quiz: { q: "À quoi sert une métrique, face à un log ?", opts: ['Voir une tendance sur l\u2019ensemble', 'Comprendre un incident précis', 'Remplacer les tests'], ok: 0, why: "Le log donne le détail d'un cas ; la métrique dit si le problème est isolé ou général." },
+  },
+  {
+    id: 'j-annotation', title: 'Annotation de type', cat: 'Jargon',
+    desc: "Annoncer ce qu'une fonction accepte et rend. Python ne l'impose pas — vos outils, si.",
+    code: 'def remise(prix: float, taux: float) -> float:\n    """Le contrat est lisible sans ouvrir le corps."""\n    return prix - prix * taux\n\n# Annoncer ne vérifie rien : ceci passe sans broncher\nremise(200, 5)   # rend un prix négatif',
+    kw: 'jargon annotation type contrat typage hint signature',
+    quiz: { q: "Une annotation de type…", opts: ['Documente sans vérifier à l\u2019exécution', 'Empêche un mauvais type d\u2019entrer', 'Accélère le programme'], ok: 0, why: "Pour garantir vraiment le contrat, il faut un test dans la fonction et un raise." },
+  },
+  {
+    id: 'j-assert', title: 'assert', cat: 'Jargon',
+    desc: "Affirme qu'une chose est vraie. Silence si elle l'est, arrêt net sinon.",
+    code: 'def total_ttc(montant, taux=0.20):\n    return round(montant * (1 + taux), 2)\n\ndef test_total_ttc():\n    assert total_ttc(100) == 120.0\n    assert total_ttc(0) == 0.0        # cas limite\n\ntest_total_ttc()   # un test jamais appelé ne prouve rien',
+    kw: 'jargon assert test tdd verifier attendu limite',
+    quiz: { q: "Que fait un assert quand l'affirmation est vraie ?", opts: ['Rien du tout', 'Il affiche « ok »', 'Il rend True'], ok: 0, why: "Un test qui passe est silencieux. C'est l'échec qui parle — et qui arrête tout." },
+  },
+  {
+    id: 'j-traceback', title: 'Traceback', cat: 'Jargon',
+    desc: "Le rapport d'erreur. Il se lit par la FIN : le type d'abord, puis l'endroit.",
+    code: '# Traceback (most recent call last):\n#   File "main.py", line 6, in <module>\n#     total += commande["qty"]\n#              ~~~~~~~~^^^^^^^\n# KeyError: \'qty\'\n#\n# Dernière ligne = quoi. Avant-dernière = où.',
+    kw: 'jargon traceback erreur pile debug lire message',
+    quiz: { q: "Par où commencer la lecture d'un traceback ?", opts: ['Par la fin', 'Par le début', 'Par le milieu'], ok: 0, why: "La dernière ligne donne le type d'erreur, celle du dessus l'endroit exact. Le reste est le chemin d'appel." },
+  },
+  {
+    id: 'j-requete-parametree', title: 'Requête paramétrée', cat: 'Jargon',
+    desc: "Des ? dans la requête, les valeurs passées à part. La seule forme sûre.",
+    code: '# Le ? tient la place ; la valeur voyage séparément\ndb.execute(\n    "INSERT INTO clients VALUES (?, ?, ?)",\n    (2, "Bruno", "Lille"),\n)\ndb.commit()   # sans lui, rien n\'est enregistré',
+    kw: 'jargon requete parametree sql securite placeholder commit',
+    quiz: { q: "Pourquoi les valeurs passent-elles à part ?", opts: ['Pour que le moteur les traite comme des données', 'Pour écrire moins de code', 'Pour aller plus vite'], ok: 0, why: "Quoi que contienne la valeur, elle ne peut plus devenir du SQL exécutable." },
+  },
+  {
+    id: 'j-decorateur', title: 'Décorateur', cat: 'Jargon',
+    desc: "Une ligne en @ qui enregistre ou transforme la fonction juste en dessous.",
+    code: 'ROUTES = {}\n\ndef route(chemin):\n    def enregistrer(fn):\n        ROUTES[chemin] = fn\n        return fn\n    return enregistrer\n\n@route("/sante")\ndef sante():\n    return {"etat": "ok"}\n\nprint(ROUTES["/sante"]())',
+    kw: 'jargon decorateur arobase route framework enregistrer wrapper',
+    quiz: { q: "Que fait @route(\"/sante\") ?", opts: ['Il enregistre la fonction sous ce chemin', 'Il appelle la fonction aussitôt', 'Il renomme la fonction'], ok: 0, why: "Le décorateur reçoit la fonction et en fait ce qu'il veut : ici, l'inscrire dans un registre." },
+  },
+  {
+    id: 'j-set', title: 'set (ensemble)', cat: 'Jargon',
+    desc: "Pas de doublons, recherche immédiate — mais l'ordre d'arrivée est perdu.",
+    code: 'emails = ["a@x.fr", "b@x.fr", "a@x.fr"]\n\n# Une liste : il faut la parcourir pour chercher\n"a@x.fr" in emails      # coût qui grandit\n\n# Un ensemble : réponse immédiate, doublons exclus\nuniques = set(emails)   # {"a@x.fr", "b@x.fr"}\nlen(uniques)            # 2',
+    kw: 'jargon set ensemble doublon unique recherche performance',
+    quiz: { q: "Que perd-on en passant d'une liste à un set ?", opts: ['L\u2019ordre d\u2019arrivée', 'La possibilité de compter', 'Les valeurs en double, qui manquent ensuite'], ok: 0, why: "Le set dédoublonne et cherche vite, mais ne garde pas l'ordre. Pour compter les occurrences, il faut un dictionnaire." },
+  },
+  {
+    id: 'j-pipeline', title: 'Pipeline (CI/CD)', cat: 'Jargon',
+    desc: "La suite d'étapes automatiques entre un commit et la production.",
+    code: 'ETAPES = ["install", "lint", "test", "build", "deploy"]\n\ndef lancer(etapes):\n    for e in etapes:\n        ok = e != "test"        # simulons un échec\n        print(e, "->", "ok" if ok else "ECHEC")\n        if not ok:\n            return False        # on s\'arrête au premier rouge\n    return True',
+    kw: 'jargon pipeline ci cd devops etape deploiement automatiser',
+    quiz: { q: "Pourquoi le test vient-il AVANT le déploiement ?", opts: ['Pour empêcher de livrer du code cassé', 'Parce que c\u2019est plus rapide', 'Pour économiser des étapes'], ok: 0, why: "Une chaîne qui déploie sans s'arrêter sur un test rouge ne protège de rien." },
+  },
+);
+
+/* Quel mot de l'étape mène à quelle fiche, quand le libellé du mot n'est pas le
+   titre de la fiche. Sans cette table, le clic ne trouvait rien et retombait sur
+   le mentor — c'était le cas de « responsabilité », « couplage », « métrique »… */
+const MOT_VERS_FICHE = {
+  'responsabilité': 'Responsabilité',
+  'couplage': 'Couplage',
+  'découplage': 'Couplage',
+  'injection SQL': 'Injection SQL',
+  'requête paramétrée': 'Requête paramétrée',
+  'métrique': 'Métrique',
+  'annotation': 'Annotation de type',
+  'type': 'Annotation de type',
+  'contrat': 'Annotation de type',
+  'assert': 'assert',
+  'test_': 'assert',
+  'traceback': 'Traceback',
+  'décorateur': 'Décorateur',
+  'route': 'Décorateur',
+  'registre': 'Décorateur',
+  'set': 'set (ensemble)',
+  'doublon': 'set (ensemble)',
+  'pipeline': 'Pipeline (CI/CD)',
+  'étape': 'Pipeline (CI/CD)',
+  'déploiement': 'Pipeline (CI/CD)',
+  'branche': 'Pipeline (CI/CD)',
+};
+
+
+
+/* ── Traduction des fiches du Lexique ─────────────────────────────────────────
+ * Les fiches n'avaient aucune table de traduction : en EN et ES, la description,
+ * le code commenté et le test rapide restaient en français. On traduit par
+ * identifiant de fiche, et `ficheTraduite()` sert le rendu.
+ *
+ * Le code d'exemple garde ses identifiants Python — seuls les commentaires et
+ * les chaînes affichées changent de langue.
+ * ────────────────────────────────────────────────────────────────────────── */
+const FICHE_TR = {
+  en: {
+    'j-responsabilite': {
+      title: 'Responsibility', desc: "One reason to change. A function with three breaks in three ways.",
+      code: '# Three responsibilities in a single function\ndef send(customer, amount):\n    total = amount * 1.2       # compute\n    line = f"{customer} : {total}" # format\n    print(line)                # send\n\n# One each: three reasons to change, kept apart\ndef gross_total(amount):\n    return round(amount * 1.2, 2)',
+      quiz: { q: "Why split a function that computes AND prints?", opts: ['To change the calculation without touching the display', 'To make the code run faster', 'Because Python requires it'], why: "Each piece has its own reason to change: the VAT rate has nothing to do with the text format." },
+    },
+    'j-couplage': {
+      title: 'Coupling', desc: "What forces you to change one piece when another changes.",
+      code: '# Tightly coupled: the calculation knows the format\ndef invoice(amount):\n    return f"{amount * 1.2} EUR"\n\n# Decoupled: each does its own job\ndef total(amount):\n    return round(amount * 1.2, 2)\n\ndef display(value):\n    return f"{value} EUR"',
+      quiz: { q: "Two functions are tightly coupled when…", opts: ['Changing one forces you to change the other', 'They sit in the same file', 'They have the same number of lines'], why: "Coupling is measured in changes it drags along, not in closeness inside the file." },
+    },
+    'j-injection-sql': {
+      title: 'SQL injection', desc: "When a user's input becomes code run by the database.",
+      code: '# NEVER: the input becomes SQL\nname = "alice\' OR \'1\'=\'1"\nq = "SELECT role FROM users WHERE name = \'" + name + "\'"\n# → hands back the WHOLE table\n\n# The only safe form: a ? and the value apart\ndb.execute("SELECT role FROM users WHERE name = ?", (name,))',
+      quiz: { q: "What creates the flaw?", opts: ['Gluing the input into the text of the query', 'Reading the database too often', 'Forgetting the commit'], why: "As soon as the data is glued to the SQL, the engine can no longer tell them apart. The ? settles it for good." },
+    },
+    'j-metrique': {
+      title: 'Metric', desc: "A figure tracked over time. The log tells one case, the metric shows the trend.",
+      code: 'TOTAL = {"calls": 0, "failures": 0}\n\ndef measure(ok):\n    TOTAL["calls"] += 1\n    if not ok:\n        TOTAL["failures"] += 1\n\ndef error_rate():\n    c = TOTAL["calls"]\n    return round(100 * TOTAL["failures"] / c, 1) if c else 0.0',
+      quiz: { q: "What is a metric for, next to a log?", opts: ['Seeing a trend across the whole', 'Understanding one precise incident', 'Replacing the tests'], why: "The log gives the detail of one case; the metric says whether the problem is isolated or general." },
+    },
+    'j-annotation': {
+      title: 'Type annotation', desc: "Announcing what a function accepts and hands back. Python does not enforce it — your tools do.",
+      code: 'def discount(price: float, rate: float) -> float:\n    """The contract reads without opening the body."""\n    return price - price * rate\n\n# Announcing checks nothing: this goes through\ndiscount(200, 5)   # hands back a negative price',
+      quiz: { q: "A type annotation…", opts: ['Documents without checking at runtime', 'Stops a wrong type from getting in', 'Speeds the program up'], why: "To genuinely guarantee the contract, you need a test inside the function and a raise." },
+    },
+    'j-assert': {
+      title: 'assert', desc: "States that something is true. Silence if it is, a dead stop if not.",
+      code: 'def gross_total(amount, rate=0.20):\n    return round(amount * (1 + rate), 2)\n\ndef test_gross_total():\n    assert gross_total(100) == 120.0\n    assert gross_total(0) == 0.0        # edge case\n\ntest_gross_total()   # a test never called proves nothing',
+      quiz: { q: "What does an assert do when the statement is true?", opts: ['Nothing at all', 'It prints “ok”', 'It hands back True'], why: "A passing test is silent. It is the failure that speaks — and stops everything." },
+    },
+    'j-traceback': {
+      title: 'Traceback', desc: "The error report. Read it from the END: the type first, then the place.",
+      code: '# Traceback (most recent call last):\n#   File "main.py", line 6, in <module>\n#     total += order["qty"]\n#              ~~~~~^^^^^^^\n# KeyError: \'qty\'\n#\n# Last line = what. Line above = where.',
+      quiz: { q: "Where do you start reading a traceback?", opts: ['At the end', 'At the beginning', 'In the middle'], why: "The last line gives the type of error, the one above it the exact place. The rest is the call path." },
+    },
+    'j-requete-parametree': {
+      title: 'Parameterised query', desc: "? in the query, the values passed apart. The only safe form.",
+      code: '# The ? holds the place; the value travels separately\ndb.execute(\n    "INSERT INTO clients VALUES (?, ?, ?)",\n    (2, "Bruno", "Lille"),\n)\ndb.commit()   # without it, nothing is saved',
+      quiz: { q: "Why do the values travel separately?", opts: ['So the engine treats them as data', 'To write less code', 'To go faster'], why: "Whatever the value holds, it can no longer become executable SQL." },
+    },
+    'j-decorateur': {
+      title: 'Decorator', desc: "An @ line that registers or transforms the function just below it.",
+      code: 'ROUTES = {}\n\ndef route(path):\n    def register(fn):\n        ROUTES[path] = fn\n        return fn\n    return register\n\n@route("/health")\ndef health():\n    return {"status": "ok"}\n\nprint(ROUTES["/health"]())',
+      quiz: { q: "What does @route(\"/health\") do?", opts: ['It registers the function under that path', 'It calls the function straight away', 'It renames the function'], why: "The decorator receives the function and does what it likes with it: here, listing it in a registry." },
+    },
+    'j-set': {
+      title: 'set', desc: "No duplicates, instant search — but the order of arrival is lost.",
+      code: 'emails = ["a@x.com", "b@x.com", "a@x.com"]\n\n# A list: you have to walk it to search\n"a@x.com" in emails      # cost that grows\n\n# A set: instant answer, duplicates excluded\nunique = set(emails)     # {"a@x.com", "b@x.com"}\nlen(unique)              # 2',
+      quiz: { q: "What do you lose moving from a list to a set?", opts: ['The order of arrival', 'The ability to count', 'The duplicate values, missing afterwards'], why: "The set de-duplicates and searches fast, but does not keep the order. To count occurrences you need a dictionary." },
+    },
+    'j-pipeline': {
+      title: 'Pipeline (CI/CD)', desc: "The chain of automatic steps between a commit and production.",
+      code: 'STEPS = ["install", "lint", "test", "build", "deploy"]\n\ndef run(steps):\n    for s in steps:\n        ok = s != "test"        # let\'s simulate a failure\n        print(s, "->", "ok" if ok else "FAILED")\n        if not ok:\n            return False        # we stop at the first red\n    return True',
+      quiz: { q: "Why does the test come BEFORE the deployment?", opts: ['To stop broken code from shipping', 'Because it is faster', 'To save steps'], why: "A chain that deploys without stopping on a red test protects nothing." },
+    },
+  },
+  es: {
+    'j-responsabilite': {
+      title: 'Responsabilidad', desc: "Una razón para cambiar. Una función que tiene tres se rompe de tres formas.",
+      code: '# Tres responsabilidades en una sola función\ndef enviar(cliente, importe):\n    total = importe * 1.2        # calcular\n    linea = f"{cliente} : {total}" # formatear\n    print(linea)                 # enviar\n\n# Una cada una: tres razones para cambiar, separadas\ndef total_con_iva(importe):\n    return round(importe * 1.2, 2)',
+      quiz: { q: "¿Por qué separar una función que calcula Y muestra?", opts: ['Para cambiar el cálculo sin tocar la salida', 'Para que el código vaya más rápido', 'Porque Python lo exige'], why: "Cada pieza tiene su propia razón de cambiar: el tipo de IVA no tiene nada que ver con el formato del texto." },
+    },
+    'j-couplage': {
+      title: 'Acoplamiento', desc: "Lo que obliga a modificar una pieza cuando cambia otra.",
+      code: '# Muy acoplado: el cálculo conoce el formato\ndef factura(importe):\n    return f"{importe * 1.2} EUR"\n\n# Desacoplado: cada uno con su trabajo\ndef total(importe):\n    return round(importe * 1.2, 2)\n\ndef mostrar(valor):\n    return f"{valor} EUR"',
+      quiz: { q: "Dos funciones están muy acopladas cuando…", opts: ['Modificar una obliga a modificar la otra', 'Están en el mismo archivo', 'Tienen el mismo número de líneas'], why: "El acoplamiento se mide en modificaciones que arrastra, no en cercanía dentro del archivo." },
+    },
+    'j-injection-sql': {
+      title: 'Inyección SQL', desc: "Cuando la entrada de un usuario se convierte en código que ejecuta la base.",
+      code: '# NUNCA: la entrada se convierte en SQL\nnombre = "alice\' OR \'1\'=\'1"\nq = "SELECT role FROM users WHERE name = \'" + nombre + "\'"\n# → devuelve TODA la tabla\n\n# La única forma segura: un ? y el valor aparte\ndb.execute("SELECT role FROM users WHERE name = ?", (nombre,))',
+      quiz: { q: "¿Qué crea el agujero de seguridad?", opts: ['Pegar la entrada en el texto de la consulta', 'Leer la base demasiado a menudo', 'Olvidar el commit'], why: "En cuanto el dato se pega al SQL, el motor ya no puede distinguirlos. El ? zanja el asunto definitivamente." },
+    },
+    'j-metrique': {
+      title: 'Métrica', desc: "Una cifra seguida en el tiempo. El log cuenta un caso, la métrica muestra la tendencia.",
+      code: 'TOTAL = {"llamadas": 0, "fallos": 0}\n\ndef medir(ok):\n    TOTAL["llamadas"] += 1\n    if not ok:\n        TOTAL["fallos"] += 1\n\ndef tasa_error():\n    n = TOTAL["llamadas"]\n    return round(100 * TOTAL["fallos"] / n, 1) if n else 0.0',
+      quiz: { q: "¿Para qué sirve una métrica, frente a un log?", opts: ['Ver una tendencia en el conjunto', 'Entender un incidente concreto', 'Sustituir las pruebas'], why: "El log da el detalle de un caso; la métrica dice si el problema está aislado o es general." },
+    },
+    'j-annotation': {
+      title: 'Anotación de tipo', desc: "Anunciar qué acepta y qué devuelve una función. Python no lo impone; tus herramientas, sí.",
+      code: 'def descuento(precio: float, tasa: float) -> float:\n    """El contrato se lee sin abrir el cuerpo."""\n    return precio - precio * tasa\n\n# Anunciar no comprueba nada: esto pasa sin más\ndescuento(200, 5)   # devuelve un precio negativo',
+      quiz: { q: "Una anotación de tipo…", opts: ['Documenta sin comprobar en ejecución', 'Impide que entre un tipo equivocado', 'Acelera el programa'], why: "Para garantizar de verdad el contrato hacen falta una comprobación dentro de la función y un raise." },
+    },
+    'j-assert': {
+      title: 'assert', desc: "Afirma que algo es cierto. Silencio si lo es, parada en seco si no.",
+      code: 'def total_con_iva(importe, tasa=0.20):\n    return round(importe * (1 + tasa), 2)\n\ndef test_total_con_iva():\n    assert total_con_iva(100) == 120.0\n    assert total_con_iva(0) == 0.0     # caso límite\n\ntest_total_con_iva()  # una prueba nunca llamada no prueba nada',
+      quiz: { q: "¿Qué hace un assert cuando la afirmación es cierta?", opts: ['Nada en absoluto', 'Muestra «ok»', 'Devuelve True'], why: "Una prueba que pasa es silenciosa. Es el fallo el que habla, y el que detiene todo." },
+    },
+    'j-traceback': {
+      title: 'Traceback', desc: "El informe de error. Se lee por el FINAL: primero el tipo y después el lugar.",
+      code: '# Traceback (most recent call last):\n#   File "main.py", line 6, in <module>\n#     total += pedido["qty"]\n#              ~~~~~~^^^^^^^\n# KeyError: \'qty\'\n#\n# Última línea = qué. La de encima = dónde.',
+      quiz: { q: "¿Por dónde se empieza a leer un traceback?", opts: ['Por el final', 'Por el principio', 'Por el medio'], why: "La última línea da el tipo de error y la de encima el lugar exacto. El resto es la ruta de llamadas." },
+    },
+    'j-requete-parametree': {
+      title: 'Consulta parametrizada', desc: "? en la consulta y los valores aparte. La única forma segura.",
+      code: '# El ? ocupa el lugar; el valor viaja aparte\ndb.execute(\n    "INSERT INTO clients VALUES (?, ?, ?)",\n    (2, "Bruno", "Lille"),\n)\ndb.commit()   # sin él, no se guarda nada',
+      quiz: { q: "¿Por qué los valores viajan aparte?", opts: ['Para que el motor los trate como datos', 'Para escribir menos código', 'Para ir más rápido'], why: "Contenga lo que contenga el valor, ya no puede convertirse en SQL ejecutable." },
+    },
+    'j-decorateur': {
+      title: 'Decorador', desc: "Una línea con @ que registra o transforma la función de justo debajo.",
+      code: 'ROUTES = {}\n\ndef route(ruta):\n    def registrar(fn):\n        ROUTES[ruta] = fn\n        return fn\n    return registrar\n\n@route("/salud")\ndef salud():\n    return {"estado": "ok"}\n\nprint(ROUTES["/salud"]())',
+      quiz: { q: "¿Qué hace @route(\"/salud\")?", opts: ['Registra la función bajo esa ruta', 'Llama a la función de inmediato', 'Renombra la función'], why: "El decorador recibe la función y hace con ella lo que quiere: aquí, inscribirla en un registro." },
+    },
+    'j-set': {
+      title: 'set (conjunto)', desc: "Sin duplicados y búsqueda inmediata, pero se pierde el orden de llegada.",
+      code: 'correos = ["a@x.es", "b@x.es", "a@x.es"]\n\n# Una lista: hay que recorrerla para buscar\n"a@x.es" in correos      # coste que crece\n\n# Un conjunto: respuesta inmediata, sin duplicados\nunicos = set(correos)    # {"a@x.es", "b@x.es"}\nlen(unicos)              # 2',
+      quiz: { q: "¿Qué se pierde al pasar de una lista a un conjunto?", opts: ['El orden de llegada', 'La posibilidad de contar', 'Los valores duplicados, que faltan después'], why: "El conjunto elimina duplicados y busca rápido, pero no conserva el orden. Para contar apariciones hace falta un diccionario." },
+    },
+    'j-pipeline': {
+      title: 'Pipeline (CI/CD)', desc: "La cadena de pasos automáticos entre un commit y producción.",
+      code: 'PASOS = ["install", "lint", "test", "build", "deploy"]\n\ndef lanzar(pasos):\n    for p in pasos:\n        ok = p != "test"        # simulemos un fallo\n        print(p, "->", "ok" if ok else "FALLO")\n        if not ok:\n            return False        # paramos en el primer rojo\n    return True',
+      quiz: { q: "¿Por qué la prueba va ANTES del despliegue?", opts: ['Para impedir que se publique código roto', 'Porque es más rápido', 'Para ahorrar pasos'], why: "Una cadena que despliega sin detenerse ante una prueba en rojo no protege de nada." },
+    },
+  },
+};
+
