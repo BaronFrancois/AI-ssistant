@@ -402,6 +402,16 @@ div:has(> [style*="col-resize"]) > button:hover {
   [data-mobile="1"] [data-mentor-aux] {
     display: none !important;
   }
+  /* La barre du haut tombe à 40 px en paysage (headerH) : la marque, dessinée
+     pour 44, dépasserait de son propre en-tête. On la rétrécit avec lui. */
+  [data-marque] {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  [data-marque] img {
+    width: 39px !important;
+    height: 39px !important;
+  }
   /* PAS de plancher `min-height` sur [data-fil] ici — essayé, à retirer si
      l'idée revient. En paysage le CONTENEUR du volet mentor tombe lui-même à
      0 px de haut : forcer la hauteur de l'enfant lui donne bien sa boîte,
