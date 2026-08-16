@@ -297,6 +297,20 @@ html = replaceOnce(
 //    mobile » : cette greffe-là est déjà propriétaire de la ligne de bascule,
 //    et deux greffes sur le même ancrage se mangent l'une l'autre.
 
+// 5un. Le panneau de solution dit ce qu'on attend de sa lecture.
+//    Le titre seul laisse l'élève devant un diff sans consigne : « Solution
+//    proposée », et puis quoi ? La maquette d'origine disait « à recopier à
+//    gauche » — juste quand le panneau est ancré à droite, faux ici où il
+//    flotte AU-DESSUS du code. Formulation sans repère de position, donc vraie
+//    quel que soit l'ancrage, et qui survivra à un réancrage éventuel.
+html = replaceOnce(
+  html,
+  'sous-titre du panneau de solution',
+  '<span style="flex:1;min-width:0;font-family:Inter,sans-serif;font-size:11px;font-weight:900;letter-spacing:0.04em;text-transform:uppercase;color:var(--app-text)">{{ solTitle }}</span>',
+  '<span style="flex:1;min-width:0;font-family:Inter,sans-serif;font-size:11px;font-weight:900;letter-spacing:0.04em;text-transform:uppercase;color:var(--app-text)">{{ solTitle }}</span>' +
+  '<span style="flex-shrink:0;margin-right:8px;font-size:10.5px;font-weight:600;color:var(--app-muted)">{{ tSolRecopier }}</span>'
+);
+
 // 5zero. Écran trop petit : on l'annonce au lieu de servir une mise en page
 //    rétrécie. Décision produit pour la fenêtre du concours — le mode
 //    conversationnel mobile existe (fil, texte à trou) mais n'est pas fini, et
@@ -1586,6 +1600,7 @@ html = replaceOnce(
       // exempt : c'est le banc d'essai du mode téléphone, il doit rester
       // ouvrable pour démontrer et tester.
       '      ecranTropPetit: !!s.mobile && !this._forceMobile,\n' +
+      '      tSolRecopier: this.tUi(\'solRecopier\'),\n' +
       '      tMobTitre: this.tUi(\'mobTitre\'),\n' +
       '      tMobCorps: this.tUi(\'mobCorps\'),\n' +
       '      tMobEnCours: this.tUi(\'mobEnCours\'),\n' +

@@ -1269,6 +1269,9 @@
         en: 'A phone version is on the way.',
         es: 'Estamos preparando una versión para móvil.',
       },
+      /* Sans repère de position : le panneau flotte au-dessus du code, il n'est
+         ni « à gauche » ni « à droite ». */
+      solRecopier: { fr: 'à recopier dans l’éditeur', en: 'copy it into the editor', es: 'cópialo en el editor' },
       trouVerifier: { fr: 'Vérifier', en: 'Check', es: 'Validar' },
       trouIndiceBtn: { fr: 'Indice', en: 'Hint', es: 'Pista' },
       /* N'apparaît qu'après un essai raté : le verrou ne doit jamais enfermer,
